@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 
 import { loginAction } from "@/app/(auth)/actions";
 import { GoogleButton } from "@/components/auth/google-button";
+import { PasswordInput } from "@/components/auth/password-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,29 +22,27 @@ export function LoginForm({
     error: initialError,
   } satisfies AuthFormState);
 
-  return (
-    <>
-      <div className="mt-8">
-        <GoogleButton callbackUrl={callbackUrl} />
-      </div>
+  const emailError = state.fieldErrors?.email?.[0];
+  const passwordError = state.fieldErrors?.password?.[0];
+  const safeCallbackUrl = callbackUrl ?? "/dashboard";
 
-      <div className="relative my-6">
+  return (
+    <div className="space-y-6">
+      <GoogleButton callbackUrl={safeCallbackUrl} />
+
+      <div className="relative">
         <div className="absolute inset-0 flex items-center">
           <span className="w-full border-t border-border" />
         </div>
         <div className="relative flex justify-center">
-          <span className="bg-background px-2 text-[11px] uppercase tracking-wider text-muted-foreground">
+          <span className="bg-card px-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
             or continue with email
           </span>
         </div>
       </div>
 
       <form action={formAction} className="space-y-4">
-        <input
-          type="hidden"
-          name="callbackUrl"
-          value={callbackUrl ?? "/dashboard"}
-        />
+        <input type="hidden" name="callbackUrl" value={safeCallbackUrl} />
 
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
@@ -55,28 +54,32 @@ export function LoginForm({
             placeholder="you@example.com"
             required
             className="h-10"
-            aria-invalid={Boolean(state.fieldErrors?.email)}
+            aria-invalid={Boolean(emailError)}
+            aria-describedby={emailError ? "email-error" : undefined}
+            disabled={pending}
           />
-          {state.fieldErrors?.email ? (
-            <p className="text-xs text-destructive">{state.fieldErrors.email[0]}</p>
+          {emailError ? (
+            <p id="email-error" className="text-xs text-destructive">
+              {emailError}
+            </p>
           ) : null}
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="password">Password</Label>
-          <Input
+          <PasswordInput
             id="password"
             name="password"
-            type="password"
             autoComplete="current-password"
             placeholder="Your password"
             required
-            className="h-10"
-            aria-invalid={Boolean(state.fieldErrors?.password)}
+            aria-invalid={Boolean(passwordError)}
+            aria-describedby={passwordError ? "password-error" : undefined}
+            disabled={pending}
           />
-          {state.fieldErrors?.password ? (
-            <p className="text-xs text-destructive">
-              {state.fieldErrors.password[0]}
+          {passwordError ? (
+            <p id="password-error" className="text-xs text-destructive">
+              {passwordError}
             </p>
           ) : null}
         </div>
@@ -101,6 +104,6 @@ export function LoginForm({
           )}
         </Button>
       </form>
-    </>
+    </div>
   );
 }

@@ -2,14 +2,54 @@
 
 **Learn Operating Systems Completely - Free.**
 
-A free, code-first operating systems course. This is an npm-workspaces monorepo with a
-Next.js 15 frontend, a NestJS API, and Supabase for PostgreSQL and authentication.
+[![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js)](https://nextjs.org)
+[![React](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=white)](https://react.dev)
+[![NestJS](https://img.shields.io/badge/NestJS-11-e91e63?logo=nestjs&logoColor=white)](https://nestjs.com)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3ecf8e?logo=supabase&logoColor=white)](https://supabase.com)
+[![Tailwind](https://img.shields.io/badge/Tailwind_CSS-4-38bdf8?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+
+A free, code-first operating systems course. Next.js 15 frontend, NestJS backend, and
+Supabase for PostgreSQL and authentication — with real, database-backed progress
+tracking.
+
+## Table of contents
+
+- [Overview](#overview)
+- [Features](#features)
+- [Architecture](#architecture)
+- [Tech stack](#tech-stack)
+- [Repository layout](#repository-layout)
+- [Getting started](#getting-started)
+- [API](#api)
+- [Scripts](#scripts)
+- [Authentication and access](#authentication-and-access)
+- [Adding a lesson](#adding-a-lesson)
+- [Deploying](#deploying)
+- [Troubleshooting](#troubleshooting)
+- [License](#license)
+
+## Overview
+
+Learn operating systems completely — for free. The platform covers process scheduling,
+memory management, virtual memory, storage, file systems, concurrency, networking, and
+security through hands-on lessons, and tracks real per-user progress end to end.
+
+The stack:
+
+- **Frontend** — Next.js 15 (App Router) + React 19 + TypeScript + Tailwind CSS v4 +
+  shadcn/ui
+- **Backend** — NestJS 11 + TypeScript, with a modular API (auth, users, modules, lessons,
+  progress)
+- **Database** — Supabase PostgreSQL with Row Level Security
+- **Auth** — Supabase Auth (email/password + Google OAuth)
 
 ## Features
 
 - Email + password accounts and Google OAuth via Supabase Auth
-- Register and login pages with inline validation, confirmation messaging, and
-  friendly errors
+- Register and login pages with inline validation, confirmation messaging, and friendly
+  errors
 - Protected `/dashboard` and `/learn` routes with `callbackUrl` return-to support
 - Database-backed curriculum: modules, lessons, and per-user progress
 - NestJS modules for auth, users, modules, lessons, and progress, with guarded CRUD for
@@ -19,181 +59,86 @@ Next.js 15 frontend, a NestJS API, and Supabase for PostgreSQL and authenticatio
 
 ## Architecture
 
-```text
-Browser
-  │
-  ├── Supabase Auth (email/password, Google OAuth)
-  │
-  └── Next.js 15 frontend (Vercel)
-        │  server-side fetch + Bearer <Supabase access token>
-        ▼
-      NestJS API (Railway / Render)
-        │  anon + token-scoped + service-role clients
-        ▼
-      Supabase PostgreSQL (RLS enforced)
+```mermaid
+flowchart TD
+    Browser["Browser"]
+    Auth["Supabase Auth<br/>(email / Google)"]
+    FE["Next.js 15 frontend<br/>(Vercel)"]
+    API["NestJS API<br/>(Railway / Render)"]
+    DB[("Supabase PostgreSQL<br/>(RLS enforced)")]
+
+    Browser --> Auth
+    Browser -->|"server-side fetch + Bearer token"| FE
+    FE -->|"JWT verification + queries"| API
+    API -->|"anon / token-scoped / service-role clients"| DB
 ```
 
-- Supabase Auth issues the session and access token. The Next.js app keeps the
-  session in cookies using `@supabase/ssr`.
+- Supabase Auth issues the session and access token; the Next.js app keeps the session
+  in cookies via `@supabase/ssr`.
 - Next.js Server Components and Actions forward the access token to the NestJS API.
-- NestJS verifies the Supabase JWT (through the project JWKS endpoint by default) and
-  uses a server-only Supabase client for database queries.
-- Supabase Row Level Security still protects all direct client access. The API adds an
-  explicit authentication boundary for server data access.
+- NestJS verifies the Supabase JWT (JWKS by default, or `SUPABASE_JWT_SECRET`) and queries
+  the database through its own clients.
+- Supabase RLS still protects all direct client access; the API adds an explicit
+  authentication boundary for server-side data access.
+
+## Tech stack
+
+| Layer    | Choice                                              |
+| -------- | --------------------------------------------------- |
+| Frontend | Next.js 15 (App Router), React 19, Tailwind v4, shadcn/ui |
+| Backend  | NestJS 11, Express, TypeScript                    |
+| Auth     | Supabase Auth with `@supabase/ssr`                |
+| Database | Supabase PostgreSQL with Row Level Security     |
+| Content  | MDX authored in the repo, stored in PostgreSQL   |
 
 ## Repository layout
 
 ```text
 .
 ├── frontend/                  # Next.js 15 app (Vercel)
-│   ├── app/
-│   │   ├── (auth)/            # login + register
-│   │   ├── auth/callback/     # Supabase OAuth / email PKCE callback
-│   │   ├── dashboard/         # auth-guarded dashboard
-│   │   └── learn/             # auth-guarded curriculum + lessons
-│   ├── components/            # landing, auth, lesson, and UI components
+│   ├── app/                   # routes (auth, dashboard, learn, callback)
+│   ├── components/            # landing, auth, lesson, UI components
 │   ├── content/lessons/       # MDX lessons used as the seed source
-│   ├── lib/
-│   │   ├── api.ts             # low-level server-side NestJS API client
-│   │   ├── api-service.ts     # typed modules/lessons/progress/profile service
-│   │   ├── supabase/          # browser, server, and middleware clients
-│   │   └── auth.ts            # current user, token, and profile helpers
+│   ├── lib/                   # supabase clients, API client, API service, auth helpers
 │   ├── scripts/seed.mjs       # seeds modules/lessons from the MDX files
-│   └── middleware.ts          # refreshes the session + protects routes
-├── backend/                   # NestJS API (Railway / Render)
-│   └── src/
-│       ├── auth/              # Supabase JWT validation + /auth/me
-│       ├── users/             # /users/me profile read + update
-│       ├── modules/           # public reads + admin CRUD for OS topics
-│       ├── lessons/           # public reads + admin CRUD for lessons
-│       ├── progress/          # authenticated progress tracking
-│       ├── common/            # guards, decorators, shared types
-│       └── supabase/          # anon, user-scoped, and service-role clients
+│   └── middleware.ts          # session refresh + route protection
+├── backend/                   # NestJS API
+│   └── src/                   # auth, users, modules, lessons, progress, common, supabase
 ├── supabase/
 │   └── schema.sql             # tables, triggers, grants, and RLS policies
-├── railway.toml               # Railway backend deployment config
-├── render.yaml                # Render backend deployment config
-├── backend/.env               # API secrets (gitignored)
-├── frontend/.env.local        # public frontend config (gitignored)
-└── package.json               # workspace root + scripts
+├── railway.toml               # Railway backend deploy config
+├── render.yaml                # Render backend deploy config
+└── package.json               # npm workspace root + scripts
 ```
-
-## Tech stack
-
-| Layer | Choice |
-| --- | --- |
-| Frontend | Next.js 15 (App Router), React 19 |
-| Backend | NestJS 11 (Node.js + TypeScript) |
-| Language | TypeScript throughout |
-| Styling | Tailwind CSS v4 + shadcn/ui |
-| Auth | Supabase Auth (`@supabase/ssr`) |
-| Database | Supabase PostgreSQL with Row Level Security |
-| Content | MDX stored in PostgreSQL, rendered with `next-mdx-remote` |
 
 ## Getting started
 
-Use Node.js 22 LTS. The repository includes `.nvmrc`; run `nvm use` if you use nvm.
-
-### 1. Install dependencies
-
 ```bash
+# 1. Install dependencies
 npm install
-```
 
-### 2. Configure environment
-
-Local development uses two env files:
-
-```bash
+# 2. Create local env files
 cp backend/.env.example backend/.env
 cp frontend/.env.example frontend/.env.local
-```
 
-Create a project at [supabase.com](https://supabase.com), then copy the values from
-**Project settings → API**.
+# 3. Fill in your Supabase credentials (Project settings → API)
 
-`backend/.env` (server-only):
+# 4. Apply the database schema
+#    (paste supabase/schema.sql into the Supabase SQL editor)
 
-```bash
-SUPABASE_URL="https://YOUR-PROJECT.supabase.co"
-SUPABASE_ANON_KEY="YOUR-ANON-PUBLIC-KEY"
-SUPABASE_SERVICE_ROLE_KEY="YOUR-SERVICE-ROLE-SECRET"
-
-PORT=3001
-CORS_ORIGINS="http://localhost:3000,http://localhost:3100"
-```
-
-`frontend/.env.local` (public, browser-safe):
-
-```bash
-NEXT_PUBLIC_SUPABASE_URL="https://YOUR-PROJECT.supabase.co"
-NEXT_PUBLIC_SUPABASE_ANON_KEY="YOUR-ANON-PUBLIC-KEY"
-NEXT_PUBLIC_API_URL="http://localhost:3001"
-```
-
-`SUPABASE_SERVICE_ROLE_KEY` is server-only. It is used by the NestJS API and the seed
-script, and must never be exposed to the browser or committed.
-
-The backend reads `backend/.env`; the Next.js app reads `frontend/.env.local`. `npm run
-db:seed` loads `backend/.env` automatically, so it can use the service-role key without
-copying it into the frontend.
-
-JWT verification uses the Supabase project's JWKS endpoint by default. If your project
-uses the legacy symmetric JWT secret, set `SUPABASE_JWT_SECRET` in `backend/.env`
-instead.
-
-Optionally set `NEXT_PUBLIC_SITE_URL` in `frontend/.env.local` to pin OAuth and
-email-confirmation redirects to a specific origin. When unset, the app uses the request
-origin.
-
-### 3. Apply the database schema
-
-Open the **SQL editor** in your Supabase dashboard, paste the contents of
-[`supabase/schema.sql`](supabase/schema.sql), and run it.
-
-This creates `profiles`, `modules`, `lessons`, and `progress`, enables Row Level
-Security, and adds an `auth.users` trigger that creates a profile on signup.
-
-### 4. Seed the curriculum
-
-```bash
+# 5. Seed the curriculum
 npm run db:seed
-```
 
-The script reads the MDX files in `frontend/content/lessons/`, upserts their modules
-and lessons (matching on `slug`), and keeps the lesson body in the `lessons.content`
-column.
-
-### 5. Configure Auth providers
-
-In **Authentication → Providers**:
-
-- **Email**: enabled by default. If email confirmation is on, new users see a "check
-  your inbox" message after registering. If it is off, signup signs them in
-  immediately.
-- **Google** (optional): add your Google OAuth client ID and secret. In Google Cloud
-  Console, add
-  `https://YOUR-PROJECT.supabase.co/auth/v1/callback` as the authorized redirect URI.
-
-In **Authentication → URL Configuration**, add your app callback URLs:
-
-```text
-http://localhost:3000/auth/callback
-https://your-production-domain.com/auth/callback
-```
-
-### 6. Run the app
-
-```bash
+# 6. Run the app
 npm run dev
 ```
 
-This starts both services, each reading its own env file:
+- Next.js: <http://localhost:3000>
+- NestJS API: <http://localhost:3001/api>
+- API health: <http://localhost:3001/api/health>
 
-- Next.js: [http://localhost:3000](http://localhost:3000) (`frontend/.env.local`)
-- NestJS API: [http://localhost:3001/api](http://localhost:3001/api) (`backend/.env`)
-
-Run either service on its own with `npm run dev:frontend` or `npm run dev:backend`.
+See [Getting started](#getting-started) for the full walkthrough, including auth provider
+setup and email/OAuth configuration.
 
 ## API
 
@@ -218,42 +163,22 @@ All routes are prefixed with `/api`.
 | `GET` | `/progress` | Bearer token | Current user's progress rows |
 | `PUT` | `/progress/:lessonId` | Bearer token | Set `{ "completed": true \| false }` |
 
-Protected routes expect `Authorization: Bearer <Supabase access token>`. The Next.js
-server obtains the token from the cookie session and forwards it; the browser never
-calls the API with the service-role key. Progress reads and writes use a token-scoped
-Supabase client, so the database RLS policies enforce ownership even if the API is
-called directly.
+Protected routes expect `Authorization: Bearer <Supabase access token>`. Progress uses a
+token-scoped Supabase client so RLS still enforces ownership.
 
-Curriculum writes require a Supabase user whose `app_metadata` contains
-`{ "role": "admin" }` (or `{ "roles": ["admin"] }`). Set this from the Supabase
-dashboard or the Admin API; the service-role key is only used server-side after the
-guard has verified the caller.
-
-Without Supabase credentials the API still boots. `/api/health` reports
-`supabaseConfigured: false`, module/lesson requests return `503`, and protected routes
-return `503` until authentication is configured.
-
-## Scripts (run from the repo root)
+## Scripts (repo root)
 
 | Script | Purpose |
 | --- | --- |
 | `npm run dev` | Start the Next.js and NestJS dev servers |
 | `npm run dev:frontend` | Start only the Next.js dev server |
 | `npm run dev:backend` | Start only the NestJS dev server |
-| `npm run build` | Production build of the frontend |
-| `npm run build:frontend` | Production build of the frontend |
-| `npm run build:backend` | Production build of the backend |
-| `npm run build:all` | Build both workspaces |
-| `npm run start` | Start the production frontend |
-| `npm run start:frontend` | Start the production frontend |
+| `npm run build:all` | Build frontend + backend |
 | `npm run start:backend` | Start the production API |
-| `npm run lint` | ESLint (frontend) |
+| `npm run start:frontend` | Start the production frontend |
 | `npm run typecheck` | TypeScript check across both workspaces |
+| `npm run lint` | ESLint (frontend) |
 | `npm run db:seed` | Upsert modules and lessons from the MDX source |
-
-The frontend and backend read their own env files in local development. `db:seed` uses
-`dotenv-cli` to load `backend/.env`, so the service-role key stays out of the frontend.
-Deployment scripts read environment variables from the platform.
 
 ## Authentication and access
 
@@ -264,126 +189,33 @@ Deployment scripts read environment variables from the platform.
 | `/auth/callback` | Public PKCE exchange endpoint |
 | `/dashboard`, `/learn`, `/learn/[slug]` | Signed in only |
 
-- Sessions are cookie-based and refreshed on every request by
-  `frontend/middleware.ts` using `@supabase/ssr`.
-- Protected routes redirect to `/login?callbackUrl=...`. A successful sign-in returns
-  the user to the original page, defaulting to `/dashboard`.
-- `profiles` rows are created automatically by a database trigger from
-  `auth.users`. Google's display name and avatar are copied into the profile.
-- Progress is stored in `progress` with one row per user and lesson. RLS ensures users
-  can only read or write their own rows.
-- Google OAuth and email/password sign-ins for the same verified email resolve to the
-  same Supabase user.
+- Sessions are cookie-based and refreshed by `frontend/middleware.ts` via `@supabase/ssr`.
+- Protected routes redirect to `/login?callbackUrl=...`; successful sign-in returns to the
+  original page, defaulting to `/dashboard`.
+- Progress is stored per user + lesson; users can only read or write their own rows.
 
 ## Adding a lesson
 
-1. Add an MDX file in `frontend/content/lessons/`, for example:
-
-   ```mdx
-   ---
-   title: "Interrupts and Exceptions"
-   description: "How the CPU hands control to the kernel."
-   module: "Foundations"
-   order: 7
-   duration: "14 min"
-   level: "Intermediate"
-   ---
-
-   ## Content starts here
-   ```
-
+1. Add an MDX file in `frontend/content/lessons/`.
 2. Run `npm run db:seed`.
 
-The slug is derived from the filename (the numeric prefix is removed). Existing lessons
-are updated in place, and new modules are created automatically from the `module`
-frontmatter value.
+The slug is derived from the filename (numeric prefix removed); existing lessons are
+updated in place and new modules are created from the frontmatter `module` value.
 
-## Deploying the backend
+## Deploying
 
-Deploy the API to Railway or Render from the repository root. Both services include a
-health check at `/api/health`.
-
-### Railway
-
-1. Create a Railway project from this repository. `railway.toml` sets the build and
-   start commands.
-2. Add these environment variables:
-
-   ```text
-   SUPABASE_URL=https://YOUR-PROJECT.supabase.co
-   SUPABASE_ANON_KEY=...
-   SUPABASE_SERVICE_ROLE_KEY=...
-   CORS_ORIGINS=https://your-frontend-domain.com
-   ```
-
-3. Deploy and verify `https://your-api-domain.com/api/health`.
-4. If your project uses the legacy symmetric JWT secret, add `SUPABASE_JWT_SECRET`.
-
-### Render
-
-1. Create a Blueprint from this repository, or a Web Service using `render.yaml`.
-2. Add the same environment variables as above. `render.yaml` marks the secrets as
-   unsynced, so fill them in the Render dashboard.
-3. Deploy and verify the health check.
-
-## Deploying the frontend to Vercel
-
-1. Import the repository into Vercel.
-2. Set the Vercel project Root Directory to `frontend`. If Vercel does not detect the
-   npm workspace automatically, set the Install Command to `cd .. && npm ci` and the
-   Build Command to `cd .. && npm run build:frontend`.
-3. Add these environment variables:
-
-   ```text
-   NEXT_PUBLIC_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=...
-   NEXT_PUBLIC_API_URL=https://your-api-domain.com
-   NEXT_PUBLIC_SITE_URL=https://your-frontend-domain.com
-   ```
-
-   Add `API_URL` instead of `NEXT_PUBLIC_API_URL` if you want a server-only API
-   override. Do not add `SUPABASE_SERVICE_ROLE_KEY` to Vercel.
-
-4. Add the production `/auth/callback` URL to Supabase **URL Configuration** and to
-   your Google OAuth client.
-5. Deploy.
-
-The frontend can build with placeholder Supabase values. Pages show a setup notice
-until real credentials are provided, the API is reachable, and the schema is seeded.
-
-## Architecture notes
-
-- `frontend/lib/supabase/client.ts` is used in Client Components,
-  `server.ts` in Server Components/actions/route handlers, and `middleware.ts` for
-  session refresh and route protection.
-- `frontend/lib/api.ts` is the low-level server-only fetch wrapper;
-  `frontend/lib/api-service.ts` exposes typed modules, lessons, progress, and profile
-  calls. It forwards the Supabase access token and never caches progress data.
-- NestJS verifies tokens with `SUPABASE_JWT_SECRET` when set; otherwise it fetches
-  signing keys from `https://<project>.supabase.co/auth/v1/.well-known/jwks.json`.
-- The API uses the service-role key for curriculum writes and a token-scoped client for
-  progress reads/writes, so RLS still verifies ownership. Every protected route derives
-  the user ID from the verified JWT—not from request input.
-- MDX files are the authoring source. The runtime renders the lesson body stored in
-  PostgreSQL, so content can later be edited without a redeploy.
-- Local dev uses `backend/.env` for the API and `frontend/.env.local` for the Next.js
-  app. The seed script loads `backend/.env` so secrets stay server-side.
+- **Backend** — [Railway](railway.toml) or [Render](render.yaml); health check at
+  `/api/health`.
+- **Frontend** — Vercel; set `NEXT_PUBLIC_SUPABASE_*`, `NEXT_PUBLIC_API_URL`,
+  `NEXT_PUBLIC_SITE_URL`, and do not add `SUPABASE_SERVICE_ROLE_KEY`.
 
 ## Troubleshooting
 
-- **"Unable to reach the API"** — start the NestJS service (`npm run dev:backend`) and
-  confirm `NEXT_PUBLIC_API_URL` points at it.
-- **API returns 503 for modules or lessons** — set `SUPABASE_URL` and
-  `SUPABASE_ANON_KEY` on the API, then restart it.
-- **Admin curriculum writes fail with 403** — add `{ "role": "admin" }` to the user's
-  `app_metadata`; set `SUPABASE_SERVICE_ROLE_KEY` so the API can write.
-- **API returns 503 for protected routes** — set `SUPABASE_URL` or
-  `SUPABASE_JWT_SECRET` so the JWT guard can verify tokens.
-- **`/api/health` shows `supabaseConfigured: false`** — the API is missing its Supabase
-  URL or anon key. `serviceRoleConfigured: false` means curriculum writes are disabled.
-- **Protected routes redirect to login with valid credentials** — confirm the Supabase
-  URL and anon key are present at frontend build time, and that the auth callback URL
-  is allow-listed in Supabase.
+- **API returns 503** for modules/lessons — set `SUPABASE_URL` + `SUPABASE_ANON_KEY`.
+- **Protected routes return 503** — set `SUPABASE_URL` or `SUPABASE_JWT_SECRET`.
+- **Admin writes return 403** — set the user's `app_metadata` to `{ "role": "admin" }`.
+- **Protected routes redirect with valid credentials** — confirm frontend Supabase vars at
+  build time and the `/auth/callback` allow-list.
 
 ## License
 

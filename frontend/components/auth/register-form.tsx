@@ -1,10 +1,11 @@
 "use client";
 
 import { useActionState } from "react";
-import { Loader2 } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 
 import { registerAction } from "@/app/(auth)/actions";
 import { GoogleButton } from "@/components/auth/google-button";
+import { PasswordInput } from "@/components/auth/password-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,18 +16,20 @@ const initialState: AuthFormState = {};
 export function RegisterForm() {
   const [state, formAction, pending] = useActionState(registerAction, initialState);
 
-  return (
-    <>
-      <div className="mt-8">
-        <GoogleButton />
-      </div>
+  const nameError = state.fieldErrors?.name?.[0];
+  const emailError = state.fieldErrors?.email?.[0];
+  const passwordError = state.fieldErrors?.password?.[0];
 
-      <div className="relative my-6">
+  return (
+    <div className="space-y-6">
+      <GoogleButton />
+
+      <div className="relative">
         <div className="absolute inset-0 flex items-center">
           <span className="w-full border-t border-border" />
         </div>
         <div className="relative flex justify-center">
-          <span className="bg-background px-2 text-[11px] uppercase tracking-wider text-muted-foreground">
+          <span className="bg-card px-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
             or sign up with email
           </span>
         </div>
@@ -43,10 +46,14 @@ export function RegisterForm() {
             placeholder="Ada Lovelace"
             required
             className="h-10"
-            aria-invalid={Boolean(state.fieldErrors?.name)}
+            aria-invalid={Boolean(nameError)}
+            aria-describedby={nameError ? "name-error" : undefined}
+            disabled={pending}
           />
-          {state.fieldErrors?.name ? (
-            <p className="text-xs text-destructive">{state.fieldErrors.name[0]}</p>
+          {nameError ? (
+            <p id="name-error" className="text-xs text-destructive">
+              {nameError}
+            </p>
           ) : null}
         </div>
 
@@ -60,33 +67,41 @@ export function RegisterForm() {
             placeholder="you@example.com"
             required
             className="h-10"
-            aria-invalid={Boolean(state.fieldErrors?.email)}
+            aria-invalid={Boolean(emailError)}
+            aria-describedby={emailError ? "email-error" : undefined}
+            disabled={pending}
           />
-          {state.fieldErrors?.email ? (
-            <p className="text-xs text-destructive">{state.fieldErrors.email[0]}</p>
+          {emailError ? (
+            <p id="email-error" className="text-xs text-destructive">
+              {emailError}
+            </p>
           ) : null}
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="password">Password</Label>
-          <Input
+          <PasswordInput
             id="password"
             name="password"
-            type="password"
             autoComplete="new-password"
             placeholder="At least 8 characters"
             required
             minLength={8}
             maxLength={72}
-            className="h-10"
-            aria-invalid={Boolean(state.fieldErrors?.password)}
+            aria-invalid={Boolean(passwordError)}
+            aria-describedby={
+              passwordError ? "password-error" : "password-hint"
+            }
+            disabled={pending}
           />
-          {state.fieldErrors?.password ? (
-            <p className="text-xs text-destructive">
-              {state.fieldErrors.password[0]}
+          {passwordError ? (
+            <p id="password-error" className="text-xs text-destructive">
+              {passwordError}
             </p>
           ) : (
-            <p className="text-xs text-muted-foreground">Use 8 characters or more.</p>
+            <p id="password-hint" className="text-xs text-muted-foreground">
+              Use 8 characters or more.
+            </p>
           )}
         </div>
 
@@ -104,7 +119,10 @@ export function RegisterForm() {
             role="status"
             className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300"
           >
-            {state.message}
+            <span className="flex items-start gap-2">
+              <Check className="mt-0.5 size-3.5 shrink-0" />
+              {state.message}
+            </span>
           </div>
         ) : null}
 
@@ -120,9 +138,10 @@ export function RegisterForm() {
         </Button>
 
         <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
-          By creating an account you agree to learn a lot about kernels. No spam, ever.
+          By creating an account you agree to learn a lot about kernels. No spam,
+          ever.
         </p>
       </form>
-    </>
+    </div>
   );
 }
