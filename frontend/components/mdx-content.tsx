@@ -1,11 +1,14 @@
-import type { MDXComponents } from "mdx/types";
-import Link from "next/link";
+import type { Components } from "react-markdown";
+import { Link } from "react-router-dom";
 
-export const mdxComponents: MDXComponents = {
+export const mdxComponents: Components = {
   a: ({ href = "", children, ...props }) => {
     if (href.startsWith("/")) {
       return (
-        <Link href={href} className="font-medium text-foreground underline underline-offset-4">
+        <Link
+          to={href}
+          className="font-medium text-foreground underline underline-offset-4"
+        >
           {children}
         </Link>
       );

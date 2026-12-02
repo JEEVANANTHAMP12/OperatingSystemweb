@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "react-router-dom";
 import { Cpu } from "lucide-react";
 
 import { GithubIcon } from "@/components/github-icon";
@@ -8,7 +8,7 @@ export function SiteFooter() {
     <footer className="border-t border-border/60 bg-muted/20">
       <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr] lg:px-8">
         <div>
-          <Link href="/" className="flex items-center gap-2.5 text-sm font-semibold">
+          <Link to="/" className="flex items-center gap-2.5 text-sm font-semibold">
             <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground">
               <Cpu className="size-4" />
             </span>
@@ -35,13 +35,13 @@ export function SiteFooter() {
           </p>
           <ul className="mt-3 space-y-2 text-sm">
             <li>
-              <Link href="/learn" className="text-muted-foreground hover:text-foreground">
+              <Link to="/learn" className="text-muted-foreground hover:text-foreground">
                 All lessons
               </Link>
             </li>
             <li>
               <Link
-                href="/learn/processes-threads-and-the-scheduler"
+                to="/learn/processes-threads-and-the-scheduler"
                 className="text-muted-foreground hover:text-foreground"
               >
                 Process scheduling
@@ -49,7 +49,7 @@ export function SiteFooter() {
             </li>
             <li>
               <Link
-                href="/learn/memory-management-and-paging"
+                to="/learn/memory-management-and-paging"
                 className="text-muted-foreground hover:text-foreground"
               >
                 Virtual memory
@@ -57,7 +57,7 @@ export function SiteFooter() {
             </li>
             <li>
               <Link
-                href="/learn/file-systems-inodes-directories-and-journals"
+                to="/learn/file-systems-inodes-directories-and-journals"
                 className="text-muted-foreground hover:text-foreground"
               >
                 File systems
@@ -72,17 +72,17 @@ export function SiteFooter() {
           </p>
           <ul className="mt-3 space-y-2 text-sm">
             <li>
-              <Link href="/register" className="text-muted-foreground hover:text-foreground">
+              <Link to="/register" className="text-muted-foreground hover:text-foreground">
                 Create free account
               </Link>
             </li>
             <li>
-              <Link href="/login" className="text-muted-foreground hover:text-foreground">
+              <Link to="/login" className="text-muted-foreground hover:text-foreground">
                 Sign in
               </Link>
             </li>
             <li>
-              <Link href="/dashboard" className="text-muted-foreground hover:text-foreground">
+              <Link to="/dashboard" className="text-muted-foreground hover:text-foreground">
                 Dashboard
               </Link>
             </li>

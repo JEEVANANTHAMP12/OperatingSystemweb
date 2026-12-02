@@ -1,12 +1,12 @@
-import Link from "next/link";
 import { ArrowLeft, Cpu } from "lucide-react";
+import { Link } from "react-router-dom";
 
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export default function NotFound() {
+export function NotFoundPage() {
   return (
-    <div className="relative grid min-h-svh place-items-center overflow-hidden px-4">
+    <div className="relative grid min-h-dvh place-items-center overflow-hidden px-4">
       <div className="pointer-events-none absolute inset-0 bg-grid [mask-image:radial-gradient(ellipse_at_center,black_10%,transparent_70%)]" />
       <div className="relative text-center">
         <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-primary text-primary-foreground">
@@ -24,14 +24,14 @@ export default function NotFound() {
         </p>
         <div className="mt-7 flex flex-col justify-center gap-2 sm:flex-row">
           <Link
-            href="/"
+            to="/"
             className={cn(buttonVariants({ size: "lg" }), "h-10 px-4 text-sm")}
           >
             <ArrowLeft className="size-4" />
             Back home
           </Link>
           <Link
-            href="/learn"
+            to="/learn"
             className={cn(
               buttonVariants({ variant: "outline", size: "lg" }),
               "h-10 px-4 text-sm",

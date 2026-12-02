@@ -1,69 +1,88 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
-import { MDXRemote } from "next-mdx-remote/rsc";
-import remarkGfm from "remark-gfm";
+import { useEffect, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import rehypeHighlight from "rehype-highlight";
 import rehypeSlug from "rehype-slug";
-import rehypePrettyCode from "rehype-pretty-code";
+import remarkGfm from "remark-gfm";
 import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
   Clock,
   Layers,
+  Loader2,
 } from "lucide-react";
 
 import { mdxComponents } from "@/components/mdx-content";
 import { SetupNotice } from "@/components/setup-notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ApiError } from "@/lib/api";
 import {
   getCurriculum,
   getLessonBySlug,
   getUserProgress,
+  markLessonCompleted,
 } from "@/lib/api-service";
-import { getAuthContext } from "@/lib/auth";
-import { toggleLessonProgressAction } from "../actions";
+import { useAuth } from "@/lib/auth-context";
+import type {
+  LessonDetail,
+  LessonSummary,
+  ModuleRecord,
+  ProgressRecord,
+} from "@/lib/types";
+import { NotFoundPage } from "@/src/pages/NotFoundPage";
 
-type LessonPageProps = {
-  params: Promise<{ slug: string }>;
-};
+export function LessonPage() {
+  const { slug = "" } = useParams<{ slug: string }>();
+  const navigate = useNavigate();
+  const { accessToken } = useAuth();
 
-export async function generateMetadata({
-  params,
-}: LessonPageProps): Promise<Metadata> {
-  const { slug } = await params;
-  const { lesson } = await getLessonBySlug(slug);
+  const [lesson, setLesson] = useState<(LessonDetail & { module: ModuleRecord }) | null>(null);
+  const [lessons, setLessons] = useState<LessonSummary[]>([]);
+  const [progress, setProgress] = useState<ProgressRecord[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
-  if (!lesson) {
-    return { title: "Lesson not found" };
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
+    window.scrollTo({ top: 0 });
+
+    Promise.all([
+      getLessonBySlug(slug),
+      getCurriculum(),
+      getUserProgress(accessToken),
+    ]).then(([lessonRes, curriculumRes, progressRes]) => {
+      if (!active) return;
+      setLesson(lessonRes.lesson);
+      setError(lessonRes.error);
+      setLessons(curriculumRes.lessons);
+      setProgress(progressRes);
+      setLoading(false);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [slug, accessToken]);
+
+  if (loading) {
+    return (
+      <div className="mx-auto flex w-full max-w-3xl items-center gap-2 px-4 py-16 text-sm text-muted-foreground sm:px-6 lg:px-8">
+        <Loader2 className="size-4 animate-spin" />
+        Loading lesson...
+      </div>
+    );
   }
-
-  return {
-    title: lesson.title,
-    description: lesson.description,
-  };
-}
-
-export default async function LessonPage({ params }: LessonPageProps) {
-  const { slug } = await params;
-
-  const { user, accessToken } = await getAuthContext();
-  if (!user) {
-    redirect(`/login?callbackUrl=/learn/${slug}`);
-  }
-
-  const [{ lesson, error }, { lessons }, progress] = await Promise.all([
-    getLessonBySlug(slug),
-    getCurriculum(),
-    getUserProgress(accessToken),
-  ]);
 
   if (error) {
     return (
       <article className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
         <Link
-          href="/learn"
+          to="/learn"
           className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="size-3.5" />
@@ -77,20 +96,49 @@ export default async function LessonPage({ params }: LessonPageProps) {
   }
 
   if (!lesson) {
-    notFound();
+    return <NotFoundPage />;
   }
 
-  const index = lessons.findIndex((item) => item.id === lesson.id);
+  const currentLesson = lesson;
+  const index = lessons.findIndex((item) => item.id === currentLesson.id);
   const previous = index > 0 ? lessons[index - 1] : null;
   const next = index >= 0 && index < lessons.length - 1 ? lessons[index + 1] : null;
   const isCompleted = progress.some(
-    (row) => row.lesson_id === lesson.id && row.completed,
+    (row) => row.lesson_id === currentLesson.id && row.completed,
   );
 
+  async function handleToggleProgress() {
+    if (!accessToken) {
+      navigate(`/login?callbackUrl=${encodeURIComponent(`/learn/${currentLesson.slug}`)}`);
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const updated = await markLessonCompleted(
+        accessToken,
+        currentLesson.id,
+        !isCompleted,
+      );
+      setProgress((prev) => {
+        const filtered = prev.filter((row) => row.lesson_id !== currentLesson.id);
+        return [...filtered, updated];
+      });
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        navigate(
+          `/login?callbackUrl=${encodeURIComponent(`/learn/${currentLesson.slug}`)}`,
+        );
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
-    <article className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+    <article className="animate-os-fade-up mx-auto w-full max-w-3xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
       <Link
-        href="/learn"
+        to="/learn"
         className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="size-3.5" />
@@ -124,38 +172,16 @@ export default async function LessonPage({ params }: LessonPageProps) {
       </header>
 
       <div className="lesson-prose prose prose-neutral mt-10 max-w-none dark:prose-invert prose-headings:scroll-mt-24 prose-headings:font-semibold prose-a:text-foreground prose-code:rounded prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:font-mono prose-code:text-[0.85em] prose-code:font-normal prose-code:before:content-none prose-code:after:content-none prose-pre:bg-transparent prose-pre:p-0">
-        <MDXRemote
-          source={lesson.content}
+        <ReactMarkdown
+          remarkPlugins={[remarkGfm]}
+          rehypePlugins={[rehypeSlug, rehypeHighlight]}
           components={mdxComponents}
-          options={{
-            mdxOptions: {
-              remarkPlugins: [remarkGfm],
-              rehypePlugins: [
-                rehypeSlug,
-                [
-                  rehypePrettyCode,
-                  {
-                    theme: { dark: "github-dark", light: "github-light" },
-                    keepBackground: false,
-                  },
-                ],
-              ],
-            },
-          }}
-        />
+        >
+          {lesson.content}
+        </ReactMarkdown>
       </div>
 
-      <form
-        action={toggleLessonProgressAction}
-        className="mt-10 flex flex-col items-start gap-3 rounded-2xl border border-border/70 bg-muted/30 p-5 sm:flex-row sm:items-center sm:justify-between"
-      >
-        <input type="hidden" name="lessonId" value={lesson.id} />
-        <input type="hidden" name="slug" value={lesson.slug} />
-        <input
-          type="hidden"
-          name="completed"
-          value={isCompleted ? "false" : "true"}
-        />
+      <div className="mt-10 flex flex-col items-start gap-3 rounded-2xl border border-border/70 bg-muted/30 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-sm font-medium">
             {isCompleted ? "You have completed this lesson" : "Finished reading?"}
@@ -166,16 +192,25 @@ export default async function LessonPage({ params }: LessonPageProps) {
               : "Mark it complete to update your dashboard and streak."}
           </p>
         </div>
-        <Button type="submit" variant={isCompleted ? "outline" : "default"}>
-          {isCompleted ? <CheckCircle2 className="size-4 text-emerald-500" /> : null}
+        <Button
+          type="button"
+          variant={isCompleted ? "outline" : "default"}
+          onClick={handleToggleProgress}
+          disabled={saving}
+        >
+          {saving ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : isCompleted ? (
+            <CheckCircle2 className="size-4 text-emerald-500" />
+          ) : null}
           {isCompleted ? "Completed" : "Mark as complete"}
         </Button>
-      </form>
+      </div>
 
       <nav className="mt-8 grid gap-3 border-t border-border/60 pt-8 sm:grid-cols-2">
         {previous ? (
           <Link
-            href={`/learn/${previous.slug}`}
+            to={`/learn/${previous.slug}`}
             className="group rounded-xl border border-border/70 p-4 transition-colors hover:bg-muted/50"
           >
             <span className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
@@ -192,7 +227,7 @@ export default async function LessonPage({ params }: LessonPageProps) {
 
         {next ? (
           <Link
-            href={`/learn/${next.slug}`}
+            to={`/learn/${next.slug}`}
             className="group rounded-xl border border-border/70 p-4 text-right transition-colors hover:bg-muted/50 sm:col-start-2"
           >
             <span className="flex items-center justify-end gap-1.5 text-[11px] font-medium uppercase tracking-widest text-muted-foreground">

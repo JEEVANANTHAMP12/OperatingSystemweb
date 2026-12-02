@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "react-router-dom";
 import { ArrowRight, Check, Sparkles, Terminal } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -116,14 +116,14 @@ export function Hero() {
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link
-                href="/learn"
+                to="/learn"
                 className={cn(buttonVariants({ size: "lg" }), "h-11 px-5 text-sm")}
               >
                 Start learning
                 <ArrowRight className="size-4" />
               </Link>
               <Link
-                href="/register"
+                to="/register"
                 className={cn(
                   buttonVariants({ variant: "outline", size: "lg" }),
                   "h-11 px-5 text-sm",

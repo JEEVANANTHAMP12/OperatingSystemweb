@@ -1,36 +1,53 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { redirect } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
   Clock,
   Layers,
+  Loader2,
   Sparkles,
 } from "lucide-react";
 
 import { SetupNotice } from "@/components/setup-notice";
 import { Badge } from "@/components/ui/badge";
 import { getCurriculum, getUserProgress } from "@/lib/api-service";
-import { getAuthContext } from "@/lib/auth";
+import { useAuth } from "@/lib/auth-context";
+import type { LessonSummary, ModuleWithLessons, ProgressRecord } from "@/lib/types";
 
-export const metadata: Metadata = {
-  title: "Lessons",
-  description:
-    "Browse the full OS Learn curriculum: processes, memory, file systems, concurrency, networking, and security.",
-};
+export function LearnPage() {
+  const { accessToken } = useAuth();
+  const { hash } = useLocation();
+  const [modules, setModules] = useState<ModuleWithLessons[]>([]);
+  const [lessons, setLessons] = useState<LessonSummary[]>([]);
+  const [progress, setProgress] = useState<ProgressRecord[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
-export default async function LearnPage() {
-  const { user, accessToken } = await getAuthContext();
-  if (!user) {
-    redirect("/login?callbackUrl=/learn");
-  }
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    Promise.all([getCurriculum(), getUserProgress(accessToken)]).then(
+      ([curriculum, nextProgress]) => {
+        if (!active) return;
+        setModules(curriculum.modules);
+        setLessons(curriculum.lessons);
+        setError(curriculum.error);
+        setProgress(nextProgress);
+        setLoading(false);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [accessToken]);
 
-  const [{ modules, lessons, error }, progress] = await Promise.all([
-    getCurriculum(),
-    getUserProgress(accessToken),
-  ]);
+  useEffect(() => {
+    if (!loading && hash === "#curriculum") {
+      document.getElementById("curriculum")?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [loading, hash]);
 
   const completedIds = new Set(
     progress.filter((row) => row.completed).map((row) => row.lesson_id),
@@ -43,10 +60,10 @@ export default async function LearnPage() {
     : 0;
 
   return (
-    <main className="flex-1">
+    <div>
       <section className="relative overflow-hidden border-b border-border/60">
         <div className="pointer-events-none absolute inset-0 bg-grid [mask-image:radial-gradient(ellipse_at_top,black_10%,transparent_70%)]" />
-        <div className="relative mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+        <div className="animate-os-fade-up relative mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
           <Badge variant="outline" className="gap-1.5 text-[11px]">
             <BookOpen className="size-3" />
             The full curriculum
@@ -86,7 +103,14 @@ export default async function LearnPage() {
       >
         {error ? <SetupNotice message={error} /> : null}
 
-        {!error && modules.length === 0 ? (
+        {loading ? (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" />
+            Loading curriculum...
+          </div>
+        ) : null}
+
+        {!loading && !error && modules.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border/70 p-10 text-center">
             <BookOpen className="mx-auto size-6 text-muted-foreground" />
             <p className="mt-3 text-sm font-medium">No lessons yet</p>
@@ -139,7 +163,7 @@ export default async function LearnPage() {
                     return (
                       <Link
                         key={lesson.id}
-                        href={`/learn/${lesson.slug}`}
+                        to={`/learn/${lesson.slug}`}
                         className="group flex flex-col rounded-2xl border border-border/70 bg-background p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-border hover:shadow-lg hover:shadow-black/5 dark:hover:shadow-black/20"
                       >
                         <div className="flex items-start justify-between gap-4">
@@ -184,6 +208,6 @@ export default async function LearnPage() {
           })}
         </div>
       </div>
-    </main>
+    </div>
   );
 }

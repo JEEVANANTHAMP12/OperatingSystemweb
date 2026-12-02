@@ -1,14 +1,21 @@
-"use client";
-
-import { useActionState } from "react";
+import { useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 
-import { loginAction } from "@/app/(auth)/actions";
 import { PasswordInput } from "@/components/auth/password-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { AuthFormState } from "@/lib/auth-types";
+import { createClient } from "@/lib/supabase/client";
+import { loginSchema } from "@/lib/validation";
+
+function safeCallbackUrl(value?: string): string {
+  if (value && value.startsWith("/") && !value.startsWith("//")) {
+    return value;
+  }
+  return "/dashboard";
+}
 
 export function LoginForm({
   callbackUrl,
@@ -17,19 +24,57 @@ export function LoginForm({
   callbackUrl?: string;
   initialError?: string;
 }) {
-  const [state, formAction, pending] = useActionState(loginAction, {
-    error: initialError,
-  } satisfies AuthFormState);
+  const navigate = useNavigate();
+  const [state, setState] = useState<AuthFormState>({ error: initialError });
+  const [pending, setPending] = useState(false);
 
   const emailError = state.fieldErrors?.email?.[0];
   const passwordError = state.fieldErrors?.password?.[0];
-  const safeCallbackUrl = callbackUrl ?? "/dashboard";
+  const destination = safeCallbackUrl(callbackUrl);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const parsed = loginSchema.safeParse({
+      email: formData.get("email"),
+      password: formData.get("password"),
+    });
+
+    if (!parsed.success) {
+      setState({ fieldErrors: parsed.error.flatten().fieldErrors });
+      return;
+    }
+
+    const supabase = createClient();
+    if (!supabase) {
+      setState({
+        error:
+          "Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to frontend/.env.local.",
+      });
+      return;
+    }
+
+    setPending(true);
+    setState({});
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email: parsed.data.email,
+      password: parsed.data.password,
+    });
+
+    setPending(false);
+
+    if (error) {
+      setState({ error: error.message });
+      return;
+    }
+
+    navigate(destination, { replace: true });
+  }
 
   return (
     <div className="space-y-6">
-      <form action={formAction} className="space-y-4">
-        <input type="hidden" name="callbackUrl" value={safeCallbackUrl} />
-
+      <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
           <Input

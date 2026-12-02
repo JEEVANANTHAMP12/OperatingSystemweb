@@ -1,7 +1,18 @@
-import Link from "next/link";
 import { BookOpen, Check, Cpu, Sparkles } from "lucide-react";
+import { Link, Navigate, Outlet, useSearchParams } from "react-router-dom";
 
+import { LoginForm } from "@/components/auth/login-form";
+import { RegisterForm } from "@/components/auth/register-form";
 import { ThemeToggle } from "@/components/theme-toggle";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { useAuth } from "@/lib/auth-context";
 
 const benefits = [
   "Six modules, from first principles to the network stack",
@@ -9,16 +20,18 @@ const benefits = [
   "Free forever — no credit card, no upsell",
 ];
 
-export default function AuthLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export function AuthLayout() {
+  const { user, loading } = useAuth();
+
+  if (!loading && user) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
   return (
-    <div className="grid min-h-svh lg:grid-cols-[1fr_1.05fr]">
+    <div className="grid min-h-dvh lg:grid-cols-[1fr_1.05fr]">
       <div className="flex flex-col px-6 py-6 sm:px-10">
         <header className="flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5 text-sm font-semibold">
+          <Link to="/" className="flex items-center gap-2.5 text-sm font-semibold">
             <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground">
               <Cpu className="size-4" />
             </span>
@@ -28,11 +41,13 @@ export default function AuthLayout({
         </header>
 
         <div className="flex flex-1 items-center justify-center py-10">
-          <div className="w-full max-w-sm">{children}</div>
+          <div className="w-full max-w-sm">
+            <Outlet />
+          </div>
         </div>
 
         <p className="text-center text-xs text-muted-foreground">
-          <Link href="/" className="underline-offset-4 hover:underline">
+          <Link to="/" className="underline-offset-4 hover:underline">
             Back to home
           </Link>
           {" · "}
@@ -85,5 +100,71 @@ export default function AuthLayout({
         </div>
       </aside>
     </div>
+  );
+}
+
+export function LoginPage() {
+  const [searchParams] = useSearchParams();
+  const callbackUrl = searchParams.get("callbackUrl") ?? undefined;
+  const error = searchParams.get("error") ?? undefined;
+
+  return (
+    <Card className="animate-os-fade-up w-full border-border/70 shadow-sm">
+      <CardHeader>
+        <CardTitle className="text-2xl font-semibold tracking-tight">
+          Welcome back
+        </CardTitle>
+        <CardDescription className="text-sm text-muted-foreground">
+          Sign in to keep your progress and pick up where you left off.
+        </CardDescription>
+      </CardHeader>
+
+      <CardContent>
+        <LoginForm callbackUrl={callbackUrl} initialError={error} />
+      </CardContent>
+
+      <CardFooter className="justify-center border-t border-border/60 bg-transparent py-4 text-sm text-muted-foreground">
+        <p>
+          New to OS Learn?{" "}
+          <Link
+            to="/register"
+            className="font-medium text-foreground underline-offset-4 hover:underline"
+          >
+            Create a free account
+          </Link>
+        </p>
+      </CardFooter>
+    </Card>
+  );
+}
+
+export function RegisterPage() {
+  return (
+    <Card className="animate-os-fade-up w-full border-border/70 shadow-sm">
+      <CardHeader>
+        <CardTitle className="text-2xl font-semibold tracking-tight">
+          Create your account
+        </CardTitle>
+        <CardDescription className="text-sm text-muted-foreground">
+          Free forever. No credit card. Start learning in under a minute.
+        </CardDescription>
+      </CardHeader>
+
+      <CardContent>
+        <RegisterForm />
+      </CardContent>
+
+      <CardFooter className="justify-center border-t border-border/60 bg-transparent py-4 text-sm text-muted-foreground">
+        <p>
+          Already have an account?{" "}
+          <Link
+            to="/login"
+            className="font-medium text-foreground underline-offset-4 hover:underline"
+          >
+            Sign in
+          </Link>
+        </p>
+      </CardFooter>
+    </Card>
   );
 }

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "react-router-dom";
 import { ArrowRight, Check } from "lucide-react";
 
 import { buttonVariants } from "@/components/ui/button";
@@ -23,14 +23,14 @@ export function Cta() {
 
             <div className="mt-7 flex flex-col gap-3 sm:flex-row">
               <Link
-                href="/learn"
+                to="/learn"
                 className={cn(buttonVariants({ size: "lg" }), "h-11 px-5 text-sm")}
               >
                 Read the first lesson
                 <ArrowRight className="size-4" />
               </Link>
               <Link
-                href="/register"
+                to="/register"
                 className={cn(
                   buttonVariants({ variant: "outline", size: "lg" }),
                   "h-11 border-background/40 bg-background/60 px-5 text-sm backdrop-blur",

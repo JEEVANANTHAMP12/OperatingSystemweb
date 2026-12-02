@@ -1,8 +1,10 @@
-import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { ArrowRight, Clock, Layers } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { getCurriculum } from "@/lib/api-service";
+import type { ModuleWithLessons } from "@/lib/types";
 
 type PreviewModule = {
   key: string;
@@ -86,8 +88,21 @@ const fallbackModules: PreviewModule[] = [
   },
 ];
 
-export async function CurriculumPreview() {
-  const { modules, error } = await getCurriculum();
+export function CurriculumPreview() {
+  const [modules, setModules] = useState<ModuleWithLessons[]>([]);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    getCurriculum().then(({ modules: nextModules }) => {
+      if (!active) return;
+      setModules(nextModules);
+      setLoaded(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const previews: PreviewModule[] =
     modules.length > 0
@@ -108,7 +123,7 @@ export async function CurriculumPreview() {
             };
           })
           .filter((module): module is PreviewModule => Boolean(module))
-      : error
+      : !loaded || modules.length === 0
         ? fallbackModules
         : [];
 
@@ -133,7 +148,7 @@ export async function CurriculumPreview() {
             </p>
           </div>
           <Link
-            href="/learn"
+            to="/learn"
             className="inline-flex items-center gap-2 text-sm font-medium text-foreground underline-offset-4 hover:underline"
           >
             Browse all lessons
@@ -146,7 +161,7 @@ export async function CurriculumPreview() {
             return (
               <Link
                 key={module.key}
-                href={`/learn/${module.slug}`}
+                to={`/learn/${module.slug}`}
                 className="group relative overflow-hidden rounded-2xl border border-border/70 bg-background p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-border hover:shadow-lg hover:shadow-black/5 dark:hover:shadow-black/20"
               >
                 <div className="flex items-start justify-between gap-4">

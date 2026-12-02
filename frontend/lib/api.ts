@@ -1,5 +1,3 @@
-import "server-only";
-
 export type ApiFetchOptions = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   token?: string | null;
@@ -19,7 +17,8 @@ export class ApiError extends Error {
 
 export function getApiBaseUrl(): string | null {
   const configured =
-    process.env.API_URL?.trim() || process.env.NEXT_PUBLIC_API_URL?.trim();
+    import.meta.env.VITE_API_URL?.trim() ||
+    import.meta.env.NEXT_PUBLIC_API_URL?.trim();
 
   return configured ? configured.replace(/\/$/, "") : null;
 }
@@ -41,10 +40,6 @@ function extractMessage(data: unknown, status: number): string {
   return `API request failed with status ${status}.`;
 }
 
-/**
- * Server-side fetch wrapper for the NestJS API.
- * Requests are never cached so progress and dashboard data stay fresh.
- */
 export async function apiFetch<T>(
   path: string,
   options: ApiFetchOptions = {},
@@ -53,7 +48,7 @@ export async function apiFetch<T>(
 
   if (!baseUrl) {
     throw new ApiError(
-      "The API is not configured. Set NEXT_PUBLIC_API_URL to your NestJS backend URL.",
+      "The API is not configured. Set VITE_API_URL or NEXT_PUBLIC_API_URL to your NestJS backend URL.",
       503,
     );
   }

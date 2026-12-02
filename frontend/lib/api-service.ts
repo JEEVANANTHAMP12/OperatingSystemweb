@@ -1,5 +1,3 @@
-import "server-only";
-
 import { ApiError, apiFetch } from "@/lib/api";
 import type {
   CurriculumResult,

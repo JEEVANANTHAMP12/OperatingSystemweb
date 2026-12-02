@@ -1,27 +1,88 @@
-"use client";
-
-import { useActionState } from "react";
+import { useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import { Check, Loader2 } from "lucide-react";
 
-import { registerAction } from "@/app/(auth)/actions";
 import { PasswordInput } from "@/components/auth/password-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { AuthFormState } from "@/lib/auth-types";
+import { createClient } from "@/lib/supabase/client";
+import { registerSchema } from "@/lib/validation";
 
-const initialState: AuthFormState = {};
+function getSiteOrigin(): string {
+  const configured =
+    import.meta.env.VITE_SITE_URL || import.meta.env.NEXT_PUBLIC_SITE_URL;
+  if (configured) return configured.replace(/\/$/, "");
+  return window.location.origin;
+}
 
 export function RegisterForm() {
-  const [state, formAction, pending] = useActionState(registerAction, initialState);
+  const navigate = useNavigate();
+  const [state, setState] = useState<AuthFormState>({});
+  const [pending, setPending] = useState(false);
 
   const nameError = state.fieldErrors?.name?.[0];
   const emailError = state.fieldErrors?.email?.[0];
   const passwordError = state.fieldErrors?.password?.[0];
 
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const parsed = registerSchema.safeParse({
+      name: formData.get("name"),
+      email: formData.get("email"),
+      password: formData.get("password"),
+    });
+
+    if (!parsed.success) {
+      setState({ fieldErrors: parsed.error.flatten().fieldErrors });
+      return;
+    }
+
+    const supabase = createClient();
+    if (!supabase) {
+      setState({
+        error:
+          "Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to frontend/.env.local.",
+      });
+      return;
+    }
+
+    setPending(true);
+    setState({});
+
+    const { name, email, password } = parsed.data;
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { full_name: name },
+        emailRedirectTo: `${getSiteOrigin()}/auth/callback?next=/dashboard`,
+      },
+    });
+
+    setPending(false);
+
+    if (error) {
+      setState({ error: error.message });
+      return;
+    }
+
+    if (!data.session) {
+      setState({
+        message:
+          "Almost there — check your inbox to confirm your email, then sign in.",
+      });
+      return;
+    }
+
+    navigate("/dashboard", { replace: true });
+  }
+
   return (
     <div className="space-y-6">
-      <form action={formAction} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="name">Name</Label>
           <Input
@@ -122,11 +183,6 @@ export function RegisterForm() {
             "Create free account"
           )}
         </Button>
-
-        <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
-          By creating an account you agree to learn a lot about kernels. No spam,
-          ever.
-        </p>
       </form>
     </div>
   );
