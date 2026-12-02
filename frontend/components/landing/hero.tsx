@@ -6,7 +6,6 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const proofPoints = [
-  "No signup required to read",
   "Code-first explanations",
   "Updated for modern kernels",
 ];
@@ -85,14 +84,14 @@ function TerminalWindow() {
 
 export function Hero() {
   return (
-    <section className="relative overflow-hidden">
+    <section className="relative flex min-h-[calc(100dvh-4rem)] items-center overflow-hidden">
       <div className="pointer-events-none absolute inset-0 bg-grid [mask-image:radial-gradient(ellipse_at_center,black_15%,transparent_72%)]" />
       <div className="pointer-events-none absolute -top-32 left-1/2 size-[38rem] -translate-x-1/2 rounded-full bg-sky-500/10 blur-3xl dark:bg-sky-500/15" />
       <div className="pointer-events-none absolute -right-32 top-24 size-96 rounded-full bg-violet-500/10 blur-3xl dark:bg-violet-500/15" />
 
-      <div className="relative mx-auto w-full max-w-6xl px-4 pb-16 pt-14 sm:px-6 sm:pt-20 lg:px-8 lg:pb-24 lg:pt-24">
-        <div className="grid items-center gap-14 lg:grid-cols-[1.05fr_0.95fr]">
-          <div>
+      <div className="relative mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+        <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
+          <div className="animate-os-fade-up">
             <Badge
               variant="outline"
               className="gap-1.5 border-sky-500/30 bg-sky-500/5 px-2.5 py-1 text-[11px] text-sky-700 dark:text-sky-300"

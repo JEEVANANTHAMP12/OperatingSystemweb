@@ -14,6 +14,7 @@
     "@base-ui/react": "^1.9.0",
     "@mdx-js/loader": "^3.1.1",
     "@mdx-js/react": "^3.1.1",
+    "@nestjs/cli": "12.0.15",
     "@next/mdx": "^15.5.29",
     "@supabase/ssr": "^0.7.0",
     "@supabase/supabase-js": "^2.86.0",
@@ -38,7 +39,7 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3",
     "@tailwindcss/postcss": "^4",
-    "@tailwindcss/typography": "^0.5.20",
+    "@tailwindcss/typography": "^0.5.4",
     "@types/mdx": "^2.0.14",
     "@types/node": "^20",
     "@types/react": "^19",

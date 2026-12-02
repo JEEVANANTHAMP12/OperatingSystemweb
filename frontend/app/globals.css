@@ -166,8 +166,44 @@
   }
 }
 
+@keyframes os-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes os-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @utility animate-os-float {
   animation: os-float 7s ease-in-out infinite;
+}
+
+@utility animate-os-fade-up {
+  animation: os-fade-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@utility animate-os-fade-in {
+  animation: os-fade-in 0.6s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-os-float,
+  .animate-os-fade-up,
+  .animate-os-fade-in {
+    animation: none !important;
+  }
 }
 
 /* Lesson code blocks (rehype-pretty-code + shiki dual themes) */

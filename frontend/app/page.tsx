@@ -7,7 +7,7 @@ import { Cta } from "@/components/landing/cta";
 
 export default function HomePage() {
   return (
-    <div className="flex min-h-svh flex-col">
+    <div className="flex min-h-dvh flex-col overflow-x-clip">
       <SiteHeader />
       <main className="flex-1">
         <Hero />
