@@ -53,9 +53,12 @@ export async function updateSession(request: NextRequest) {
           request.cookies.set(name, value),
         );
         response = NextResponse.next({ request });
-        cookiesToSet.forEach(({ name, value, options }) =>
-          response.cookies.set(name, value, options),
-        );
+        cookiesToSet.forEach(({ name, value, options }) => {
+          const sessionOptions = value
+            ? { ...options, maxAge: undefined, expires: undefined }
+            : options;
+          response.cookies.set(name, value, sessionOptions);
+        });
       },
     },
   });
@@ -79,7 +82,7 @@ export async function updateSession(request: NextRequest) {
     return redirectWithCookies(loginUrl, response);
   }
 
-  if (user && AUTH_PAGES.includes(pathname)) {
+  if (user && (AUTH_PAGES.includes(pathname) || pathname === "/")) {
     const dashboardUrl = request.nextUrl.clone();
     dashboardUrl.pathname = "/dashboard";
     dashboardUrl.search = "";

@@ -21,9 +21,12 @@ export async function createClient() {
       },
       setAll(cookiesToSet) {
         try {
-          cookiesToSet.forEach(({ name, value, options }) =>
-            cookieStore.set(name, value, options),
-          );
+          cookiesToSet.forEach(({ name, value, options }) => {
+            const sessionOptions = value
+              ? { ...options, maxAge: undefined, expires: undefined }
+              : options;
+            cookieStore.set(name, value, sessionOptions);
+          });
         } catch {
           // Server Components cannot set cookies. Middleware refreshes the
           // session, so this is safe to ignore here.

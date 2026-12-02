@@ -1,180 +1,202 @@
 import {
   ConflictException,
   Injectable,
-  InternalServerErrorException,
   NotFoundException,
 } from "@nestjs/common";
+import { randomUUID } from "node:crypto";
+import * as fs from "node:fs";
+import * as path from "node:path";
 
 import type {
   LessonDetail,
   LessonSummary,
   ModuleRecord,
 } from "../common/types/entities";
+import { INITIAL_MODULES } from "../modules/modules.data";
 import { ModulesService } from "../modules/modules.service";
-import { SupabaseService } from "../supabase/supabase.service";
 import type { CreateLessonDto } from "./dto/create-lesson.dto";
 import type { ListLessonsQueryDto } from "./dto/list-lessons-query.dto";
 import type { UpdateLessonDto } from "./dto/update-lesson.dto";
 
-const LESSON_COLUMNS =
-  "id, module_id, title, slug, description, duration, level, order, created_at, updated_at";
-
 export type LessonWithModule = LessonDetail & { module: ModuleRecord };
+
+const NOW = "2026-01-01T00:00:00.000Z";
+
+function resolveLessonsDir(): string | null {
+  const candidates = [
+    path.resolve(process.cwd(), "frontend/content/lessons"),
+    path.resolve(process.cwd(), "../frontend/content/lessons"),
+    path.resolve(__dirname, "../../../frontend/content/lessons"),
+    path.resolve(__dirname, "../../../../frontend/content/lessons"),
+  ];
+  for (const dir of candidates) {
+    if (fs.existsSync(dir)) {
+      return dir;
+    }
+  }
+  return null;
+}
+
+function parseFrontmatter(raw: string): {
+  meta: Record<string, string>;
+  body: string;
+} {
+  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
+  if (!match) {
+    return { meta: {}, body: raw.trim() };
+  }
+  const meta: Record<string, string> = {};
+  for (const line of match[1].split(/\r?\n/)) {
+    const colonIdx = line.indexOf(":");
+    if (colonIdx === -1) continue;
+    const key = line.slice(0, colonIdx).trim();
+    const val = line
+      .slice(colonIdx + 1)
+      .trim()
+      .replace(/^["']|["']$/g, "");
+    meta[key] = val;
+  }
+  return { meta, body: match[2].trim() };
+}
+
+function loadInitialLessons(): LessonDetail[] {
+  const dir = resolveLessonsDir();
+  if (!dir) return [];
+
+  const files = fs
+    .readdirSync(dir)
+    .filter((f) => f.endsWith(".mdx"))
+    .sort();
+
+  return files.map((file, index) => {
+    const slug = file.replace(/\.mdx$/, "");
+    const raw = fs.readFileSync(path.join(dir, file), "utf8");
+    const { meta, body } = parseFrontmatter(raw);
+    const order = Number(meta.order) || index + 1;
+    const mod =
+      INITIAL_MODULES.find((m) => m.order === order) ?? INITIAL_MODULES[0];
+
+    return {
+      id: `lesson-${slug}`,
+      module_id: mod.id,
+      title: meta.title || slug,
+      slug,
+      description: meta.description || "",
+      duration: meta.duration || "10 min",
+      level: meta.level || "Beginner",
+      order,
+      content: body,
+      created_at: NOW,
+      updated_at: NOW,
+    };
+  });
+}
 
 @Injectable()
 export class LessonsService {
-  constructor(
-    private readonly supabase: SupabaseService,
-    private readonly modulesService: ModulesService,
-  ) {}
+  private readonly lessons: LessonDetail[] = loadInitialLessons();
+
+  constructor(private readonly modulesService: ModulesService) {}
 
   async findAll(query: ListLessonsQueryDto): Promise<LessonSummary[]> {
-    const client = this.supabase.getPublicClient();
-    const moduleId = query.moduleId ?? (await this.resolveModuleId(query.moduleSlug));
+    const moduleId =
+      query.moduleId ?? (await this.resolveModuleId(query.moduleSlug));
 
-    // A module slug that matches nothing should return no lessons rather than
-    // silently falling back to the whole catalog.
     if (query.moduleSlug && !moduleId) {
       return [];
     }
 
-    let request = client.from("lessons").select(LESSON_COLUMNS);
-    if (moduleId) request = request.eq("module_id", moduleId);
+    const filtered = moduleId
+      ? this.lessons.filter((l) => l.module_id === moduleId)
+      : this.lessons;
 
-    const { data, error } = await request.order("order", { ascending: true });
-
-    if (error) {
-      throw new InternalServerErrorException(error.message);
-    }
-
-    return (data ?? []) as LessonSummary[];
+    return [...filtered]
+      .sort((a, b) => a.order - b.order)
+      .map(({ content: _content, ...summary }) => summary);
   }
 
   async findBySlug(slug: string): Promise<LessonWithModule> {
-    const client = this.supabase.getPublicClient();
-    const { data, error } = await client
-      .from("lessons")
-      .select("*")
-      .eq("slug", slug)
-      .maybeSingle();
-
-    if (error) {
-      throw new InternalServerErrorException(error.message);
-    }
-    if (!data) {
+    const lesson = this.lessons.find((l) => l.slug === slug);
+    if (!lesson) {
       throw new NotFoundException("Lesson not found.");
     }
 
-    const lesson = data as LessonDetail;
     const moduleData = await this.modulesService.findOne(lesson.module_id);
-
     return { ...lesson, module: moduleData };
   }
 
   async create(dto: CreateLessonDto): Promise<LessonDetail> {
     await this.ensureModuleExists(dto.moduleId);
 
-    const client = this.supabase.getAdminClient();
-    const { data, error } = await client
-      .from("lessons")
-      .insert({
-        module_id: dto.moduleId,
-        title: dto.title.trim(),
-        slug: dto.slug.trim(),
-        content: dto.content,
-        description: dto.description?.trim() ?? "",
-        duration: dto.duration?.trim() || "10 min",
-        level: dto.level?.trim() || "Beginner",
-        order: dto.order ?? 0,
-      })
-      .select("*")
-      .single();
-
-    if (error) {
-      this.throwWriteError(error);
+    const slug = dto.slug.trim();
+    if (this.lessons.some((l) => l.slug === slug)) {
+      throw new ConflictException("A lesson with that slug already exists.");
     }
 
-    return data as LessonDetail;
+    const now = new Date().toISOString();
+    const created: LessonDetail = {
+      id: randomUUID(),
+      module_id: dto.moduleId,
+      title: dto.title.trim(),
+      slug,
+      content: dto.content,
+      description: dto.description?.trim() ?? "",
+      duration: dto.duration?.trim() || "10 min",
+      level: dto.level?.trim() || "Beginner",
+      order: dto.order ?? 0,
+      created_at: now,
+      updated_at: now,
+    };
+
+    this.lessons.push(created);
+    return created;
   }
 
   async update(id: string, dto: UpdateLessonDto): Promise<LessonDetail> {
-    if (dto.moduleId !== undefined) {
-      await this.ensureModuleExists(dto.moduleId);
-    }
-
-    const updates: Record<string, string | number> = {};
-
-    if (dto.moduleId !== undefined) updates.module_id = dto.moduleId;
-    if (dto.title !== undefined) updates.title = dto.title.trim();
-    if (dto.slug !== undefined) updates.slug = dto.slug.trim();
-    if (dto.content !== undefined) updates.content = dto.content;
-    if (dto.description !== undefined) {
-      updates.description = dto.description.trim();
-    }
-    if (dto.duration !== undefined) updates.duration = dto.duration.trim();
-    if (dto.level !== undefined) updates.level = dto.level.trim();
-    if (dto.order !== undefined) updates.order = dto.order;
-
-    if (Object.keys(updates).length === 0) {
-      return this.findById(id);
-    }
-
-    const client = this.supabase.getAdminClient();
-    const { data, error } = await client
-      .from("lessons")
-      .update(updates)
-      .eq("id", id)
-      .select("*")
-      .maybeSingle();
-
-    if (error) {
-      this.throwWriteError(error);
-    }
-    if (!data) {
+    const lesson = this.lessons.find((l) => l.id === id);
+    if (!lesson) {
       throw new NotFoundException("Lesson not found.");
     }
 
-    return data as LessonDetail;
+    if (dto.moduleId !== undefined) {
+      await this.ensureModuleExists(dto.moduleId);
+      lesson.module_id = dto.moduleId;
+    }
+
+    if (dto.slug !== undefined) {
+      const slug = dto.slug.trim();
+      if (this.lessons.some((l) => l.slug === slug && l.id !== id)) {
+        throw new ConflictException("A lesson with that slug already exists.");
+      }
+      lesson.slug = slug;
+    }
+
+    if (dto.title !== undefined) lesson.title = dto.title.trim();
+    if (dto.content !== undefined) lesson.content = dto.content;
+    if (dto.description !== undefined) {
+      lesson.description = dto.description.trim();
+    }
+    if (dto.duration !== undefined) lesson.duration = dto.duration.trim();
+    if (dto.level !== undefined) lesson.level = dto.level.trim();
+    if (dto.order !== undefined) lesson.order = dto.order;
+
+    lesson.updated_at = new Date().toISOString();
+    return lesson;
   }
 
   async remove(id: string): Promise<{ id: string; deleted: true }> {
-    const client = this.supabase.getAdminClient();
-    const { data, error } = await client
-      .from("lessons")
-      .delete()
-      .eq("id", id)
-      .select("id")
-      .maybeSingle();
-
-    if (error) {
-      throw new InternalServerErrorException(error.message);
-    }
-    if (!data) {
+    const index = this.lessons.findIndex((l) => l.id === id);
+    if (index === -1) {
       throw new NotFoundException("Lesson not found.");
     }
 
+    this.lessons.splice(index, 1);
     return { id, deleted: true };
   }
 
-  private async findById(id: string): Promise<LessonDetail> {
-    const client = this.supabase.getPublicClient();
-    const { data, error } = await client
-      .from("lessons")
-      .select("*")
-      .eq("id", id)
-      .maybeSingle();
-
-    if (error) {
-      throw new InternalServerErrorException(error.message);
-    }
-    if (!data) {
-      throw new NotFoundException("Lesson not found.");
-    }
-
-    return data as LessonDetail;
-  }
-
-  private async resolveModuleId(moduleSlug?: string): Promise<string | undefined> {
+  private async resolveModuleId(
+    moduleSlug?: string,
+  ): Promise<string | undefined> {
     if (!moduleSlug) return undefined;
 
     const mod = await this.modulesService.findBySlug(moduleSlug);
@@ -183,13 +205,5 @@ export class LessonsService {
 
   private async ensureModuleExists(moduleId: string): Promise<void> {
     await this.modulesService.findOne(moduleId);
-  }
-
-  private throwWriteError(error: { code?: string; message: string }): never {
-    if (error.code === "23505") {
-      throw new ConflictException("A lesson with that slug already exists.");
-    }
-
-    throw new InternalServerErrorException(error.message);
   }
 }
