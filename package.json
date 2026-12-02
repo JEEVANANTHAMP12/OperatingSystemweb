@@ -1,0 +1,36 @@
+{
+  "name": "os-learn",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "concurrently -n frontend,backend -c blue,green \"npm:dev:frontend\" \"npm:dev:backend\"",
+    "dev:frontend": "npm run dev --workspace @os-learn/frontend",
+    "dev:backend": "npm run start:dev --workspace @os-learn/backend",
+    "build": "npm run build --workspace @os-learn/frontend",
+    "build:frontend": "npm run build --workspace @os-learn/frontend",
+    "build:backend": "npm run build --workspace @os-learn/backend",
+    "build:all": "npm run build:frontend && npm run build:backend",
+    "start": "npm run start --workspace @os-learn/frontend",
+    "start:frontend": "npm run start --workspace @os-learn/frontend",
+    "start:backend": "npm run start --workspace @os-learn/backend",
+    "lint": "npm run lint --workspace @os-learn/frontend",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "db:seed": "dotenv -e backend/.env -- npm run db:seed --workspace @os-learn/frontend"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "dotenv-cli": "^11.1.0",
+    "next": "15.5.29",
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "^8.5.34"
+    }
+  }
+}
