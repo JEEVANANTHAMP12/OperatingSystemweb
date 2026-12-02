@@ -5,7 +5,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { createClient } from "@/lib/supabase/client";
 
 function safeNext(value: string | null): string {
-  if (value && value.startsWith("/") && !value.startsWith("//")) {
+  if (value && value.startsWith("/") && !value.startsWith("//") && !value.includes("..")) {
     return value;
   }
   return "/dashboard";

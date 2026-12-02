@@ -2,11 +2,14 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Check } from "lucide-react";
 
 import { buttonVariants } from "@/components/ui/button";
+import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
 
 const promises = ["Free forever", "No credit card", "No upsell"];
 
 export function Cta() {
+  const { user } = useAuth();
+
   return (
     <section className="border-t border-border/60">
       <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
@@ -30,13 +33,13 @@ export function Cta() {
                 <ArrowRight className="size-4" />
               </Link>
               <Link
-                to="/register"
+                to={user ? "/dashboard" : "/register"}
                 className={cn(
                   buttonVariants({ variant: "outline", size: "lg" }),
                   "h-11 border-background/40 bg-background/60 px-5 text-sm backdrop-blur",
                 )}
               >
-                Create free account
+                {user ? "Go to dashboard" : "Create free account"}
               </Link>
             </div>
 

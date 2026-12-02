@@ -48,7 +48,7 @@ export async function apiFetch<T>(
 
   if (!baseUrl) {
     throw new ApiError(
-      "The API is not configured. Set VITE_API_URL or NEXT_PUBLIC_API_URL to your NestJS backend URL.",
+      "The API is not configured. Please check your API URL configuration.",
       503,
     );
   }

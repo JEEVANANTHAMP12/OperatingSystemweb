@@ -24,6 +24,7 @@ import {
   getUserProgress,
   markLessonCompleted,
 } from "@/lib/api-service";
+import { Terminal, Code } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import type {
   LessonDetail,
@@ -205,6 +206,23 @@ export function LessonPage() {
           ) : null}
           {isCompleted ? "Completed" : "Mark as complete"}
         </Button>
+      </div>
+
+      <div className="mt-8 flex items-center gap-2 p-4 rounded-xl border border-border/50 bg-muted/30">
+        <span className="text-[10px] font-medium text-muted-foreground">
+          Want to practice?
+        </span>
+        <Link
+          to={`/challenge/lesson-${currentLesson.slug}`}
+          className="text-sm text-sky-600 dark:text-sky-400 hover:underline flex items-center gap-1"
+        >
+          {currentLesson.title.includes("memory") || currentLesson.title.includes("process") ? (
+            <Terminal className="size-3" />
+          ) : (
+            <Code className="size-3" />
+          )}
+          Try the interactive challenge
+        </Link>
       </div>
 
       <nav className="mt-8 grid gap-3 border-t border-border/60 pt-8 sm:grid-cols-2">

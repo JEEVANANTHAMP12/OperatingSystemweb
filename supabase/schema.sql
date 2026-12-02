@@ -218,3 +218,152 @@ drop policy if exists "Users can delete their own progress" on public.progress;
 create policy "Users can delete their own progress"
   on public.progress for delete
   using (auth.uid() = user_id);
+
+-- ---------------------------------------------------------------------------
+-- Challenge tables (freeCodeCamp-style interactive challenges)
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.challenges (
+  id uuid primary key default gen_random_uuid(),
+  module_id uuid references public.modules (id) on delete cascade,
+  lesson_id uuid references public.lessons (id) on delete cascade,
+  title text not null,
+  description text not null,
+  type text not null check (type in ('terminal', 'code', 'quiz', 'simulation')),
+  instructions text not null,
+  starter_code text,
+  solution text,
+  test_cases jsonb not null default '[]',
+  order_index integer not null default 0,
+  xp_points integer not null default 10,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.user_challenge_progress (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  challenge_id uuid not null references public.challenges (id) on delete cascade,
+  completed boolean not null default false,
+  attempts integer not null default 0,
+  completed_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint user_challenge_progress_user_id_challenge_id_key unique (user_id, challenge_id)
+);
+
+create table if not exists public.certifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  module_id uuid not null references public.modules (id) on delete cascade,
+  certificate_code text unique not null,
+  issued_at timestamptz not null default now()
+);
+
+create table if not exists public.badges (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  description text not null,
+  icon text not null,
+  criteria jsonb not null default '{}',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.user_badges (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  badge_id uuid not null references public.badges (id) on delete cascade,
+  earned_at timestamptz not null default now(),
+  constraint user_badges_user_id_badge_id_key unique (user_id, badge_id)
+);
+
+-- ---------------------------------------------------------------------------
+-- Indexes for new tables
+-- ---------------------------------------------------------------------------
+
+create index if not exists challenges_module_id_idx on public.challenges (module_id);
+create index if not exists challenges_lesson_id_idx on public.challenges (lesson_id);
+create index if not exists user_challenge_progress_user_id_idx on public.user_challenge_progress (user_id);
+create index if not exists certifications_user_id_idx on public.certifications (user_id);
+create index if not exists user_badges_user_id_idx on public.user_badges (user_id);
+
+-- ---------------------------------------------------------------------------
+-- Triggers for new tables
+-- ---------------------------------------------------------------------------
+
+drop trigger if exists challenges_set_updated_at on public.challenges;
+create trigger challenges_set_updated_at
+  before update on public.challenges
+  for each row execute function public.set_updated_at();
+
+drop trigger if exists user_challenge_progress_set_updated_at on public.user_challenge_progress;
+create trigger user_challenge_progress_set_updated_at
+  before update on public.user_challenge_progress
+  for each row execute function public.set_updated_at();
+
+-- ---------------------------------------------------------------------------
+-- Grants + RLS for new tables
+-- ---------------------------------------------------------------------------
+
+grant select on public.challenges to anon, authenticated;
+grant select, insert, update, delete on public.challenges to service_role;
+grant select, insert, update, delete on public.user_challenge_progress to authenticated;
+grant select, insert, update, delete on public.user_challenge_progress to service_role;
+grant select on public.certifications to anon, authenticated;
+grant select, insert, update, delete on public.certifications to service_role;
+grant select on public.badges to anon, authenticated;
+grant select, insert, update, delete on public.badges to service_role;
+grant select, insert, update, delete on public.user_badges to authenticated;
+grant select, insert, update, delete on public.user_badges to service_role;
+
+alter table public.challenges enable row level security;
+alter table public.user_challenge_progress enable row level security;
+alter table public.certifications enable row level security;
+alter table public.badges enable row level security;
+alter table public.user_badges enable row level security;
+
+drop policy if exists "Challenges are publicly readable" on public.challenges;
+create policy "Challenges are publicly readable"
+  on public.challenges for select
+  using (true);
+
+drop policy if exists "Users can view their own challenge progress" on public.user_challenge_progress;
+create policy "Users can view their own challenge progress"
+  on public.user_challenge_progress for select
+  using (auth.uid() = user_id);
+
+drop policy if exists "Users can insert their own challenge progress" on public.user_challenge_progress;
+create policy "Users can insert their own challenge progress"
+  on public.user_challenge_progress for insert
+  with check (auth.uid() = user_id);
+
+drop policy if exists "Users can update their own challenge progress" on public.user_challenge_progress;
+create policy "Users can update their own challenge progress"
+  on public.user_challenge_progress for update
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "Users can view their own certifications" on public.certifications;
+create policy "Users can view their own certifications"
+  on public.certifications for select
+  using (auth.uid() = user_id);
+
+drop policy if exists "Certifications are publicly readable" on public.certifications;
+create policy "Certifications are publicly readable"
+  on public.certifications for select
+  using (true);
+
+drop policy if exists "Badges are publicly readable" on public.badges;
+create policy "Badges are publicly readable"
+  on public.badges for select
+  using (true);
+
+drop policy if exists "Users can view their own badges" on public.user_badges;
+create policy "Users can view their own badges"
+  on public.user_badges for select
+  using (auth.uid() = user_id);
+
+drop policy if exists "Users can insert their own badges" on public.user_badges;
+create policy "Users can insert their own badges"
+  on public.user_badges for insert
+  with check (auth.uid() = user_id);

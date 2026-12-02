@@ -1,9 +1,27 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { BookOpen, Cpu, Layers, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
+import {
+  BookOpen,
+  Cpu,
+  Layers,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  User,
+  Award,
+  X,
+  ChevronDown,
+} from "lucide-react";
 
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
 
@@ -28,12 +46,6 @@ export function AppHeader({ section }: AppHeaderProps) {
 
   const navItems = [
     {
-      href: "/dashboard",
-      label: "Dashboard",
-      icon: LayoutDashboard,
-      active: section === "dashboard",
-    },
-    {
       href: "/learn",
       label: "Learn",
       icon: BookOpen,
@@ -44,6 +56,12 @@ export function AppHeader({ section }: AppHeaderProps) {
       label: "Curriculum",
       icon: Layers,
       active: section === "learn" && hash === "#curriculum",
+    },
+    {
+      href: "/dashboard",
+      label: "Dashboard",
+      icon: LayoutDashboard,
+      active: section === "dashboard",
     },
   ];
 
@@ -83,24 +101,44 @@ export function AppHeader({ section }: AppHeaderProps) {
 
         <div className="flex items-center gap-1.5">
           <ThemeToggle />
-          <div className="hidden items-center gap-2 rounded-full border border-border/60 bg-muted/40 py-1 pl-1 pr-2.5 sm:flex">
-            <span className="grid size-6 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
-              {initials}
-            </span>
-            <span className="max-w-32 truncate text-xs font-medium">
-              {profile.fullName}
-            </span>
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            type="button"
-            onClick={handleSignOut}
-            className="hidden sm:inline-flex"
-          >
-            <LogOut className="size-3.5" />
-            Sign out
-          </Button>
+
+          {/* User profile dropdown */}
+          <DropdownMenu>
+            <DropdownMenuTrigger>
+              <Button
+                variant="outline"
+                size="sm"
+                className="hidden items-center gap-2 rounded-full border border-border/60 bg-muted/40 py-1 pl-1 pr-2.5 sm:flex"
+              >
+                <span className="grid size-6 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
+                  {initials}
+                </span>
+                <span className="max-w-32 truncate text-xs font-medium">
+                  {profile.fullName}
+                </span>
+                <ChevronDown className="size-3.5 ml-2 text-muted-foreground" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" sideOffset={6}>
+              <DropdownMenuItem onClick={() => navigate("/profile")}>
+                <User className="size-4 mr-3" />
+                Profile
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate("/profile")}>
+                <Award className="size-4 mr-3" />
+                Certificates
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={handleSignOut}
+                className="text-destructive"
+              >
+                <LogOut className="size-4 mr-3" />
+                Sign out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
           <button
             type="button"
             onClick={() => setOpen((value) => !value)}
@@ -141,15 +179,36 @@ export function AppHeader({ section }: AppHeaderProps) {
                 </span>
                 <span className="truncate">{profile.fullName}</span>
               </div>
-              <Button
-                variant="outline"
-                size="sm"
-                type="button"
-                onClick={handleSignOut}
-              >
-                <LogOut className="size-3.5" />
-                Sign out
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setOpen(false)}
+                  >
+                    <LogOut className="size-3.5" />
+                    Sign out
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" sideOffset={6}>
+                  <DropdownMenuItem onClick={() => navigate("/profile")}>
+                    <User className="size-4 mr-3" />
+                    Profile
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate("/profile")}>
+                    <Award className="size-4 mr-3" />
+                    Certificates
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={handleSignOut}
+                    className="text-destructive"
+                  >
+                    <LogOut className="size-4 mr-3" />
+                    Sign out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </nav>
         </div>

@@ -8,13 +8,23 @@ import {
   Layers,
   Loader2,
   Sparkles,
+  Terminal,
+  Code,
 } from "lucide-react";
 
+import { CurriculumMap } from "@/src/components/curriculum/CurriculumMap";
 import { SetupNotice } from "@/components/setup-notice";
 import { Badge } from "@/components/ui/badge";
 import { getCurriculum, getUserProgress } from "@/lib/api-service";
 import { useAuth } from "@/lib/auth-context";
 import type { LessonSummary, ModuleWithLessons, ProgressRecord } from "@/lib/types";
+
+const CHALLENGE_ICONS: Record<string, typeof Terminal> = {
+  terminal: Terminal,
+  code: Code,
+  quiz: BookOpen,
+  simulation: Layers,
+};
 
 export function LearnPage() {
   const { accessToken } = useAuth();
@@ -156,7 +166,7 @@ export function LearnPage() {
                   {module.description}
                 </p>
 
-                <div className="mt-5 grid gap-4 md:grid-cols-2">
+                <div className="mt-5 grid gap-4 md:grid-cols-3">
                   {module.lessons.map((lesson) => {
                     const completed = completedIds.has(lesson.id);
 
@@ -198,6 +208,20 @@ export function LearnPage() {
                               Completed
                             </Badge>
                           ) : null}
+                        </div>
+
+                        <div className="mt-4 pt-4 border-t border-border/50">
+                          <div className="flex items-center gap-2">
+                            <span className="text-[10px] font-medium text-muted-foreground">
+                              Interactive challenge
+                            </span>
+                            <Link
+                              to={`/challenge/lesson-${lesson.slug}`}
+                              className="text-xs text-sky-600 dark:text-sky-400 hover:underline"
+                            >
+                              Start challenge →
+                            </Link>
+                          </div>
                         </div>
                       </Link>
                     );

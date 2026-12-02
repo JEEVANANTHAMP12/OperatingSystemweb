@@ -3,6 +3,7 @@ import { ArrowRight, Check, Sparkles, Terminal } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
 
 const proofPoints = [
@@ -83,6 +84,8 @@ function TerminalWindow() {
 }
 
 export function Hero() {
+  const { user } = useAuth();
+
   return (
     <section className="relative flex min-h-[calc(100dvh-4rem)] items-center overflow-hidden">
       <div className="pointer-events-none absolute inset-0 bg-grid [mask-image:radial-gradient(ellipse_at_center,black_15%,transparent_72%)]" />
@@ -97,15 +100,14 @@ export function Hero() {
               className="gap-1.5 border-sky-500/30 bg-sky-500/5 px-2.5 py-1 text-[11px] text-sky-700 dark:text-sky-300"
             >
               <Sparkles className="size-3" />
-              100% free · no paywall
+              Open curriculum · 100% free
             </Badge>
 
             <h1 className="mt-6 text-balance text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
               Learn Operating Systems{" "}
               <span className="bg-gradient-to-r from-sky-500 via-violet-500 to-emerald-500 bg-clip-text text-transparent">
-                Completely
-              </span>{" "}
-              - Free
+                From First Principles
+              </span>
             </h1>
 
             <p className="mt-6 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
@@ -123,13 +125,13 @@ export function Hero() {
                 <ArrowRight className="size-4" />
               </Link>
               <Link
-                to="/register"
+                to={user ? "/dashboard" : "/register"}
                 className={cn(
                   buttonVariants({ variant: "outline", size: "lg" }),
                   "h-11 px-5 text-sm",
                 )}
               >
-                Create free account
+                {user ? "Go to dashboard" : "Create free account"}
               </Link>
             </div>
 
@@ -148,7 +150,10 @@ export function Hero() {
 
         <dl className="mt-16 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border/70 bg-border/70 sm:grid-cols-4 lg:mt-20">
           {stats.map((stat) => (
-            <div key={stat.label} className="bg-background/90 px-5 py-6 text-center">
+            <div
+              key={stat.label}
+              className="bg-background/90 px-5 py-6 text-center transition-colors hover:bg-muted/40"
+            >
               <dt className="text-2xl font-semibold tracking-tight sm:text-3xl">
                 {stat.value}
               </dt>

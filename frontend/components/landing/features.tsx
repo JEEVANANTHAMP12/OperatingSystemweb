@@ -75,7 +75,7 @@ export function Features() {
               key={feature.title}
               className="group rounded-2xl border border-border/70 bg-background p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-border hover:shadow-lg hover:shadow-black/5 dark:hover:shadow-black/20"
             >
-              <div className="flex size-10 items-center justify-center rounded-xl border border-border/70 bg-muted/50">
+              <div className="flex size-10 items-center justify-center rounded-xl border border-border/70 bg-muted/50 transition-transform duration-200 group-hover:scale-105">
                 <feature.icon className={`size-5 ${feature.accent}`} />
               </div>
               <h3 className="mt-4 text-sm font-semibold">{feature.title}</h3>

@@ -9,8 +9,10 @@ import {
   GraduationCap,
   Loader2,
   Sparkles,
+  Award,
 } from "lucide-react";
 
+import { CurriculumMap } from "@/src/components/curriculum/CurriculumMap";
 import { SetupNotice } from "@/components/setup-notice";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -23,7 +25,11 @@ import {
 } from "@/components/ui/card";
 import { getCurriculum, getUserProgress } from "@/lib/api-service";
 import { useAuth } from "@/lib/auth-context";
-import type { LessonSummary, ModuleWithLessons, ProgressRecord } from "@/lib/types";
+import type {
+  LessonSummary,
+  ModuleWithLessons,
+  ProgressRecord,
+} from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 function parseMinutes(duration: string): number {
@@ -35,7 +41,9 @@ function calculateStreak(progress: ProgressRecord[]): number {
   const days = new Set(
     progress
       .filter((row) => row.completed && row.completed_at)
-      .map((row) => new Date(row.completed_at as string).toISOString().slice(0, 10)),
+      .map((row) =>
+        new Date(row.completed_at as string).toISOString().slice(0, 10),
+      ),
   );
 
   if (days.size === 0) return 0;
@@ -82,7 +90,6 @@ export function DashboardPage() {
     };
   }, [accessToken]);
 
-  const firstName = profile.fullName.split(" ")[0];
   const completedIds = new Set(
     progress.filter((row) => row.completed).map((row) => row.lesson_id),
   );
@@ -92,6 +99,7 @@ export function DashboardPage() {
     0,
   );
   const streak = calculateStreak(progress);
+  const totalXp = completedLessons.reduce((sum, lesson) => sum + 10, 0);
   const nextLesson =
     lessons.find((lesson) => !completedIds.has(lesson.id)) ?? lessons[0] ?? null;
   const startIndex = nextLesson
@@ -105,6 +113,12 @@ export function DashboardPage() {
       value: String(completedLessons.length),
       hint: `of ${lessons.length} total`,
       icon: GraduationCap,
+    },
+    {
+      label: "XP earned",
+      value: String(totalXp),
+      hint: "from completed lessons",
+      icon: Award,
     },
     {
       label: "Minutes learned",
@@ -121,44 +135,43 @@ export function DashboardPage() {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
-      <div className="animate-os-fade-up flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+      <div className="animate-os-fade-up flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between mb-8">
         <div>
           <Badge variant="outline" className="gap-1.5 text-[11px]">
             <Sparkles className="size-3" />
             Your learning space
           </Badge>
-          <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
-            Welcome back, {firstName}.
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+            Welcome back, {profile.fullName?.split(" ")[0] ?? "Learner"}.
           </h1>
           <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-            The kernel is waiting. Pick up a lesson, or start from the top and build the
-            whole picture.
+            Pick up where you left off and keep building your OS knowledge.
           </p>
         </div>
         <Link
           to="/learn"
           className={cn(buttonVariants({ size: "lg" }), "h-10 w-fit px-4 text-sm")}
         >
-          Browse lessons
+          Browse curriculum
           <ArrowRight className="size-4" />
         </Link>
       </div>
 
       {error ? (
-        <div className="mt-8">
+        <div className="mb-8">
           <SetupNotice message={error} />
         </div>
       ) : null}
 
       {loading ? (
-        <div className="mt-10 flex items-center gap-2 text-sm text-muted-foreground">
+        <div className="mb-8 flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="size-4 animate-spin" />
           Loading dashboard...
         </div>
       ) : (
         <>
-          <dl className="mt-8 grid gap-4 sm:grid-cols-3">
+          <dl className="mb-8 grid gap-4 sm:grid-cols-4">
             {stats.map((stat) => (
               <Card
                 key={stat.label}
@@ -179,119 +192,7 @@ export function DashboardPage() {
             ))}
           </dl>
 
-          <div className="mt-8 grid gap-6 lg:grid-cols-[1.35fr_1fr]">
-            <Card>
-              <CardHeader>
-                <CardTitle>Continue learning</CardTitle>
-                <CardDescription>
-                  {nextLesson
-                    ? `Up next: ${nextLesson.title}.`
-                    : "You have completed every lesson. Revisit any time."}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                {continueLessons.length === 0 ? (
-                  <p className="py-6 text-center text-sm text-muted-foreground">
-                    Add lessons with{" "}
-                    <code className="rounded bg-muted px-1">npm run db:seed</code>.
-                  </p>
-                ) : (
-                  continueLessons.map((lesson, index) => {
-                    const completed = completedIds.has(lesson.id);
-
-                    return (
-                      <Link
-                        key={lesson.id}
-                        to={`/learn/${lesson.slug}`}
-                        className="group flex items-center gap-4 rounded-xl border border-border/60 p-3 transition-colors hover:bg-muted/50"
-                      >
-                        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted font-mono text-xs font-semibold text-muted-foreground">
-                          {completed ? (
-                            <CheckCircle2 className="size-4 text-emerald-500" />
-                          ) : (
-                            String(startIndex + index + 1).padStart(2, "0")
-                          )}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium">{lesson.title}</p>
-                          <p className="mt-0.5 text-[11px] text-muted-foreground">
-                            {lesson.duration} · {completed ? "Completed" : lesson.level}
-                          </p>
-                        </div>
-                        <ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
-                      </Link>
-                    );
-                  })
-                )}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Your curriculum</CardTitle>
-                <CardDescription>
-                  {modules.length > 0
-                    ? `${modules.length} modules, one coherent picture.`
-                    : "Curriculum modules will appear here."}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {modules.map((module, index) => {
-                  const done = module.lessons.filter((lesson) =>
-                    completedIds.has(lesson.id),
-                  ).length;
-                  const percent = module.lessons.length
-                    ? Math.round((done / module.lessons.length) * 100)
-                    : 0;
-
-                  return (
-                    <div key={module.id}>
-                      <div className="flex items-center justify-between gap-3 text-xs">
-                        <span className="flex min-w-0 items-center gap-2">
-                          <span className="font-mono text-[10px] text-muted-foreground">
-                            {String(index + 1).padStart(2, "0")}
-                          </span>
-                          <span className="truncate font-medium">{module.title}</span>
-                        </span>
-                        <span className="shrink-0 text-muted-foreground">{percent}%</span>
-                      </div>
-                      <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-muted">
-                        <div
-                          className="h-full rounded-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all"
-                          style={{ width: `${percent}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </CardContent>
-            </Card>
-          </div>
-
-          <div className="mt-6 flex flex-col items-start gap-4 rounded-2xl border border-border/70 bg-muted/30 p-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3">
-              <span className="grid size-9 place-items-center rounded-lg bg-background">
-                <BookOpen className="size-4 text-sky-500" />
-              </span>
-              <div>
-                <p className="text-sm font-medium">Progress is saved automatically</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Mark lessons complete as you go. Your account keeps your progress across
-                  devices.
-                </p>
-              </div>
-            </div>
-            <Link
-              to={nextLesson ? `/learn/${nextLesson.slug}` : "/learn"}
-              className={cn(
-                buttonVariants({ variant: "outline", size: "sm" }),
-                "h-9 px-3 text-xs",
-              )}
-            >
-              {nextLesson ? "Continue lesson" : "Browse lessons"}
-              <ArrowRight className="size-3.5" />
-            </Link>
-          </div>
+          <CurriculumMap />
         </>
       )}
     </div>

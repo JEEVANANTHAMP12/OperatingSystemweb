@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { ThemeProvider } from "@/components/theme-provider";
 import { AuthProvider } from "@/lib/auth-context";
 import { ProtectedLayout } from "@/src/components/ProtectedLayout";
+import { ChallengeRunner } from "@/src/components/challenge/ChallengeRunner";
 import { AuthCallbackPage } from "@/src/pages/AuthCallbackPage";
 import { AuthLayout, LoginPage, RegisterPage } from "@/src/pages/AuthPages";
 import { DashboardPage } from "@/src/pages/DashboardPage";
@@ -10,6 +11,7 @@ import { HomePage } from "@/src/pages/HomePage";
 import { LearnPage } from "@/src/pages/LearnPage";
 import { LessonPage } from "@/src/pages/LessonPage";
 import { NotFoundPage } from "@/src/pages/NotFoundPage";
+import { ProfilePage } from "@/src/pages/ProfilePage";
 
 export function App() {
   return (
@@ -27,11 +29,14 @@ export function App() {
 
             <Route element={<ProtectedLayout section="dashboard" />}>
               <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/profile/:username" element={<ProfilePage />} />
             </Route>
 
             <Route element={<ProtectedLayout section="learn" />}>
               <Route path="/learn" element={<LearnPage />} />
               <Route path="/learn/:slug" element={<LessonPage />} />
+              <Route path="/challenge/:slug" element={<ChallengeRunner />} />
             </Route>
 
             <Route path="*" element={<NotFoundPage />} />

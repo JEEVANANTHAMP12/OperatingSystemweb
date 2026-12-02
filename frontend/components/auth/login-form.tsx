@@ -11,7 +11,12 @@ import { createClient } from "@/lib/supabase/client";
 import { loginSchema } from "@/lib/validation";
 
 function safeCallbackUrl(value?: string): string {
-  if (value && value.startsWith("/") && !value.startsWith("//")) {
+  if (
+    value &&
+    value.startsWith("/") &&
+    !value.startsWith("//") &&
+    !value.includes("..")
+  ) {
     return value;
   }
   return "/dashboard";
