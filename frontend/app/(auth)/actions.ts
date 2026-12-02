@@ -15,13 +15,22 @@ function safeCallbackUrl(value: FormDataEntryValue | null): string {
 }
 
 async function getOrigin(): Promise<string> {
-  const configured = process.env.NEXT_PUBLIC_SITE_URL;
+  // 1. Explicit site URL wins (set on Vercel as NEXT_PUBLIC_SITE_URL).
+  const configured =
+    process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXT_SITE_URL;
   if (configured) return configured.replace(/\/$/, "");
 
+  // 2. Vercel-provided host for preview deployments.
+  const vercelUrl = process.env.VERCEL_URL ?? process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  if (vercelUrl) return `https://${vercelUrl.replace(/\/$/, "")}`;
+
+  // 3. Request headers. x-forwarded-host can contain a comma-separated list;
+  //    take the first host only.
   const headerList = await headers();
+  const forwarded = headerList.get("x-forwarded-host");
   const host =
-    headerList.get("x-forwarded-host") ??
-    headerList.get("host") ??
+    (forwarded ? forwarded.split(",")[0].trim() : null) ??
+    headerList.get("host")?.split(",")[0].trim() ??
     "localhost:3000";
   const protocol =
     headerList.get("x-forwarded-proto") ??
@@ -123,42 +132,4 @@ export async function loginAction(
   }
 
   redirect(safeCallbackUrl(formData.get("callbackUrl")));
-}
-
-export async function googleSignInAction(
-  _previousState: AuthFormState,
-  formData: FormData,
-): Promise<AuthFormState> {
-  let supabase;
-  try {
-    supabase = await createClient();
-  } catch (error) {
-    if (isSupabaseConfigError(error)) {
-      return { error: error.message };
-    }
-    throw error;
-  }
-
-  const callbackUrl = safeCallbackUrl(formData.get("callbackUrl"));
-  const origin = await getOrigin();
-
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: {
-      redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(callbackUrl)}`,
-    },
-  });
-
-  if (error) {
-    return { error: error.message };
-  }
-
-  if (!data.url) {
-    return {
-      error:
-        "Could not start Google sign-in. Enable the Google provider in your Supabase project first.",
-    };
-  }
-
-  redirect(data.url);
 }

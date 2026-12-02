@@ -4,7 +4,6 @@ import { useActionState } from "react";
 import { Check, Loader2 } from "lucide-react";
 
 import { registerAction } from "@/app/(auth)/actions";
-import { GoogleButton } from "@/components/auth/google-button";
 import { PasswordInput } from "@/components/auth/password-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,19 +21,6 @@ export function RegisterForm() {
 
   return (
     <div className="space-y-6">
-      <GoogleButton />
-
-      <div className="relative">
-        <div className="absolute inset-0 flex items-center">
-          <span className="w-full border-t border-border" />
-        </div>
-        <div className="relative flex justify-center">
-          <span className="bg-card px-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-            or sign up with email
-          </span>
-        </div>
-      </div>
-
       <form action={formAction} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="name">Name</Label>

@@ -43,11 +43,11 @@ The stack:
 - **Backend** — NestJS 11 + TypeScript, with a modular API (auth, users, modules, lessons,
   progress)
 - **Database** — Supabase PostgreSQL with Row Level Security
-- **Auth** — Supabase Auth (email/password + Google OAuth)
+- **Auth** — Supabase Auth (email/password)
 
 ## Features
 
-- Email + password accounts and Google OAuth via Supabase Auth
+- Email + password accounts via Supabase Auth
 - Register and login pages with inline validation, confirmation messaging, and friendly
   errors
 - Protected `/dashboard` and `/learn` routes with `callbackUrl` return-to support
@@ -62,7 +62,7 @@ The stack:
 ```mermaid
 flowchart TD
     Browser["Browser"]
-    Auth["Supabase Auth<br/>(email / Google)"]
+    Auth["Supabase Auth<br/>(email/password)"]
     FE["Next.js 15 frontend<br/>(Vercel)"]
     API["NestJS API<br/>(Railway / Render)"]
     DB[("Supabase PostgreSQL<br/>(RLS enforced)")]
@@ -138,7 +138,7 @@ npm run dev
 - API health: <http://localhost:3001/api/health>
 
 See [Getting started](#getting-started) for the full walkthrough, including auth provider
-setup and email/OAuth configuration.
+setup and email configuration.
 
 ## API
 
@@ -186,7 +186,7 @@ token-scoped Supabase client so RLS still enforces ownership.
 | --- | --- |
 | `/` | Public |
 | `/login`, `/register` | Public (signed-in users are redirected to `/dashboard`) |
-| `/auth/callback` | Public PKCE exchange endpoint |
+| `/auth/callback` | Public email-confirmation / PKCE exchange endpoint |
 | `/dashboard`, `/learn`, `/learn/[slug]` | Signed in only |
 
 - Sessions are cookie-based and refreshed by `frontend/middleware.ts` via `@supabase/ssr`.
