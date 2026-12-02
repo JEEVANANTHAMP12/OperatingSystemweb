@@ -163,10 +163,14 @@ on conflict (id) do nothing;
 -- Grants + Row Level Security
 -- ---------------------------------------------------------------------------
 
-grant usage on schema public to anon, authenticated;
+grant usage on schema public to anon, authenticated, service_role;
 grant select on public.modules, public.lessons to anon, authenticated;
+grant select, insert, update, delete on public.modules to service_role;
+grant select, insert, update, delete on public.lessons to service_role;
 grant select, update on public.profiles to authenticated;
+grant select, insert, update, delete on public.profiles to service_role;
 grant select, insert, update, delete on public.progress to authenticated;
+grant select, insert, update, delete on public.progress to service_role;
 
 alter table public.profiles enable row level security;
 alter table public.modules enable row level security;
