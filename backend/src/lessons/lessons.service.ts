@@ -10,6 +10,7 @@ import type {
   LessonSummary,
   ModuleRecord,
 } from "../common/types/entities";
+import { ModulesService } from "../modules/modules.service";
 import { SupabaseService } from "../supabase/supabase.service";
 import type { CreateLessonDto } from "./dto/create-lesson.dto";
 import type { ListLessonsQueryDto } from "./dto/list-lessons-query.dto";
@@ -22,7 +23,10 @@ export type LessonWithModule = LessonDetail & { module: ModuleRecord };
 
 @Injectable()
 export class LessonsService {
-  constructor(private readonly supabase: SupabaseService) {}
+  constructor(
+    private readonly supabase: SupabaseService,
+    private readonly modulesService: ModulesService,
+  ) {}
 
   async findAll(query: ListLessonsQueryDto): Promise<LessonSummary[]> {
     const client = this.supabase.getPublicClient();
@@ -62,20 +66,9 @@ export class LessonsService {
     }
 
     const lesson = data as LessonDetail;
-    const { data: moduleData, error: moduleError } = await client
-      .from("modules")
-      .select("*")
-      .eq("id", lesson.module_id)
-      .maybeSingle();
+    const moduleData = await this.modulesService.findOne(lesson.module_id);
 
-    if (moduleError) {
-      throw new InternalServerErrorException(moduleError.message);
-    }
-    if (!moduleData) {
-      throw new NotFoundException("Lesson module not found.");
-    }
-
-    return { ...lesson, module: moduleData as ModuleRecord };
+    return { ...lesson, module: moduleData };
   }
 
   async create(dto: CreateLessonDto): Promise<LessonDetail> {
@@ -184,34 +177,12 @@ export class LessonsService {
   private async resolveModuleId(moduleSlug?: string): Promise<string | undefined> {
     if (!moduleSlug) return undefined;
 
-    const client = this.supabase.getPublicClient();
-    const { data, error } = await client
-      .from("modules")
-      .select("id")
-      .eq("slug", moduleSlug)
-      .maybeSingle();
-
-    if (error) {
-      throw new InternalServerErrorException(error.message);
-    }
-
-    return data?.id as string | undefined;
+    const mod = await this.modulesService.findBySlug(moduleSlug);
+    return mod?.id;
   }
 
   private async ensureModuleExists(moduleId: string): Promise<void> {
-    const client = this.supabase.getPublicClient();
-    const { data, error } = await client
-      .from("modules")
-      .select("id")
-      .eq("id", moduleId)
-      .maybeSingle();
-
-    if (error) {
-      throw new InternalServerErrorException(error.message);
-    }
-    if (!data) {
-      throw new NotFoundException("Module not found.");
-    }
+    await this.modulesService.findOne(moduleId);
   }
 
   private throwWriteError(error: { code?: string; message: string }): never {

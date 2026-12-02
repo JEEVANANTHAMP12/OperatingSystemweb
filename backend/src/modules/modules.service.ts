@@ -1,127 +1,86 @@
 import {
   ConflictException,
   Injectable,
-  InternalServerErrorException,
   NotFoundException,
 } from "@nestjs/common";
+import { randomUUID } from "node:crypto";
 
 import type { ModuleRecord } from "../common/types/entities";
-import { SupabaseService } from "../supabase/supabase.service";
 import type { CreateModuleDto } from "./dto/create-module.dto";
 import type { UpdateModuleDto } from "./dto/update-module.dto";
+import { INITIAL_MODULES } from "./modules.data";
 
 @Injectable()
 export class ModulesService {
-  constructor(private readonly supabase: SupabaseService) {}
+  private readonly modules: ModuleRecord[] = INITIAL_MODULES.map((m) => ({
+    ...m,
+  }));
 
   async findAll(): Promise<ModuleRecord[]> {
-    const client = this.supabase.getPublicClient();
-    const { data, error } = await client
-      .from("modules")
-      .select("*")
-      .order("order", { ascending: true });
-
-    if (error) {
-      throw new InternalServerErrorException(error.message);
-    }
-
-    return (data ?? []) as ModuleRecord[];
+    return [...this.modules].sort((a, b) => a.order - b.order);
   }
 
   async findOne(id: string): Promise<ModuleRecord> {
-    const client = this.supabase.getPublicClient();
-    const { data, error } = await client
-      .from("modules")
-      .select("*")
-      .eq("id", id)
-      .maybeSingle();
-
-    if (error) {
-      throw new InternalServerErrorException(error.message);
-    }
-    if (!data) {
+    const mod = this.modules.find((m) => m.id === id);
+    if (!mod) {
       throw new NotFoundException("Module not found.");
     }
+    return mod;
+  }
 
-    return data as ModuleRecord;
+  async findBySlug(slug: string): Promise<ModuleRecord | undefined> {
+    return this.modules.find((m) => m.slug === slug);
   }
 
   async create(dto: CreateModuleDto): Promise<ModuleRecord> {
-    const client = this.supabase.getAdminClient();
-    const { data, error } = await client
-      .from("modules")
-      .insert({
-        title: dto.title.trim(),
-        slug: dto.slug.trim(),
-        description: dto.description?.trim() ?? "",
-        order: dto.order ?? 0,
-      })
-      .select("*")
-      .single();
-
-    if (error) {
-      this.throwWriteError(error);
-    }
-
-    return data as ModuleRecord;
-  }
-
-  async update(id: string, dto: UpdateModuleDto): Promise<ModuleRecord> {
-    const updates: Record<string, string | number> = {};
-
-    if (dto.title !== undefined) updates.title = dto.title.trim();
-    if (dto.slug !== undefined) updates.slug = dto.slug.trim();
-    if (dto.description !== undefined) {
-      updates.description = dto.description.trim();
-    }
-    if (dto.order !== undefined) updates.order = dto.order;
-
-    if (Object.keys(updates).length === 0) {
-      return this.findOne(id);
-    }
-
-    const client = this.supabase.getAdminClient();
-    const { data, error } = await client
-      .from("modules")
-      .update(updates)
-      .eq("id", id)
-      .select("*")
-      .maybeSingle();
-
-    if (error) {
-      this.throwWriteError(error);
-    }
-    if (!data) {
-      throw new NotFoundException("Module not found.");
-    }
-
-    return data as ModuleRecord;
-  }
-
-  async remove(id: string): Promise<{ id: string; deleted: true }> {
-    const client = this.supabase.getAdminClient();
-    const { data, error } = await client
-      .from("modules")
-      .delete()
-      .eq("id", id)
-      .select("id")
-      .maybeSingle();
-
-    if (error) {
-      throw new InternalServerErrorException(error.message);
-    }
-    if (!data) {
-      throw new NotFoundException("Module not found.");
-    }
-
-    return { id, deleted: true };
-  }
-
-  private throwWriteError(error: { code?: string; message: string }): never {
-    if (error.code === "23505") {
+    const slug = dto.slug.trim();
+    if (this.modules.some((m) => m.slug === slug)) {
       throw new ConflictException("A module with that slug already exists.");
     }
 
-    throw new InternalServerErrorException(error.message);
+    const now = new Date().toISOString();
+    const created: ModuleRecord = {
+      id: randomUUID(),
+      title: dto.title.trim(),
+      slug,
+      description: dto.description?.trim() ?? "",
+      order: dto.order ?? 0,
+      created_at: now,
+      updated_at: now,
+    };
+
+    this.modules.push(created);
+    return created;
+  }
+
+  async update(id: string, dto: UpdateModuleDto): Promise<ModuleRecord> {
+    const mod = await this.findOne(id);
+
+    if (dto.slug !== undefined) {
+      const slug = dto.slug.trim();
+      if (this.modules.some((m) => m.slug === slug && m.id !== id)) {
+        throw new ConflictException("A module with that slug already exists.");
+      }
+      mod.slug = slug;
+    }
+
+    if (dto.title !== undefined) mod.title = dto.title.trim();
+    if (dto.description !== undefined) {
+      mod.description = dto.description.trim();
+    }
+    if (dto.order !== undefined) mod.order = dto.order;
+
+    mod.updated_at = new Date().toISOString();
+    return mod;
+  }
+
+  async remove(id: string): Promise<{ id: string; deleted: true }> {
+    const index = this.modules.findIndex((m) => m.id === id);
+    if (index === -1) {
+      throw new NotFoundException("Module not found.");
+    }
+
+    this.modules.splice(index, 1);
+    return { id, deleted: true };
   }
 }
