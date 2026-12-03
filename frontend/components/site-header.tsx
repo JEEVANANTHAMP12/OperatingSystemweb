@@ -47,7 +47,7 @@ export function SiteHeader() {
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex">
-          {isAuthenticated &&
+          {isAuthenticated && pathname !== "/" &&
             navItems.map((item) => (
               <Link
                 key={item.href}
@@ -136,7 +136,7 @@ export function SiteHeader() {
       {open ? (
         <div className="border-t border-border/60 bg-background md:hidden">
           <nav className="mx-auto flex w-full max-w-6xl flex-col gap-1 px-4 py-4">
-            {isAuthenticated &&
+            {isAuthenticated && pathname !== "/" &&
               navItems.map((item) => (
                 <Link
                   key={item.href}

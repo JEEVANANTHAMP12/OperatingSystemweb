@@ -16,8 +16,17 @@ export const config = {
   supabaseAnonKey: requiredEnv("SUPABASE_ANON_KEY"),
   supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY ?? null,
   supabaseJwtSecret: process.env.SUPABASE_JWT_SECRET ?? null,
-  corsOrigins: (process.env.CORS_ORIGINS ?? "")
-    .split(",")
-    .map((o) => o.trim())
-    .filter(Boolean),
+  corsOrigins: (() => {
+    const origins = (process.env.CORS_ORIGINS ?? "")
+      .split(",")
+      .map((o) => o.trim().replace(/\/+$/, ""))
+      .filter(Boolean);
+    return origins.length > 0
+      ? origins
+      : [
+          "https://operatingsystemcource.vercel.app",
+          "http://localhost:3000",
+          "http://localhost:5173",
+        ];
+  })(),
 };
