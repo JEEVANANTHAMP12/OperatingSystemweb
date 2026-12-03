@@ -393,3 +393,91 @@ export async function updateMyProfile(
 
   return data.profile;
 }
+
+// ---------------------------------------------------------------------------
+// Admin: Modules & Lessons CRUD
+// ---------------------------------------------------------------------------
+
+export type ModuleInput = {
+  title: string;
+  slug: string;
+  description: string;
+  order: number;
+};
+
+export type LessonInput = {
+  moduleId: string;
+  title: string;
+  slug: string;
+  description: string;
+  content: string;
+  duration: string;
+  level: string;
+  order: number;
+};
+
+export async function createModule(
+  accessToken: string,
+  input: ModuleInput,
+): Promise<ModuleRecord> {
+  return apiFetch<ModuleRecord>("/modules", {
+    method: "POST",
+    token: accessToken,
+    body: input,
+  });
+}
+
+export async function updateModule(
+  accessToken: string,
+  id: string,
+  input: Partial<ModuleInput>,
+): Promise<ModuleRecord> {
+  return apiFetch<ModuleRecord>(`/modules/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    token: accessToken,
+    body: input,
+  });
+}
+
+export async function deleteModule(
+  accessToken: string,
+  id: string,
+): Promise<void> {
+  await apiFetch(`/modules/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    token: accessToken,
+  });
+}
+
+export async function createLesson(
+  accessToken: string,
+  input: LessonInput,
+): Promise<LessonDetail> {
+  return apiFetch<LessonDetail>("/lessons", {
+    method: "POST",
+    token: accessToken,
+    body: input,
+  });
+}
+
+export async function updateLesson(
+  accessToken: string,
+  id: string,
+  input: Partial<LessonInput>,
+): Promise<LessonDetail> {
+  return apiFetch<LessonDetail>(`/lessons/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    token: accessToken,
+    body: input,
+  });
+}
+
+export async function deleteLesson(
+  accessToken: string,
+  id: string,
+): Promise<void> {
+  await apiFetch(`/lessons/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    token: accessToken,
+  });
+}

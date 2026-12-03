@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  ShieldCheck,
   User,
   Award,
   X,
@@ -32,7 +33,7 @@ type AppHeaderProps = {
 export function AppHeader({ section }: AppHeaderProps) {
   const { pathname, hash } = useLocation();
   const navigate = useNavigate();
-  const { profile, initials, signOut } = useAuth();
+  const { profile, initials, isAdmin, signOut } = useAuth();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -61,8 +62,18 @@ export function AppHeader({ section }: AppHeaderProps) {
       href: "/dashboard",
       label: "Dashboard",
       icon: LayoutDashboard,
-      active: section === "dashboard",
+      active: section === "dashboard" && pathname !== "/admin",
     },
+    ...(isAdmin
+      ? [
+          {
+            href: "/admin",
+            label: "Admin",
+            icon: ShieldCheck,
+            active: pathname === "/admin",
+          },
+        ]
+      : []),
   ];
 
   return (

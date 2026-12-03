@@ -4,6 +4,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { AuthProvider } from "@/lib/auth-context";
 import { ProtectedLayout } from "@/src/components/ProtectedLayout";
 import { ChallengeRunner } from "@/src/components/challenge/ChallengeRunner";
+import { AdminPage } from "@/src/pages/AdminPage";
 import { AuthCallbackPage } from "@/src/pages/AuthCallbackPage";
 import { AuthLayout, LoginPage, RegisterPage } from "@/src/pages/AuthPages";
 import { DashboardPage } from "@/src/pages/DashboardPage";
@@ -29,6 +30,7 @@ export function App() {
 
             <Route element={<ProtectedLayout section="dashboard" />}>
               <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/admin" element={<AdminPage />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/profile/:username" element={<ProfilePage />} />
             </Route>

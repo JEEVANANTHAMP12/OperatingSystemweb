@@ -23,6 +23,7 @@ type AuthContextValue = {
   accessToken: string | null;
   profile: ProfileSummary;
   initials: string;
+  isAdmin: boolean;
   loading: boolean;
   signOut: () => Promise<void>;
 };
@@ -138,6 +139,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(defaultProfile);
   }, []);
 
+  const isAdmin = Boolean(
+    user?.app_metadata?.role === "admin" ||
+      (Array.isArray(user?.app_metadata?.roles) &&
+        user.app_metadata.roles.includes("admin")),
+  );
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
@@ -145,10 +152,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       accessToken: session?.access_token ?? null,
       profile,
       initials: getInitials(profile.fullName),
+      isAdmin,
       loading,
       signOut,
     }),
-    [user, session, profile, loading, signOut],
+    [user, session, profile, isAdmin, loading, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
