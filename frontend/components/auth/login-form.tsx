@@ -62,7 +62,7 @@ export function LoginForm({
     setPending(true);
     setState({});
 
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: parsed.data.email,
       password: parsed.data.password,
     });
@@ -74,7 +74,14 @@ export function LoginForm({
       return;
     }
 
-    navigate(destination, { replace: true });
+    const isAdmin =
+      data.user?.app_metadata?.role === "admin" ||
+      (Array.isArray(data.user?.app_metadata?.roles) &&
+        data.user.app_metadata.roles.includes("admin"));
+
+    navigate(callbackUrl ? destination : isAdmin ? "/admin" : destination, {
+      replace: true,
+    });
   }
 
   return (
