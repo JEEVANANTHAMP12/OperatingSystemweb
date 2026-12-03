@@ -97,20 +97,24 @@ export function createApp(): Application {
   mountRoutes(app, "/api", healthRoutes(supabase));
 
   // Auth (protected) — /api/auth/me
+  const authRouter = express.Router();
   for (const route of authRoutes()) {
     const handler = route.handler as express.RequestHandler;
-    (app as any)[route.method](route.path, authMiddleware, handler);
+    (authRouter as any)[route.method](route.path, authMiddleware, handler);
   }
+  app.use("/api/auth", authRouter);
 
   // Users (protected) — /api/users/me
+  const userRouter = express.Router();
   for (const route of userRoutes(users)) {
     const handler = route.handler as express.RequestHandler;
     const mw: express.RequestHandler[] = [authMiddleware];
     if (route.method === "patch") {
       mw.push(validate(updateProfileSchema));
     }
-    (app as any)[route.method](route.path, ...mw, handler);
+    (userRouter as any)[route.method](route.path, ...mw, handler);
   }
+  app.use("/api/users", userRouter);
 
   // Modules (public GET, admin mutations) — /api/modules
   const moduleRouter = express.Router();
