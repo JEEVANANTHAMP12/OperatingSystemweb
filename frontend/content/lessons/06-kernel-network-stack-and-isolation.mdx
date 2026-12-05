@@ -72,3 +72,22 @@ Pick a direction and go deeper:
 > **Final thought:** operating systems are about managing scarce resources under
 > adversarial conditions. Every abstraction is a trade-off, and every trade-off is
 > worth understanding.
+
+
+## Kernel Network Stack & Isolation Diagram
+
+```text
+  App: send(fd, buf, len)
+         |
+         v
+  [ Socket Buffer (sk_buff) ] -> [ TCP/UDP ] -> [ IPv4/IPv6 ] -> [ NIC Driver ]
+                                                                       |
+  Container Isolation:                                                 v
+  - Network Namespace (veth0 <-> br0)                            Wire / Internet
+  - Mount / PID / User Namespaces
+  - Cgroups v2 (CPU, Memory, I/O quotas)
+```
+
+## Video Walkthrough
+
+[▶ Watch: Linux Namespaces, Cgroups & Kernel Networking](https://www.youtube.com/watch?v=8fi7uSYlOdc)

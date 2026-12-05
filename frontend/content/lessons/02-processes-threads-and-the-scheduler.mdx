@@ -81,3 +81,25 @@ waiting thread and marks it runnable again.
 
 This split — **run queue** plus **wait queues** — is the heart of a preemptive
 kernel. The next lesson looks at the memory those threads run inside.
+
+
+## Process State Machine Diagram
+
+```text
+                    admitted
+    [ NEW ] -------------------------> [ READY ]
+                                        |     ^
+                             dispatched |     | preempted / time slice expired
+                                        v     |
+                                     [ RUNNING ]
+                                      /       \
+                   I/O or event wait /         \ exit()
+                                    v           v
+                             [ BLOCKED ]    [ ZOMBIE / TERMINATED ]
+                                    |
+                     I/O complete   +---------> [ READY ]
+```
+
+## Video Walkthrough
+
+[▶ Watch: Processes, Threads, and CPU Scheduling Explained](https://www.youtube.com/watch?v=4rLW7zg21gI)

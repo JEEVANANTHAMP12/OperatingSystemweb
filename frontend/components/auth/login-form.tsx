@@ -75,6 +75,7 @@ export function LoginForm({
     }
 
     const isAdmin =
+      data.user?.role === "admin" ||
       data.user?.app_metadata?.role === "admin" ||
       (Array.isArray(data.user?.app_metadata?.roles) &&
         data.user.app_metadata.roles.includes("admin"));

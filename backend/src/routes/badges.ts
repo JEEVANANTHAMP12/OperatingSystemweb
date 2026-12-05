@@ -11,9 +11,8 @@ export function badgeRoutes(badges: BadgesService) {
         try {
           const allBadges = await badges.findAll();
           res.json({ badges: allBadges });
-        } catch (error) {
-          const msg = error instanceof Error ? error.message : String(error);
-          res.status(500).json({ message: msg });
+        } catch {
+          res.status(500).json({ message: "Failed to load badges." });
         }
       },
     },
@@ -28,9 +27,8 @@ export function badgeRoutes(badges: BadgesService) {
         try {
           const userBadges = await badges.findUserBadges(user.id);
           res.json({ badges: userBadges });
-        } catch (error) {
-          const msg = error instanceof Error ? error.message : String(error);
-          res.status(500).json({ message: msg });
+        } catch {
+          res.status(500).json({ message: "Failed to load badges." });
         }
       },
     },
@@ -44,9 +42,8 @@ export function badgeRoutes(badges: BadgesService) {
         try {
           const created = await badges.create(req.body);
           res.status(201).json(created);
-        } catch (error) {
-          const msg = error instanceof Error ? error.message : String(error);
-          res.status(500).json({ message: msg });
+        } catch {
+          res.status(500).json({ message: "Failed to load badges." });
         }
       },
     },
@@ -69,9 +66,8 @@ export function badgeRoutes(badges: BadgesService) {
             certificationsEarned: certificationsEarned ?? 0,
           });
           res.json({ awarded });
-        } catch (error) {
-          const msg = error instanceof Error ? error.message : String(error);
-          res.status(500).json({ message: msg });
+        } catch {
+          res.status(500).json({ message: "Failed to load badges." });
         }
       },
     },

@@ -68,3 +68,28 @@ and security boundaries. The ideas are old, but almost every modern system is bu
 on them.
 
 Next up: how the kernel gives every program the illusion of its own CPU.
+
+
+## System Architecture Diagram
+
+```text
++-------------------------------------------------------------------+
+|                        User Space (Ring 3)                        |
+|   [ Shell ]     [ Web Browser ]     [ Your C/Rust/Python App ]    |
+|       |                |                        |                 |
+|       +----------------+------------------------+                 |
+|                        |  syscall / trap (e.g. read, write, fork) |
++------------------------|------------------------------------------+
+|                        v               Kernel Space (Ring 0)      |
+|  +------------------+  +------------------+  +-----------------+  |
+|  | Process &        |  | Virtual Memory   |  | VFS & Device    |  |
+|  | Scheduler        |  | & Page Tables    |  | Drivers         |  |
+|  +------------------+  +------------------+  +-----------------+  |
++-------------------------------------------------------------------+
+|                  Hardware: CPU · MMU · RAM · NVMe · NIC           |
++-------------------------------------------------------------------+
+```
+
+## Video Walkthrough
+
+[▶ Watch: How Operating Systems Work (Kernel, User Space & Syscalls)](https://www.youtube.com/watch?v=26QPDBe-NB8)

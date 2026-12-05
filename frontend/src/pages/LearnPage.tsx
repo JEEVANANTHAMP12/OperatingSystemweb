@@ -1,39 +1,98 @@
-import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import rehypeHighlight from "rehype-highlight";
+import rehypeSlug from "rehype-slug";
+import remarkGfm from "remark-gfm";
 import {
+  ArrowLeft,
   ArrowRight,
+  BarChart3,
   BookOpen,
   CheckCircle2,
   Clock,
-  Layers,
-  Loader2,
-  Sparkles,
-  Terminal,
   Code,
+  Loader2,
+  Terminal,
 } from "lucide-react";
 
-import { CurriculumMap } from "@/src/components/curriculum/CurriculumMap";
+import { mdxComponents } from "@/components/mdx-content";
 import { SetupNotice } from "@/components/setup-notice";
 import { Badge } from "@/components/ui/badge";
-import { getCurriculum, getUserProgress } from "@/lib/api-service";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { CurriculumSidebar } from "@/src/components/learn/CurriculumSidebar";
+import { LearnHero } from "@/src/components/learn/LearnHero";
+import { LessonDiagram } from "@/src/components/learn/LessonDiagram";
+import { KeyTakeaways, LessonVideo } from "@/src/components/learn/LessonMedia";
+import { TakeNotes } from "@/src/components/learn/TakeNotes";
+import { ApiError } from "@/lib/api";
+import {
+  getCurriculum,
+  getLessonBySlug,
+  getUserProgress,
+  markLessonCompleted,
+} from "@/lib/api-service";
+import {
+  getLessonDiagramKey,
+  getLessonTakeaways,
+  getLessonVideoId,
+  withoutAsciiArt,
+  withoutDiagramSection,
+  withoutVideoWalkthrough,
+} from "@/lib/lesson";
 import { useAuth } from "@/lib/auth-context";
-import type { LessonSummary, ModuleWithLessons, ProgressRecord } from "@/lib/types";
+import type {
+  LessonDetail,
+  LessonSummary,
+  ModuleRecord,
+  ModuleWithLessons,
+  ProgressRecord,
+} from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { NotFoundPage } from "@/src/pages/NotFoundPage";
 
-const CHALLENGE_ICONS: Record<string, typeof Terminal> = {
-  terminal: Terminal,
-  code: Code,
-  quiz: BookOpen,
-  simulation: Layers,
-};
+type FullLesson = LessonDetail & { module: ModuleRecord };
+
+function LessonPanelSkeleton() {
+  return (
+    <div className="animate-pulse space-y-5">
+      <div className="rounded-2xl border border-border/70 bg-card p-5">
+        <div className="h-5 w-24 rounded-full bg-muted" />
+        <div className="mt-4 h-8 w-2/3 rounded-lg bg-muted" />
+        <div className="mt-3 h-4 w-4/5 rounded bg-muted" />
+        <div className="mt-6 aspect-video rounded-2xl bg-muted" />
+        <div className="mt-5 flex justify-between">
+          <div className="h-9 w-32 rounded-xl bg-muted" />
+          <div className="h-9 w-32 rounded-xl bg-muted" />
+        </div>
+      </div>
+      <div className="h-44 rounded-2xl border border-border/70 bg-card" />
+    </div>
+  );
+}
 
 export function LearnPage() {
-  const { accessToken } = useAuth();
+  const { slug } = useParams<{ slug?: string }>();
+  // Older bookmarks use the seeded "01-…" slugs; the bundled lessons use the
+  // bare slug, so accept both.
+  const requestedSlug = slug?.replace(/^\d+-/, "");
   const { hash } = useLocation();
+  const navigate = useNavigate();
+  const { accessToken, user } = useAuth();
+
   const [modules, setModules] = useState<ModuleWithLessons[]>([]);
   const [lessons, setLessons] = useState<LessonSummary[]>([]);
   const [progress, setProgress] = useState<ProgressRecord[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [fallbackSlug, setFallbackSlug] = useState<string | null>(null);
+
+  const [lesson, setLesson] = useState<FullLesson | null>(null);
+  const [detailError, setDetailError] = useState<string | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const previousSlugRef = useRef<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -53,75 +112,179 @@ export function LearnPage() {
     };
   }, [accessToken]);
 
-  useEffect(() => {
-    if (!loading && hash === "#curriculum") {
-      document.getElementById("curriculum")?.scrollIntoView({ behavior: "smooth" });
-    }
-  }, [loading, hash]);
-
-  const completedIds = new Set(
-    progress.filter((row) => row.completed).map((row) => row.lesson_id),
+  const completedIds = useMemo(
+    () =>
+      new Set(
+        progress.filter((row) => row.completed).map((row) => row.lesson_id),
+      ),
+    [progress],
   );
-  const completedCount = lessons.filter((lesson) =>
-    completedIds.has(lesson.id),
+
+  const completedCount = lessons.filter((item) =>
+    completedIds.has(item.id),
   ).length;
   const percent = lessons.length
     ? Math.round((completedCount / lessons.length) * 100)
     : 0;
 
+  // Keep the current lesson around when the user lands on /learn (for example
+  // from the main nav) and pick the next unfinished lesson the first time.
+  useEffect(() => {
+    if (requestedSlug) {
+      setFallbackSlug(requestedSlug);
+      return;
+    }
+    if (fallbackSlug || lessons.length === 0) return;
+    const nextLesson =
+      lessons.find((item) => !completedIds.has(item.id)) ?? lessons[0];
+    setFallbackSlug(nextLesson.slug);
+    // Give the learner a canonical, shareable URL for the lesson being shown.
+    navigate(`/learn/${nextLesson.slug}`, { replace: true });
+  }, [requestedSlug, fallbackSlug, lessons, completedIds, navigate]);
+
+  const targetSlug = requestedSlug ?? fallbackSlug;
+  const activeSummary = useMemo(
+    () => lessons.find((item) => item.slug === targetSlug) ?? null,
+    [lessons, targetSlug],
+  );
+  const activeSlug = activeSummary?.slug ?? null;
+
+  const slugIsValid =
+    !requestedSlug || loading || lessons.length === 0 || Boolean(activeSummary);
+
+  useEffect(() => {
+    if (!activeSlug) return;
+    let active = true;
+    setDetailLoading(true);
+    setDetailError(null);
+    setLesson(null);
+
+    getLessonBySlug(activeSlug).then((result) => {
+      if (!active) return;
+      setLesson(result.lesson);
+      setDetailError(result.error);
+      setDetailLoading(false);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [activeSlug]);
+
+  useEffect(() => {
+    if (previousSlugRef.current && previousSlugRef.current !== activeSlug) {
+      document.getElementById("lesson-panel")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }
+    previousSlugRef.current = activeSlug;
+  }, [activeSlug]);
+
+  useEffect(() => {
+    if (loading || hash !== "#curriculum") return;
+    const timer = window.setTimeout(() => {
+      document.getElementById("curriculum")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [hash, loading]);
+
+  if (!slugIsValid) {
+    return <NotFoundPage />;
+  }
+
+  const activeIndex = activeSummary
+    ? lessons.findIndex((item) => item.id === activeSummary.id)
+    : -1;
+  const previous = activeIndex > 0 ? lessons[activeIndex - 1] : null;
+  const next =
+    activeIndex >= 0 && activeIndex < lessons.length - 1
+      ? lessons[activeIndex + 1]
+      : null;
+
+  const activeModuleId = activeSummary?.module_id ?? null;
+  const moduleIndex = activeModuleId
+    ? modules.findIndex((module) => module.id === activeModuleId)
+    : -1;
+
+  const isCompleted = lesson
+    ? progress.some((row) => row.lesson_id === lesson.id && row.completed)
+    : false;
+
+  const videoId = lesson ? getLessonVideoId(lesson.content) : null;
+  const diagramKey = lesson ? getLessonDiagramKey(lesson.slug) : null;
+  const displayContent = lesson
+    ? videoId
+      ? withoutVideoWalkthrough(lesson.content)
+      : lesson.content
+    : "";
+  // The bundled lessons store diagrams as ASCII art; the rendered SVG replaces
+  // the main section, and any leftover box art is removed from the prose.
+  const readingContent = withoutAsciiArt(
+    diagramKey ? withoutDiagramSection(displayContent) : displayContent,
+  );
+
+  const takeaways = lesson
+    ? getLessonTakeaways(readingContent, {
+        title: lesson.title,
+        module: lesson.module.title,
+        description: lesson.description,
+      })
+    : [];
+
+  async function handleToggleProgress() {
+    if (!lesson) return;
+
+    if (!accessToken) {
+      navigate(
+        `/login?callbackUrl=${encodeURIComponent(`/learn/${lesson.slug}`)}`,
+      );
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const updated = await markLessonCompleted(
+        accessToken,
+        lesson.id,
+        !isCompleted,
+      );
+      setProgress((current) => [
+        ...current.filter((row) => row.lesson_id !== lesson.id),
+        updated,
+      ]);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        navigate(
+          `/login?callbackUrl=${encodeURIComponent(`/learn/${lesson.slug}`)}`,
+        );
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
-    <div>
-      <section className="relative overflow-hidden border-b border-border/60">
-        <div className="pointer-events-none absolute inset-0 bg-grid [mask-image:radial-gradient(ellipse_at_top,black_10%,transparent_70%)]" />
-        <div className="animate-os-fade-up relative mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-          <Badge variant="outline" className="gap-1.5 text-[11px]">
-            <BookOpen className="size-3" />
-            The full curriculum
-          </Badge>
-          <h1 className="mt-5 max-w-2xl text-balance text-4xl font-semibold tracking-tight sm:text-5xl">
-            Learn operating systems, one mechanism at a time.
-          </h1>
-          <p className="mt-4 max-w-2xl text-muted-foreground">
-            {lessons.length} free lessons across {modules.length} modules. Every
-            article starts with the problem, then shows the abstraction and the
-            kernel machinery behind it.
-          </p>
+    <div className="min-h-dvh bg-muted/15">
+      <LearnHero />
 
-          {lessons.length > 0 ? (
-            <div className="mt-8 max-w-md">
-              <div className="flex items-center justify-between text-xs">
-                <span className="flex items-center gap-1.5 font-medium">
-                  <Sparkles className="size-3.5 text-emerald-500" />
-                  {completedCount} of {lessons.length} lessons complete
-                </span>
-                <span className="text-muted-foreground">{percent}%</span>
-              </div>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all"
-                  style={{ width: `${percent}%` }}
-                />
-              </div>
-            </div>
-          ) : null}
-        </div>
-      </section>
-
-      <div
-        id="curriculum"
-        className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20"
-      >
-        {error ? <SetupNotice message={error} /> : null}
-
-        {loading ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" />
-            Loading curriculum...
+      <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        {error ? (
+          <div className="mb-6">
+            <SetupNotice message={error} />
           </div>
         ) : null}
 
-        {!loading && !error && modules.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border/70 p-10 text-center">
+        {loading ? (
+          <div className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" />
+            Loading your curriculum...
+          </div>
+        ) : modules.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-border/70 bg-card p-10 text-center">
             <BookOpen className="mx-auto size-6 text-muted-foreground" />
             <p className="mt-3 text-sm font-medium">No lessons yet</p>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -129,108 +292,266 @@ export function LearnPage() {
               to load the curriculum.
             </p>
           </div>
-        ) : null}
+        ) : (
+          <div className="grid items-start gap-5 lg:grid-cols-[360px_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)]">
+            <div className="order-2 min-w-0 lg:order-1">
+              <CurriculumSidebar
+                modules={modules}
+                completedIds={completedIds}
+                activeLessonId={lesson?.id ?? activeSummary?.id ?? null}
+                activeModuleId={activeModuleId}
+                percent={percent}
+              />
+            </div>
 
-        <div className="space-y-14">
-          {modules.map((module, index) => {
-            const done = module.lessons.filter((lesson) =>
-              completedIds.has(lesson.id),
-            ).length;
+            <div
+              id="lesson-panel"
+              className="order-1 min-w-0 scroll-mt-24 space-y-5 lg:order-2"
+            >
+              {detailLoading ? <LessonPanelSkeleton /> : null}
 
-            return (
-              <section key={module.id} aria-labelledby={`module-${index}`}>
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                  <div className="flex items-center gap-3">
-                    <span className="grid size-9 place-items-center rounded-xl border border-border/70 bg-muted/60 font-mono text-xs font-semibold text-muted-foreground">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <div>
-                      <p className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
-                        Module {index + 1}
-                      </p>
-                      <h2
-                        id={`module-${index}`}
-                        className="text-lg font-semibold tracking-tight"
-                      >
-                        {module.title}
-                      </h2>
-                    </div>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {module.lessons.length} lesson
-                    {module.lessons.length === 1 ? "" : "s"} · {done} complete
-                  </p>
-                </div>
+              {!detailLoading && detailError ? (
+                <SetupNotice message={detailError} />
+              ) : null}
 
-                <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
-                  {module.description}
-                </p>
-
-                <div className="mt-5 grid gap-4 md:grid-cols-3">
-                  {module.lessons.map((lesson) => {
-                    const completed = completedIds.has(lesson.id);
-
-                    return (
-                      <Link
-                        key={lesson.id}
-                        to={`/learn/${lesson.slug}`}
-                        className="group flex flex-col rounded-2xl border border-border/70 bg-background p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-border hover:shadow-lg hover:shadow-black/5 dark:hover:shadow-black/20"
-                      >
-                        <div className="flex items-start justify-between gap-4">
-                          <div>
-                            <h3 className="flex items-center gap-2 text-sm font-semibold leading-snug">
-                              {completed ? (
-                                <CheckCircle2 className="size-4 shrink-0 text-emerald-500" />
-                              ) : null}
-                              {lesson.title}
-                            </h3>
-                            <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
-                              {lesson.description}
-                            </p>
-                          </div>
-                          <ArrowRight className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
-                        </div>
-
-                        <div className="mt-4 flex flex-wrap items-center gap-2 pt-1">
-                          <Badge variant="secondary" className="gap-1 text-[10px]">
-                            <Clock className="size-3" />
-                            {lesson.duration}
-                          </Badge>
-                          <Badge variant="outline" className="gap-1 text-[10px]">
-                            <Layers className="size-3" />
-                            {lesson.level}
-                          </Badge>
-                          {completed ? (
-                            <Badge
-                              variant="outline"
-                              className="gap-1 border-emerald-500/30 text-[10px] text-emerald-600 dark:text-emerald-400"
-                            >
+              {!detailLoading && !detailError && lesson ? (
+                <>
+                  <section className="rounded-2xl border border-border/70 bg-card p-4 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.35)] sm:p-5 lg:p-6">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="inline-flex h-6 items-center rounded-full bg-indigo-50 px-2.5 text-xs font-semibold text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
+                            Module {Math.max(1, moduleIndex + 1)}
+                          </span>
+                          {isCompleted ? (
+                            <span className="inline-flex h-6 items-center gap-1 rounded-full bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
+                              <CheckCircle2 className="size-3.5" />
                               Completed
-                            </Badge>
+                            </span>
                           ) : null}
                         </div>
+                        <h2 className="mt-3 text-balance text-2xl font-bold tracking-tight sm:text-3xl">
+                          {lesson.title}
+                        </h2>
+                        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+                          {lesson.description}
+                        </p>
+                      </div>
 
-                        <div className="mt-4 pt-4 border-t border-border/50">
-                          <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-medium text-muted-foreground">
-                              Interactive challenge
-                            </span>
-                            <Link
-                              to={`/challenge/lesson-${lesson.slug}`}
-                              className="text-xs text-sky-600 dark:text-sky-400 hover:underline"
-                            >
-                              Start challenge →
-                            </Link>
-                          </div>
+                      <div className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground sm:text-sm">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Clock className="size-4" />
+                          {lesson.duration}
+                        </span>
+                        <span className="h-4 w-px bg-border" />
+                        <span className="inline-flex items-center gap-1.5 font-medium text-indigo-600 dark:text-indigo-400">
+                          <BarChart3 className="size-4" />
+                          {lesson.level}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="mt-5 grid gap-4 xl:grid-cols-[minmax(0,1fr)_270px]">
+                      <LessonVideo
+                        title={lesson.title}
+                        moduleTitle={lesson.module.title}
+                        duration={lesson.duration}
+                        videoId={videoId}
+                        onStartReading={() =>
+                          document
+                            .getElementById("lesson-content")
+                            ?.scrollIntoView({
+                              behavior: "smooth",
+                              block: "start",
+                            })
+                        }
+                      />
+                      <KeyTakeaways takeaways={takeaways} />
+                    </div>
+
+                    <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                      {previous ? (
+                        <Link
+                          to={`/learn/${previous.slug}`}
+                          className={cn(
+                            buttonVariants({ variant: "outline", size: "lg" }),
+                            "h-9 justify-start gap-2 rounded-xl px-4 text-sm",
+                          )}
+                        >
+                          <ArrowLeft className="size-4" />
+                          Previous Lesson
+                        </Link>
+                      ) : (
+                        <span className="hidden sm:block" />
+                      )}
+
+                      {next ? (
+                        <Link
+                          to={`/learn/${next.slug}`}
+                          className={cn(
+                            buttonVariants({ size: "lg" }),
+                            "h-9 justify-center gap-2 rounded-xl px-4 text-sm sm:ml-auto",
+                          )}
+                        >
+                          Next Lesson
+                          <ArrowRight className="size-4" />
+                        </Link>
+                      ) : null}
+                    </div>
+                  </section>
+
+                  <LessonDiagram slug={lesson.slug} />
+
+                  <section
+                    id="lesson-content"
+                    className="scroll-mt-24 rounded-2xl border border-border/70 bg-card p-4 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.35)] sm:p-6 lg:p-8"
+                  >
+                    <div className="flex flex-col gap-3 border-b border-border/60 pb-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex items-center gap-2.5">
+                        <span className="grid size-8 place-items-center rounded-lg bg-muted text-muted-foreground">
+                          <BookOpen className="size-4" />
+                        </span>
+                        <div>
+                          <h3 className="text-lg font-semibold tracking-tight">
+                            Lesson content
+                          </h3>
+                          <p className="text-xs text-muted-foreground">
+                            Read the full lesson below.
+                          </p>
                         </div>
+                      </div>
+                      <Badge
+                        variant="outline"
+                        className="w-fit gap-1 text-[10px] text-muted-foreground"
+                      >
+                        <Clock className="size-3" />
+                        {lesson.duration} read
+                      </Badge>
+                    </div>
+
+                    <div className="lesson-prose prose prose-neutral mt-6 max-w-none dark:prose-invert prose-headings:scroll-mt-24 prose-headings:font-semibold prose-a:text-foreground prose-code:rounded prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:font-mono prose-code:text-[0.85em] prose-code:font-normal prose-code:before:content-none prose-code:after:content-none prose-pre:bg-transparent prose-pre:p-0">
+                      <ReactMarkdown
+                        remarkPlugins={[remarkGfm]}
+                        rehypePlugins={[rehypeSlug, rehypeHighlight]}
+                        components={mdxComponents}
+                      >
+                        {readingContent}
+                      </ReactMarkdown>
+                    </div>
+
+                    <div className="mt-8 flex flex-col gap-4 rounded-xl border border-border/70 bg-muted/30 p-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <p className="text-sm font-medium">
+                          {isCompleted
+                            ? "You have completed this lesson"
+                            : "Finished reading?"}
+                        </p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {isCompleted
+                            ? "Mark it incomplete if you want to revisit it later."
+                            : "Mark it complete to update your dashboard and streak."}
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant={isCompleted ? "outline" : "default"}
+                        onClick={handleToggleProgress}
+                        disabled={saving}
+                        className="gap-2"
+                      >
+                        {saving ? (
+                          <Loader2 className="size-4 animate-spin" />
+                        ) : isCompleted ? (
+                          <CheckCircle2 className="size-4 text-emerald-500" />
+                        ) : null}
+                        {isCompleted ? "Completed" : "Mark as complete"}
+                      </Button>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-border/50 bg-muted/20 p-4">
+                      <span className="text-[11px] font-medium text-muted-foreground">
+                        Want to practice?
+                      </span>
+                      <Link
+                        to={`/challenge/lesson-${lesson.slug}`}
+                        className="flex items-center gap-1 text-sm text-sky-600 hover:underline dark:text-sky-400"
+                      >
+                        {lesson.title.toLowerCase().includes("memory") ||
+                        lesson.title.toLowerCase().includes("process") ? (
+                          <Terminal className="size-3" />
+                        ) : (
+                          <Code className="size-3" />
+                        )}
+                        Try the interactive challenge
                       </Link>
-                    );
-                  })}
+                    </div>
+                  </section>
+
+                  <TakeNotes
+                    storageKey={`os-learn-note:${user?.id ?? "guest"}:${lesson.id}`}
+                  />
+
+                  <nav
+                    aria-label="Lesson navigation"
+                    className="flex flex-col gap-2.5 rounded-2xl border border-border/70 bg-card p-4 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.35)] sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    {previous ? (
+                      <Link
+                        to={`/learn/${previous.slug}`}
+                        className={cn(
+                          buttonVariants({ variant: "outline", size: "lg" }),
+                          "h-auto justify-start gap-3 rounded-xl px-4 py-3 text-left",
+                        )}
+                      >
+                        <ArrowLeft className="size-4 shrink-0" />
+                        <span className="min-w-0">
+                          <span className="block text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                            Previous
+                          </span>
+                          <span className="block truncate text-sm font-medium">
+                            {previous.title}
+                          </span>
+                        </span>
+                      </Link>
+                    ) : (
+                      <span className="hidden sm:block" />
+                    )}
+
+                    {next ? (
+                      <Link
+                        to={`/learn/${next.slug}`}
+                        className={cn(
+                          buttonVariants({ size: "lg" }),
+                          "h-auto justify-end gap-3 rounded-xl px-4 py-3 text-right sm:ml-auto",
+                        )}
+                      >
+                        <span className="min-w-0">
+                          <span className="block text-[10px] font-medium uppercase tracking-[0.14em] text-background/60">
+                            Next
+                          </span>
+                          <span className="block truncate text-sm font-medium">
+                            {next.title}
+                          </span>
+                        </span>
+                        <ArrowRight className="size-4 shrink-0" />
+                      </Link>
+                    ) : null}
+                  </nav>
+                </>
+              ) : null}
+
+              {!detailLoading && !detailError && !lesson ? (
+                <div className="rounded-2xl border border-dashed border-border/70 bg-card p-10 text-center">
+                  <BookOpen className="mx-auto size-6 text-muted-foreground" />
+                  <p className="mt-3 text-sm font-medium">Lesson unavailable</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Pick a lesson from the curriculum to get started.
+                  </p>
                 </div>
-              </section>
-            );
-          })}
-        </div>
+              ) : null}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

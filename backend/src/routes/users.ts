@@ -17,11 +17,11 @@ export function userRoutes(users: UsersService) {
           const profile = await users.getProfile(user.id, user.token);
           res.json(profile);
         } catch (error) {
-          const msg = error instanceof Error ? error.message : String(error);
-          if (msg === "Profile not found.") {
-            res.status(404).json({ message: msg });
+          const message = error instanceof Error ? error.message : "";
+          if (message === "Profile not found.") {
+            res.status(404).json({ message: "Profile not found." });
           } else {
-            res.status(500).json({ message: msg });
+            res.status(500).json({ message: "Failed to load profile." });
           }
         }
       },
@@ -42,11 +42,11 @@ export function userRoutes(users: UsersService) {
           );
           res.json(profile);
         } catch (error) {
-          const msg = error instanceof Error ? error.message : String(error);
-          if (msg === "Profile not found.") {
-            res.status(404).json({ message: msg });
+          const message = error instanceof Error ? error.message : "";
+          if (message === "Profile not found.") {
+            res.status(404).json({ message: "Profile not found." });
           } else {
-            res.status(500).json({ message: msg });
+            res.status(500).json({ message: "Failed to update profile." });
           }
         }
       },

@@ -1,34 +1,40 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { Link, Navigate } from "react-router-dom";
 import {
-  ArrowLeft,
+  ArrowRight,
   Award,
+  Award as AwardIcon,
+  BadgeCheck,
+  BarChart3,
   CheckCircle2,
   Clock,
-  Cpu,
   Edit,
   Flame,
   GraduationCap,
+  LayoutDashboard,
   Loader2,
+  ServerCog,
   ShieldCheck,
   Sparkles,
-  TrendingUp,
-  User,
-  Award as AwardIcon,
+  User as UserIcon,
+  Users,
 } from "lucide-react";
 
 import {
   getCurriculum,
+  getMyProfile,
   getUserProgress,
   getUserChallengeProgress,
   getUserCertifications,
   getBadges,
   getUserBadges,
   updateMyProfile,
+  type MyProfile,
 } from "@/lib/api-service";
-import { useAuth } from "@/lib/auth-context";
+import { getInitials, useAuth } from "@/lib/auth-context";
+import { formatDate, formatRelative } from "@/lib/format";
 import type {
   BadgeRecord,
   CertificationRecord,
@@ -50,25 +56,75 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
-function parseMinutes(duration: string): number {
-  const value = Number.parseInt(duration, 10);
-  return Number.isFinite(value) ? value : 0;
-}
+const ADMIN_LINKS = [
+  {
+    to: "/admin",
+    label: "Dashboard",
+    description: "API, database, and live sessions",
+    icon: LayoutDashboard,
+  },
+  {
+    to: "/admin/users",
+    label: "User management",
+    description: "Accounts, roles, and activity",
+    icon: Users,
+  },
+  {
+    to: "/admin/analytics",
+    label: "Analytics",
+    description: "Signups, usage, and progress",
+    icon: BarChart3,
+  },
+  {
+    to: "/admin/system",
+    label: "System",
+    description: "Health checks, logs, and builds",
+    icon: ServerCog,
+  },
+];
+
+const ADMIN_PERMISSIONS = [
+  "Grant or revoke administrator access",
+  "Review learner progress and signup analytics",
+  "Monitor API health, database tables, and request logs",
+];
 
 function calculateLevel(xp: number): number {
   return Math.floor(xp / 100) + 1;
 }
 
 function xpForNextLevel(xp: number): number {
-  const currentLevel = calculateLevel(xp);
-  return currentLevel * 100 - xp;
+  return calculateLevel(xp) * 100 - xp;
+}
+
+function DetailRow({
+  label,
+  value,
+  mono,
+}: {
+  label: string;
+  value: ReactNode;
+  mono?: boolean;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4 border-b border-border/60 pb-2 last:border-0 last:pb-0">
+      <dt className="shrink-0 text-muted-foreground">{label}</dt>
+      <dd
+        className={cn(
+          "min-w-0 break-words text-right font-medium",
+          mono && "font-mono text-[11px]",
+        )}
+      >
+        {value}
+      </dd>
+    </div>
+  );
 }
 
 export function ProfilePage() {
-  const { username } = useParams<{ username: string }>();
-  const { user, profile, accessToken } = useAuth();
-  const navigate = useNavigate();
+  const { user, profile, accessToken, isAdmin, refreshProfile } = useAuth();
 
+  const [myProfile, setMyProfile] = useState<MyProfile | null>(null);
   const [modules, setModules] = useState<ModuleWithLessons[]>([]);
   const [progress, setProgress] = useState<ProgressRecord[]>([]);
   const [challengeProgress, setChallengeProgress] = useState<
@@ -80,16 +136,34 @@ export function ProfilePage() {
   const [badges, setBadges] = useState<BadgeRecord[]>([]);
   const [userBadges, setUserBadges] = useState<UserBadgeRecord[]>([]);
   const [editMode, setEditMode] = useState(false);
-  const [editName, setEditName] = useState(profile.fullName ?? "");
+  const [editName, setEditName] = useState("");
+  const [editAvatar, setEditAvatar] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-
-  const isOwnProfile = user?.id === username || (!username && !!user);
+  const [error, setError] = useState<string | null>(null);
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [avatarFailed, setAvatarFailed] = useState(false);
 
   const loadData = useCallback(async () => {
+    if (!accessToken) {
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
+    setError(null);
+
     try {
-      if (accessToken) {
+      const account = await getMyProfile(accessToken).catch(() => null);
+      if (account) {
+        setMyProfile(account);
+        setEditName(account.fullName ?? "");
+        setEditAvatar(account.avatarUrl ?? "");
+      }
+
+      // Admins do not have a learner profile, so skip curriculum/progress
+      // requests entirely and keep the console experience separate.
+      if (!isAdmin) {
         const [
           curriculumRes,
           progressRes,
@@ -113,30 +187,49 @@ export function ProfilePage() {
         setBadges(badgesRes);
         setUserBadges(userBadgesRes);
       }
-    } catch {
-      // Silent error - data will show as empty
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to load your profile.",
+      );
     } finally {
       setLoading(false);
     }
-  }, [accessToken]);
+  }, [accessToken, isAdmin]);
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, [loadData]);
+
+  const displayName =
+    myProfile?.fullName?.trim() || profile.fullName || "OS Learner";
+  const avatarUrl = myProfile?.avatarUrl ?? profile.avatarUrl;
+  const memberSince = myProfile?.createdAt ?? user?.created_at ?? null;
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [avatarUrl]);
+
+  const lastSignIn = user?.last_sign_in_at ?? null;
+  const verified = Boolean(user?.email_confirmed_at);
+  const provider =
+    typeof user?.app_metadata?.provider === "string"
+      ? user.app_metadata.provider
+      : "email";
 
   const completedIds = new Set(
     progress.filter((row) => row.completed).map((row) => row.lesson_id),
   );
   const completedLessons = modules.reduce(
-    (sum, m) => sum + m.lessons.filter((l) => completedIds.has(l.id)).length,
+    (sum, module) =>
+      sum + module.lessons.filter((lesson) => completedIds.has(lesson.id)).length,
     0,
   );
   const totalLessons = modules.reduce(
-    (sum, m) => sum + m.lessons.length,
+    (sum, module) => sum + module.lessons.length,
     0,
   );
   const completedChallenges = challengeProgress.filter(
-    (p) => p.completed,
+    (item) => item.completed,
   ).length;
   const totalXp = completedLessons * 10 + completedChallenges * 15;
   const level = calculateLevel(totalXp);
@@ -154,397 +247,726 @@ export function ProfilePage() {
     if (!days.has(cursor.toISOString().slice(0, 10))) {
       cursor.setUTCDate(cursor.getUTCDate() - 1);
     }
-    let streak = 0;
+    let value = 0;
     while (days.has(cursor.toISOString().slice(0, 10))) {
-      streak += 1;
+      value += 1;
       cursor.setUTCDate(cursor.getUTCDate() - 1);
     }
-    return streak;
+    return value;
   })();
 
-  const earnedBadgeIds = new Set(userBadges.map((b) => b.badge_id));
-  const earnedBadges = badges.filter((b) => earnedBadgeIds.has(b.id));
-  const unearnedBadges = badges.filter((b) => !earnedBadgeIds.has(b.id));
-
-  // Module skill progress
+  const earnedBadgeIds = new Set(userBadges.map((item) => item.badge_id));
+  const earnedBadges = badges.filter((badge) => earnedBadgeIds.has(badge.id));
+  const unearnedBadges = badges.filter(
+    (badge) => !earnedBadgeIds.has(badge.id),
+  );
   const moduleProgress = modules.map((module) => {
-    const done = module.lessons.filter((l) => completedIds.has(l.id)).length;
+    const done = module.lessons.filter((lesson) =>
+      completedIds.has(lesson.id),
+    ).length;
     const percent = module.lessons.length
       ? Math.round((done / module.lessons.length) * 100)
       : 0;
     return { ...module, done, percent };
   });
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
+  async function handleSave(event: FormEvent) {
+    event.preventDefault();
     if (!accessToken) return;
+
     setSaving(true);
+    setError(null);
+    setSavedAt(null);
+
     try {
-      await updateMyProfile(accessToken, {
-        fullName: editName || null,
-        avatarUrl: null,
+      const updated = await updateMyProfile(accessToken, {
+        fullName: editName.trim() || null,
+        avatarUrl: editAvatar.trim() || null,
       });
+      setMyProfile(updated);
+      setEditName(updated.fullName ?? "");
+      setEditAvatar(updated.avatarUrl ?? "");
       setEditMode(false);
-    } catch {
-      // Silent
+      setSavedAt(new Date().toISOString());
+      await refreshProfile();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to update your profile.",
+      );
     } finally {
       setSaving(false);
     }
-  };
+  }
 
   if (loading) {
     return (
       <div className="flex min-h-dvh items-center justify-center">
-        <Loader2 className="size-6 animate-spin" />
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="size-4 animate-spin" />
+          Loading your profile…
+        </div>
       </div>
     );
   }
 
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
-      {/* Header */}
-      <div className="flex flex-col lg:flex-row gap-8 items-start mb-8">
-        <div className="flex-shrink-0">
-          <div
-            className={cn(
-              "flex items-center justify-center w-24 h-24 rounded-full bg-primary text-primary-foreground font-mono text-3xl font-bold shadow-lg",
-              isOwnProfile ? "cursor-pointer group" : "",
-            )}
-            onClick={() => isOwnProfile && setEditMode(true)}
-          >
-            {profile.avatarUrl ? (
-              <img
-                src={profile.avatarUrl}
-                alt="Profile"
-                className="w-full h-full rounded-full object-cover"
-              />
-            ) : (
-              profile.fullName?.charAt(0) ?? "U"
-            )}
-          </div>
-          {isOwnProfile && editMode && (
-            <div className="mt-2 flex items-center gap-2">
+    <div
+      className={cn(
+        isAdmin
+          ? "animate-os-fade-up"
+          : "mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12",
+      )}
+    >
+      <div className="animate-os-fade-up overflow-hidden rounded-2xl border border-border/60 bg-card">
+        <div className="h-24 bg-gradient-to-r from-sky-500/15 via-primary/10 to-emerald-500/15" />
+        <div className="px-5 pb-5 sm:px-6">
+          <div className="-mt-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="flex items-end gap-4">
+              <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl border-4 border-card bg-primary font-mono text-2xl font-bold text-primary-foreground shadow-lg">
+                {avatarUrl && !avatarFailed ? (
+                  <img
+                    src={avatarUrl}
+                    alt={`${displayName} avatar`}
+                    onError={() => setAvatarFailed(true)}
+                    className="size-full object-cover"
+                  />
+                ) : (
+                  getInitials(displayName)
+                )}
+              </div>
+              <div className="min-w-0 pb-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">
+                    {displayName}
+                  </h1>
+                  <Badge
+                    variant="secondary"
+                    className="gap-1 text-[10px] uppercase tracking-wide"
+                  >
+                    {isAdmin ? (
+                      <ShieldCheck className="size-3" />
+                    ) : (
+                      <Sparkles className="size-3" />
+                    )}
+                    {isAdmin ? "Administrator" : "Learner"}
+                  </Badge>
+                  {verified ? (
+                    <Badge variant="outline" className="gap-1 text-[10px]">
+                      <BadgeCheck className="size-3 text-emerald-500" />
+                      verified
+                    </Badge>
+                  ) : null}
+                </div>
+                <p className="mt-1 truncate text-sm text-muted-foreground">
+                  {user.email ?? "No email on file"}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Member since {formatDate(memberSince)}
+                  {lastSignIn
+                    ? ` · last sign-in ${formatRelative(lastSignIn)}`
+                    : ""}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2 pb-1">
+              {!isAdmin ? (
+                <Link to="/learn">
+                  <Button variant="outline" size="sm">
+                    Continue learning
+                    <ArrowRight className="size-3.5" />
+                  </Button>
+                </Link>
+              ) : null}
               <Button
-                variant="outline"
+                variant={editMode ? "secondary" : "outline"}
                 size="sm"
-                onClick={() => setEditMode(false)}
+                onClick={() => {
+                  setEditMode((value) => !value);
+                  setEditName(myProfile?.fullName ?? profile.fullName ?? "");
+                  setEditAvatar(myProfile?.avatarUrl ?? "");
+                }}
               >
-                Cancel
+                <Edit className="size-3.5" />
+                {editMode ? "Close editor" : "Edit profile"}
               </Button>
             </div>
-          )}
+          </div>
         </div>
-        <div className="flex-1">
-          {isOwnProfile && editMode ? (
-            <form onSubmit={handleSave} className="flex flex-col gap-4">
-              <div>
-                <Label>Full Name</Label>
+      </div>
+
+      {savedAt ? (
+        <div
+          role="status"
+          className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-medium text-emerald-700 dark:text-emerald-300"
+        >
+          Profile saved {formatRelative(savedAt)}.
+        </div>
+      ) : null}
+
+      {error ? (
+        <div
+          role="alert"
+          className="mt-4 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-xs font-medium text-destructive"
+        >
+          {error}
+        </div>
+      ) : null}
+
+      {editMode ? (
+        <Card className="mt-6">
+          <CardHeader>
+            <CardTitle className="text-base">Edit profile</CardTitle>
+            <CardDescription>
+              Your name appears on the dashboard and in the admin console.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSave} className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="fullName">Full name</Label>
                 <Input
+                  id="fullName"
                   value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
+                  onChange={(event) => setEditName(event.target.value)}
                   placeholder="Your name"
+                  maxLength={80}
                   disabled={saving}
                 />
               </div>
-              <Button type="submit" disabled={saving} className="w-auto">
-                {saving ? "Saving..." : "Save changes"}
-              </Button>
-            </form>
-          ) : (
-            <>
-              <div className="flex items-center gap-4 mb-2">
-                <h1 className="text-3xl font-bold tracking-tight">
-                  {profile.fullName ?? "Learner"}
-                </h1>
-                <span className="text-xs font-medium text-muted-foreground bg-muted/50 px-2 py-1 rounded">
-                  Member since 2026
-                </span>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                {user?.email ?? "No email"}
-              </p>
-              {isOwnProfile && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setEditName(profile.fullName ?? "");
-                    setEditMode(true);
-                  }}
-                >
-                  <Edit className="mr-2 size-4" />
-                  Edit profile
-                </Button>
-              )}
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* XP & Level */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h2 className="text-lg font-semibold">Level {level}</h2>
-            <p className="text-xs text-muted-foreground">
-              {totalXp} total XP
-            </p>
-          </div>
-          <div className="text-right">
-            <p className="text-xs font-medium text-muted-foreground">
-              XP to next level
-            </p>
-            <p className="text-sm font-semibold">{xpForNextLevel(totalXp)}</p>
-          </div>
-        </div>
-        <div className="h-3 w-full bg-muted rounded-full overflow-hidden">
-          <div
-            className="h-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all duration-1000"
-            style={{
-              width: `${Math.min(
-                ((totalXp % 100) / 100) * 100,
-                100,
-              )}%`,
-            }}
-          />
-        </div>
-      </div>
-
-      {/* Stats Overview */}
-      <div className="grid gap-4 md:grid-cols-4 mb-8">
-        <Card className="p-4">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardDescription className="text-xs">Lessons Completed</CardDescription>
-            <GraduationCap className="size-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold">{completedLessons}</p>
-            <p className="text-xs text-muted-foreground">
-              of {totalLessons} total
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="p-4">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardDescription className="text-xs">Challenges</CardDescription>
-            <AwardIcon className="size-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold">{completedChallenges}</p>
-            <p className="text-xs text-muted-foreground">
-              interactive challenges
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="p-4">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardDescription className="text-xs">Current Streak</CardDescription>
-            <Flame className="size-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold">{streak}</p>
-            <p className="text-xs text-muted-foreground">
-              {streak === 1 ? "day" : "days"} in a row
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="p-4">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardDescription className="text-xs">Certifications</CardDescription>
-            <Award className="size-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold">{certifications.length}</p>
-            <p className="text-xs text-muted-foreground">
-              earned certificates
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Skill Progress by Module */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Skill Progress</CardTitle>
-          <CardDescription>
-            Your progress through each OS module
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {moduleProgress.map((module) => (
-            <div key={module.id}>
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-sm font-medium">{module.title}</span>
-                <span className="text-xs font-semibold">
-                  {module.percent}%
-                </span>
-              </div>
-              <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all duration-1000"
-                  style={{ width: `${module.percent}%` }}
+              <div className="space-y-2">
+                <Label htmlFor="avatarUrl">Avatar URL</Label>
+                <Input
+                  id="avatarUrl"
+                  value={editAvatar}
+                  onChange={(event) => setEditAvatar(event.target.value)}
+                  placeholder="https://…"
+                  disabled={saving}
                 />
               </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                {module.done} of {module.lessons.length} lessons
-              </p>
+              <div className="flex gap-2 sm:col-span-2">
+                <Button type="submit" disabled={saving}>
+                  {saving ? (
+                    <>
+                      <Loader2 className="size-3.5 animate-spin" />
+                      Saving…
+                    </>
+                  ) : (
+                    "Save changes"
+                  )}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setEditMode(false)}
+                  disabled={saving}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {isAdmin ? (
+        <AdminProfile
+          memberSince={memberSince}
+          lastSignIn={lastSignIn}
+          verified={verified}
+          provider={provider}
+          userId={user.id}
+        />
+      ) : (
+        <LearnerProfile
+          modules={modules}
+          moduleProgress={moduleProgress}
+          completedLessons={completedLessons}
+          totalLessons={totalLessons}
+          completedChallenges={completedChallenges}
+          certifications={certifications}
+          earnedBadges={earnedBadges}
+          unearnedBadges={unearnedBadges}
+          completedIds={completedIds}
+          totalXp={totalXp}
+          level={level}
+          streak={streak}
+          memberSince={memberSince}
+          lastSignIn={lastSignIn}
+          verified={verified}
+          provider={provider}
+          email={user.email ?? null}
+        />
+      )}
+    </div>
+  );
+}
+
+function AdminProfile({
+  memberSince,
+  lastSignIn,
+  verified,
+  provider,
+  userId,
+}: {
+  memberSince: string | null;
+  lastSignIn: string | null;
+  verified: boolean;
+  provider: string;
+  userId: string;
+}) {
+  return (
+    <div className="mt-6 space-y-6">
+      <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <ShieldCheck className="size-4 text-emerald-500" />
+              Administrator access
+            </CardTitle>
+            <CardDescription>
+              This account runs the operations console. Learner lessons,
+              challenges, XP, and badges are deliberately not shown here.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-3 sm:grid-cols-2">
+            {ADMIN_LINKS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className="group rounded-xl border border-border/60 p-3 transition-colors hover:border-border hover:bg-muted/40"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="grid size-8 place-items-center rounded-lg bg-muted text-muted-foreground group-hover:text-foreground">
+                      <Icon className="size-4" />
+                    </span>
+                    <ArrowRight className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                  </div>
+                  <p className="mt-2 text-xs font-semibold">{item.label}</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {item.description}
+                  </p>
+                </Link>
+              );
+            })}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <UserIcon className="size-4" />
+              Account & security
+            </CardTitle>
+            <CardDescription>
+              Identity details reported by Supabase auth.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <dl className="space-y-3 text-xs">
+              <DetailRow
+                label="Role"
+                value={
+                  <Badge variant="secondary" className="text-[10px]">
+                    Administrator
+                  </Badge>
+                }
+              />
+              <DetailRow
+                label="Authentication"
+                value={<span className="capitalize">{provider}</span>}
+              />
+              <DetailRow
+                label="Status"
+                value={verified ? "Email verified" : "Verification pending"}
+              />
+              <DetailRow label="Member since" value={formatDate(memberSince)} />
+              <DetailRow label="Last sign-in" value={formatRelative(lastSignIn)} />
+              <DetailRow label="User ID" value={userId} mono />
+            </dl>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Admin permissions</CardTitle>
+          <CardDescription>
+            Actions available from this account in the admin console.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-2 sm:grid-cols-3">
+          {ADMIN_PERMISSIONS.map((permission) => (
+            <div
+              key={permission}
+              className="flex items-start gap-2 rounded-lg border border-border/60 px-3 py-2 text-xs"
+            >
+              <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-emerald-500" />
+              <span>{permission}</span>
             </div>
           ))}
         </CardContent>
       </Card>
+    </div>
+  );
+}
 
-      <div className="mt-8">
-        <div className="grid lg:grid-cols-3 gap-8">
-          {/* Completed Lessons */}
-          <div className="lg:col-span-2">
-            <Card>
-              <CardHeader className="flex items-center justify-between">
-                <CardTitle>Completed Lessons</CardTitle>
-                <Badge variant="secondary" className="text-xs">
-                  {completedLessons} / {totalLessons}
-                </Badge>
-              </CardHeader>
-              <CardContent>
-                {completedLessons === 0 ? (
-                  <div className="py-8 text-center text-muted-foreground">
-                    <Clock className="mx-auto size-8 opacity-50" />
-                    <p className="mt-2">No lessons completed yet</p>
-                    <p className="text-xs">Start learning to track your progress</p>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {modules.flatMap((module) =>
-                      module.lessons
-                        .filter((l) => completedIds.has(l.id))
-                        .map((lesson) => (
-                          <div
-                            key={lesson.id}
-                            className="flex items-center justify-between p-3 rounded-lg border border-border/60 bg-background"
-                          >
-                            <div className="flex items-center gap-3">
-                              <CheckCircle2 className="size-4 text-emerald-500" />
-                              <div>
-                                <p className="text-sm font-medium">
-                                  {lesson.title}
-                                </p>
-                                <p className="text-xs text-muted-foreground">
-                                  Module {module.title}
-                                </p>
-                              </div>
-                            </div>
-                            <span className="text-xs text-muted-foreground">
-                              {lesson.duration}
-                            </span>
-                          </div>
-                        )),
-                    )}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+function LearnerProfile({
+  modules,
+  moduleProgress,
+  completedLessons,
+  totalLessons,
+  completedChallenges,
+  certifications,
+  earnedBadges,
+  unearnedBadges,
+  completedIds,
+  totalXp,
+  level,
+  streak,
+  memberSince,
+  lastSignIn,
+  verified,
+  provider,
+  email,
+}: {
+  modules: ModuleWithLessons[];
+  moduleProgress: (ModuleWithLessons & {
+    done: number;
+    percent: number;
+  })[];
+  completedLessons: number;
+  totalLessons: number;
+  completedChallenges: number;
+  certifications: CertificationRecord[];
+  earnedBadges: BadgeRecord[];
+  unearnedBadges: BadgeRecord[];
+  completedIds: Set<string>;
+  totalXp: number;
+  level: number;
+  streak: number;
+  memberSince: string | null;
+  lastSignIn: string | null;
+  verified: boolean;
+  provider: string;
+  email: string | null;
+}) {
+  const stats = [
+    {
+      label: "Lessons completed",
+      value: String(completedLessons),
+      hint: `of ${totalLessons} total`,
+      icon: GraduationCap,
+    },
+    {
+      label: "Challenges",
+      value: String(completedChallenges),
+      hint: "interactive challenges",
+      icon: AwardIcon,
+    },
+    {
+      label: "Current streak",
+      value: String(streak),
+      hint: streak === 1 ? "day in a row" : "days in a row",
+      icon: Flame,
+    },
+    {
+      label: "Certifications",
+      value: String(certifications.length),
+      hint: "earned certificates",
+      icon: Award,
+    },
+  ];
+
+  return (
+    <div className="mt-6 space-y-6">
+      <Card>
+        <CardContent className="pt-6">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-semibold">Level {level}</h2>
+              <p className="text-xs text-muted-foreground">{totalXp} total XP</p>
+            </div>
+            <div className="text-right">
+              <p className="text-[11px] font-medium text-muted-foreground">
+                XP to next level
+              </p>
+              <p className="text-sm font-semibold">
+                {xpForNextLevel(totalXp)}
+              </p>
+            </div>
           </div>
+          <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-muted">
+            <div
+              className="h-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all duration-1000"
+              style={{
+                width: `${Math.min(((totalXp % 100) / 100) * 100, 100)}%`,
+              }}
+            />
+          </div>
+        </CardContent>
+      </Card>
 
-          {/* Right Column: Certs + Badges */}
-          <div className="lg:col-span-1 space-y-8">
-            {/* Certifications */}
-            <Card>
-              <CardHeader className="flex items-center justify-between">
-                <CardTitle>Certifications</CardTitle>
-                <Link to="/learn" className="text-xs text-muted-foreground hover:text-foreground">
-                  Earn more →
-                </Link>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {stats.map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <Card key={stat.label}>
+              <CardHeader className="flex-row items-center justify-between pb-2">
+                <CardDescription className="text-xs">
+                  {stat.label}
+                </CardDescription>
+                <Icon className="size-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                {certifications.length === 0 ? (
-                  <div className="py-6 text-center text-muted-foreground">
-                    <AwardIcon className="mx-auto size-8 opacity-50" />
-                    <p className="mt-2">No certifications yet</p>
-                    <p className="text-xs">Complete modules to earn certs</p>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {certifications.map((cert) => (
-                      <div
-                        key={cert.id}
-                        className="flex items-center gap-3 p-3 rounded-lg border border-border/60 bg-background"
-                      >
-                        <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-mono text-xs font-bold">
-                          {cert.certificate_code.charAt(0)}
-                        </div>
-                        <div className="flex-1">
-                          <p className="text-sm font-medium">
-                            Module {cert.module_id.slice(0, 8)}
-                          </p>
-                          <p className="text-[10px] text-muted-foreground font-mono">
-                            {cert.certificate_code}
-                          </p>
-                        </div>
-                        <AwardIcon className="size-4 text-muted-foreground" />
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <p className="text-2xl font-bold tabular-nums">{stat.value}</p>
+                <p className="text-xs text-muted-foreground">{stat.hint}</p>
               </CardContent>
             </Card>
+          );
+        })}
+      </div>
 
-            {/* Badges */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Badges</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {earnedBadges.length > 0 ? (
-                  <>
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                      Earned ({earnedBadges.length})
-                    </p>
-                    <div className="grid gap-3 sm:grid-cols-3">
-                      {earnedBadges.map((badge) => (
-                        <div
-                          key={badge.id}
-                          className="flex flex-col items-center gap-2 p-3 rounded-lg border border-emerald-500/30 bg-emerald-500/5"
-                        >
-                          <span className="text-2xl">{badge.icon}</span>
-                          <p className="text-xs font-medium text-foreground leading-tight">
-                            {badge.name}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  </>
-                ) : (
-                  <p className="text-xs text-muted-foreground text-center py-4">
-                    No badges earned yet
+      <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Skill progress</CardTitle>
+            <CardDescription>
+              Your progress through each operating systems module.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {moduleProgress.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-border/70 px-3 py-8 text-center text-xs text-muted-foreground">
+                No curriculum modules are available yet.
+              </p>
+            ) : (
+              moduleProgress.map((module) => (
+                <div key={module.id}>
+                  <div className="mb-1 flex items-center justify-between gap-3">
+                    <span className="truncate text-sm font-medium">
+                      {module.title}
+                    </span>
+                    <span className="text-xs font-semibold tabular-nums">
+                      {module.percent}%
+                    </span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all duration-1000"
+                      style={{ width: `${module.percent}%` }}
+                    />
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {module.done} of {module.lessons.length} lessons
                   </p>
-                )}
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
 
-                {unearnedBadges.length > 0 && (
-                  <>
-                    <p className="mt-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                      Locked ({unearnedBadges.length})
-                    </p>
-                    <div className="grid gap-3 sm:grid-cols-3">
-                      {unearnedBadges.map((badge) => (
-                        <div
-                          key={badge.id}
-                          className="flex flex-col items-center gap-2 p-3 rounded-lg border border-dashed border-gray-600/30 bg-gray-900/20 opacity-60"
-                        >
-                          <span className="text-2xl opacity-50">{badge.icon}</span>
-                          <p className="text-xs font-medium text-muted-foreground leading-tight">
-                            {badge.name}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <UserIcon className="size-4" />
+              Account details
+            </CardTitle>
+            <CardDescription>Your learner account information.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <dl className="space-y-3 text-xs">
+              <DetailRow label="Email" value={email ?? "—"} />
+              <DetailRow
+                label="Role"
+                value={
+                  <Badge variant="outline" className="text-[10px]">
+                    Learner
+                  </Badge>
+                }
+              />
+              <DetailRow
+                label="Authentication"
+                value={<span className="capitalize">{provider}</span>}
+              />
+              <DetailRow
+                label="Status"
+                value={verified ? "Email verified" : "Verification pending"}
+              />
+              <DetailRow label="Member since" value={formatDate(memberSince)} />
+              <DetailRow label="Last sign-in" value={formatRelative(lastSignIn)} />
+            </dl>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader className="flex-row items-center justify-between">
+          <div>
+            <CardTitle className="text-base">Completed lessons</CardTitle>
+            <CardDescription>
+              Lessons you have finished across the curriculum.
+            </CardDescription>
+          </div>
+          <Badge variant="secondary" className="text-xs">
+            {completedLessons} / {totalLessons}
+          </Badge>
+        </CardHeader>
+        <CardContent>
+          {completedLessons === 0 ? (
+            <div className="py-8 text-center text-muted-foreground">
+              <Clock className="mx-auto size-8 opacity-50" />
+              <p className="mt-2 text-sm">No lessons completed yet</p>
+              <p className="text-xs">Start learning to track your progress.</p>
+              <Link to="/learn" className="mt-3 inline-block">
+                <Button size="sm" variant="outline">
+                  Browse curriculum
+                  <ArrowRight className="size-3.5" />
+                </Button>
+              </Link>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {modules.flatMap((module) =>
+                module.lessons
+                  .filter((lesson) => completedIds.has(lesson.id))
+                  .map((lesson) => (
+                    <div
+                      key={lesson.id}
+                      className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-background p-3"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <CheckCircle2 className="size-4 shrink-0 text-emerald-500" />
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium">
+                            {lesson.title}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {module.title}
                           </p>
                         </div>
-                      ))}
+                      </div>
+                      <span className="shrink-0 text-xs text-muted-foreground">
+                        {lesson.duration}
+                      </span>
                     </div>
-                  </>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-        </div>
+                  )),
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader className="flex-row items-center justify-between">
+            <div>
+              <CardTitle className="text-base">Certifications</CardTitle>
+              <CardDescription>
+                Certificates earned for completed modules.
+              </CardDescription>
+            </div>
+            <Link
+              to="/learn"
+              className="text-xs text-muted-foreground hover:text-foreground"
+            >
+              Earn more →
+            </Link>
+          </CardHeader>
+          <CardContent>
+            {certifications.length === 0 ? (
+              <div className="py-6 text-center text-muted-foreground">
+                <AwardIcon className="mx-auto size-8 opacity-50" />
+                <p className="mt-2 text-sm">No certifications yet</p>
+                <p className="text-xs">Complete modules to earn certificates.</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {certifications.map((cert) => (
+                  <div
+                    key={cert.id}
+                    className="flex items-center gap-3 rounded-lg border border-border/60 bg-background p-3"
+                  >
+                    <div className="flex size-8 items-center justify-center rounded-full bg-primary font-mono text-xs font-bold text-primary-foreground">
+                      {cert.certificate_code.charAt(0)}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">
+                        Module {cert.module_id.slice(0, 8)}
+                      </p>
+                      <p className="truncate font-mono text-[10px] text-muted-foreground">
+                        {cert.certificate_code}
+                      </p>
+                    </div>
+                    <AwardIcon className="size-4 text-muted-foreground" />
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Badges</CardTitle>
+            <CardDescription>
+              Achievements unlocked as you learn.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {earnedBadges.length > 0 ? (
+              <>
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Earned ({earnedBadges.length})
+                </p>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {earnedBadges.map((badge) => (
+                    <div
+                      key={badge.id}
+                      className="flex flex-col items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3"
+                    >
+                      <span className="text-2xl">{badge.icon}</span>
+                      <p className="text-center text-xs font-medium leading-tight">
+                        {badge.name}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="py-4 text-center text-xs text-muted-foreground">
+                No badges earned yet. Keep learning to unlock them.
+              </p>
+            )}
+
+            {unearnedBadges.length > 0 ? (
+              <>
+                <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Locked ({unearnedBadges.length})
+                </p>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {unearnedBadges.map((badge) => (
+                    <div
+                      key={badge.id}
+                      className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border/70 bg-muted/20 p-3 opacity-60"
+                    >
+                      <span className="text-2xl opacity-50">{badge.icon}</span>
+                      <p className="text-center text-xs font-medium leading-tight text-muted-foreground">
+                        {badge.name}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : null}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

@@ -1,0 +1,120 @@
+import { type Response } from "express";
+
+import type { AdminService } from "../services/admin.service";
+import type { AuthenticatedRequest } from "../types/entities";
+
+function errorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error ? error.message : fallback;
+}
+
+export function adminRoutes(admin: AdminService) {
+  return [
+    {
+      method: "get" as const,
+      path: "/overview",
+      handler: async (
+        _req: AuthenticatedRequest,
+        res: Response,
+      ): Promise<void> => {
+        try {
+          res.json(await admin.getOverview());
+        } catch {
+          res.status(500).json({ message: "Failed to load overview." });
+        }
+      },
+    },
+    {
+      method: "get" as const,
+      path: "/users",
+      handler: async (
+        req: AuthenticatedRequest,
+        res: Response,
+      ): Promise<void> => {
+        try {
+          const search =
+            typeof req.query.search === "string" ? req.query.search : "";
+          const page = Number.parseInt(String(req.query.page ?? "1"), 10);
+          const perPage = Number.parseInt(
+            String(req.query.perPage ?? "20"),
+            10,
+          );
+
+          res.json(
+            await admin.getUsers({
+              search,
+              page: Number.isFinite(page) ? page : 1,
+              perPage: Number.isFinite(perPage) ? perPage : 20,
+            }),
+          );
+        } catch {
+          res.status(500).json({ message: "Failed to load users." });
+        }
+      },
+    },
+    {
+      method: "patch" as const,
+      path: "/users/:id/role",
+      handler: async (
+        req: AuthenticatedRequest,
+        res: Response,
+      ): Promise<void> => {
+        try {
+          const actorId = req.user?.id;
+          if (!actorId) {
+            res.status(401).json({ message: "Missing bearer token." });
+            return;
+          }
+
+          const role = (req.body as { role?: unknown })?.role;
+          const makeAdmin = role === "admin";
+          const result = await admin.setUserRole(
+            actorId,
+            req.params.id as string,
+            makeAdmin,
+          );
+
+          res.json(result);
+        } catch (error) {
+          const message = errorMessage(error, "Failed to update user role.");
+          const status = message.includes("your own admin")
+            ? 400
+            : message.includes("not found")
+              ? 404
+              : 500;
+          res.status(status).json({
+            message:
+              status === 404 ? "User not found." : "Failed to update user role.",
+          });
+        }
+      },
+    },
+    {
+      method: "get" as const,
+      path: "/analytics",
+      handler: async (
+        _req: AuthenticatedRequest,
+        res: Response,
+      ): Promise<void> => {
+        try {
+          res.json(await admin.getAnalytics());
+        } catch {
+          res.status(500).json({ message: "Failed to load analytics." });
+        }
+      },
+    },
+    {
+      method: "get" as const,
+      path: "/system",
+      handler: async (
+        _req: AuthenticatedRequest,
+        res: Response,
+      ): Promise<void> => {
+        try {
+          res.json(await admin.getSystem());
+        } catch {
+          res.status(500).json({ message: "Failed to load system status." });
+        }
+      },
+    },
+  ];
+}

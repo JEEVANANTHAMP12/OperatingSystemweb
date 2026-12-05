@@ -7,11 +7,13 @@ export type ApiFetchOptions = {
 
 export class ApiError extends Error {
   readonly status: number;
+  readonly retryAfterSeconds: number | null;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, retryAfterSeconds: number | null = null) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -82,7 +84,7 @@ export async function apiFetch<T>(
     });
   } catch {
     throw new ApiError(
-      `Unable to reach the API at ${apiBase}. Make sure the NestJS backend is running.`,
+      `Unable to reach the API at ${apiBase}. Make sure the Express backend is running.`,
       503,
     );
   }
@@ -99,7 +101,12 @@ export async function apiFetch<T>(
   }
 
   if (!response.ok) {
-    throw new ApiError(extractMessage(data, response.status), response.status);
+    const retryAfter = Number(response.headers.get("Retry-After"));
+    throw new ApiError(
+      extractMessage(data, response.status),
+      response.status,
+      Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null,
+    );
   }
 
   return data as T;

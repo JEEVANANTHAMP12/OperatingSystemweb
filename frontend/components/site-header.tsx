@@ -4,13 +4,16 @@ import { Cpu, LogOut, Menu, X } from "lucide-react";
 
 import { GithubIcon } from "@/components/github-icon";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { UserAvatar } from "@/components/user-avatar";
+import { TopBar } from "@/src/components/top-bar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth-context";
+import { topNavLinkClass } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
 const navItems = [
   { href: "/learn", label: "Learn" },
-  { href: "/learn#curriculum", label: "Curriculum" },
+  { href: "/curriculum", label: "Curriculum" },
   { href: "/dashboard", label: "Dashboard" },
 ];
 
@@ -32,30 +35,29 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+    <TopBar>
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           to="/"
-          className="flex items-center gap-2.5 text-sm font-semibold tracking-tight"
+          className="group flex items-center gap-2.5 text-sm font-semibold tracking-tight"
         >
-          <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
-            <Cpu className="size-4" />
+          <span className="grid size-7 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm transition-transform duration-300 ease-out group-hover:scale-[1.03]">
+            <Cpu className="size-3.5" />
           </span>
           <span>
             OS<span className="text-muted-foreground">.learn</span>
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-1 md:flex">
+        <nav className="hidden items-center md:flex">
           {isAuthenticated && pathname !== "/" &&
             navItems.map((item) => (
               <Link
                 key={item.href}
                 to={item.href}
-                className={cn(
-                  buttonVariants({ variant: "ghost", size: "sm" }),
-                  "text-muted-foreground hover:text-foreground",
-                  pathname === item.href && "text-foreground",
+                className={topNavLinkClass(
+                  pathname === item.href ||
+                    pathname.startsWith(`${item.href}/`),
                 )}
               >
                 {item.label}
@@ -65,10 +67,7 @@ export function SiteHeader() {
             href="https://github.com/JEEVANANTHAMP12/OS"
             target="_blank"
             rel="noreferrer"
-            className={cn(
-              buttonVariants({ variant: "ghost", size: "sm" }),
-              "text-muted-foreground hover:text-foreground",
-            )}
+            className={topNavLinkClass(false, "gap-1.5")}
           >
             <GithubIcon className="size-3.5" />
             GitHub
@@ -83,9 +82,12 @@ export function SiteHeader() {
                 to="/dashboard"
                 className="hidden items-center gap-2 rounded-full border border-border/60 bg-muted/40 py-1 pl-1 pr-2.5 text-xs font-medium transition-colors hover:bg-muted sm:inline-flex"
               >
-                <span className="grid size-6 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
-                  {initials}
-                </span>
+                <UserAvatar
+                  src={profile.avatarUrl}
+                  initials={initials}
+                  className="size-6"
+                  fallbackClassName="text-[10px]"
+                />
                 <span className="max-w-28 truncate">{profile.fullName}</span>
               </Link>
               <Button
@@ -134,7 +136,7 @@ export function SiteHeader() {
       </div>
 
       {open ? (
-        <div className="border-t border-border/60 bg-background md:hidden">
+        <div className="animate-os-slide-down border-y border-border/60 bg-background/95 backdrop-blur-md md:hidden">
           <nav className="mx-auto flex w-full max-w-6xl flex-col gap-1 px-4 py-4">
             {isAuthenticated && pathname !== "/" &&
               navItems.map((item) => (
@@ -155,7 +157,7 @@ export function SiteHeader() {
               rel="noreferrer"
               className={cn(
                 buttonVariants({ variant: "ghost", size: "sm" }),
-                "justify-start",
+                "animate-os-fade-up justify-start",
               )}
             >
               <GithubIcon className="size-3.5" />
@@ -167,9 +169,12 @@ export function SiteHeader() {
                   to="/dashboard"
                   className="flex items-center gap-2 text-xs font-medium"
                 >
-                  <span className="grid size-7 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
-                    {initials}
-                  </span>
+                  <UserAvatar
+                    src={profile.avatarUrl}
+                    initials={initials}
+                    className="size-7"
+                    fallbackClassName="text-[10px]"
+                  />
                   <span className="truncate">{profile.fullName}</span>
                 </Link>
                 <Button
@@ -204,6 +209,6 @@ export function SiteHeader() {
           </nav>
         </div>
       ) : null}
-    </header>
+    </TopBar>
   );
 }

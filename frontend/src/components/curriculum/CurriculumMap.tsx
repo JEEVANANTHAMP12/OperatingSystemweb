@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
-  ArrowRight,
   CheckCircle2,
   Lock,
   Loader2,
@@ -15,7 +14,6 @@ import {
 } from "@/lib/api-service";
 import { useAuth } from "@/lib/auth-context";
 import type {
-  LessonSummary,
   ModuleWithLessons,
   ProgressRecord,
 } from "@/lib/types";
@@ -25,7 +23,6 @@ import { cn } from "@/lib/utils";
 
 export function CurriculumMap() {
   const { accessToken } = useAuth();
-  const { hash } = useLocation();
   const [modules, setModules] = useState<ModuleWithLessons[]>([]);
   const [progress, setProgress] = useState<ProgressRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,8 +43,12 @@ export function CurriculumMap() {
     };
   }, [accessToken]);
 
-  const completedIds = new Set(
-    progress.filter((row) => row.completed).map((row) => row.lesson_id),
+  const completedIds = useMemo(
+    () =>
+      new Set(
+        progress.filter((row) => row.completed).map((row) => row.lesson_id),
+      ),
+    [progress],
   );
 
   // Calculate which lessons are unlocked (all previous lessons completed)
@@ -152,7 +153,6 @@ export function CurriculumMap() {
                 {module.lessons.map((lesson, lessonIndex) => {
                   const isCompleted = completedIds.has(lesson.id);
                   const isUnlocked = unlockedLessonIds.has(lesson.id);
-                  const isFirstInModule = lessonIndex === 0;
 
                   return (
                     <Link

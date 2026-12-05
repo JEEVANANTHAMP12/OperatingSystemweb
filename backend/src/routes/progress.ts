@@ -16,9 +16,8 @@ export function progressRoutes(progress: ProgressService) {
         try {
           const records = await progress.list(user.id, user.token);
           res.json({ progress: records });
-        } catch (error) {
-          const msg = error instanceof Error ? error.message : String(error);
-          res.status(500).json({ message: msg });
+        } catch {
+          res.status(500).json({ message: "Failed to load progress." });
         }
       },
     },
@@ -47,11 +46,11 @@ export function progressRoutes(progress: ProgressService) {
           );
           res.json({ progress: record });
         } catch (error) {
-          const msg = error instanceof Error ? error.message : String(error);
-          if (msg === "Lesson not found.") {
-            res.status(404).json({ message: msg });
+          const message = error instanceof Error ? error.message : "";
+          if (message === "Lesson not found.") {
+            res.status(404).json({ message: "Lesson not found." });
           } else {
-            res.status(500).json({ message: msg });
+            res.status(500).json({ message: "Failed to update progress." });
           }
         }
       },

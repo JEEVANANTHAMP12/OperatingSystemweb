@@ -2,64 +2,25 @@ import {
   type NextFunction,
   type Response,
 } from "express";
-import jwt from "jsonwebtoken";
-import jwksClient, { type JwksClient } from "jwks-rsa";
 
 import type { AuthenticatedRequest, AuthenticatedUser } from "../types/entities";
+import {
+  createTokenVerifier,
+  type TokenVerifierOptions,
+} from "../services/token-verifier";
 
-const SUPABASE_AUDIENCE = "authenticated";
-
-export interface AuthMiddlewareOptions {
-  issuer?: string | null;
-  secret?: string | null;
-  jwksUri?: string | null;
+export interface AuthMiddlewareOptions extends TokenVerifierOptions {
+  /** Called after a token is verified, e.g. to record presence. */
+  onAuthenticated?: (user: AuthenticatedUser) => void;
 }
 
 export function createAuthMiddleware(options: AuthMiddlewareOptions = {}) {
-  const secret = options.secret ?? null;
-  const issuer = options.issuer ?? null;
-  const jwksUri =
-    options.jwksUri ??
-    (issuer ? `${issuer.replace(/\/$/, "")}/.well-known/jwks.json` : null);
-  const jwks = jwksUri
-    ? jwksClient({ jwksUri, cache: true, rateLimit: true })
-    : null;
+  const verifier = createTokenVerifier(options);
 
-  const isConfigured = Boolean(secret || jwks);
-
-  if (!isConfigured) {
+  if (!verifier.isConfigured) {
     console.warn(
       "Supabase auth is not configured. Set SUPABASE_URL or SUPABASE_JWT_SECRET.",
     );
-  }
-
-  async function verify(token: string): Promise<any> {
-    try {
-      if (secret) {
-        return jwt.verify(token, secret, {
-          audience: SUPABASE_AUDIENCE,
-        });
-      }
-
-      if (!jwks) {
-        throw new Error("No JWT verification method is configured.");
-      }
-
-      const decoded = jwt.decode(token, { complete: true });
-      if (!decoded || typeof decoded === "string" || !decoded.header.kid) {
-        throw new Error("Token does not contain a key id.");
-      }
-
-      const signingKey = await jwks.getSigningKey(decoded.header.kid);
-
-      return jwt.verify(token, signingKey.getPublicKey(), {
-        audience: SUPABASE_AUDIENCE,
-        issuer: issuer ?? undefined,
-        algorithms: ["RS256", "ES256"],
-      });
-    } catch {
-      throw new Error("Invalid or expired token.");
-    }
   }
 
   function extractToken(req: AuthenticatedRequest): string | null {
@@ -75,7 +36,7 @@ export function createAuthMiddleware(options: AuthMiddlewareOptions = {}) {
     res: Response,
     next: NextFunction,
   ): Promise<void> {
-    if (!isConfigured) {
+    if (!verifier.isConfigured) {
       res.status(503).json({
         message:
           "Authentication is not configured. Set SUPABASE_URL and/or SUPABASE_JWT_SECRET on the API.",
@@ -91,9 +52,9 @@ export function createAuthMiddleware(options: AuthMiddlewareOptions = {}) {
     }
 
     try {
-      const payload = await verify(token);
+      const payload = await verifier.verify(token);
 
-      if (!payload.sub) {
+      if (!payload.sub || typeof payload.sub !== "string") {
         res.status(401).json({ message: "Token is missing a subject." });
         return;
       }
@@ -106,6 +67,12 @@ export function createAuthMiddleware(options: AuthMiddlewareOptions = {}) {
         appMetadata: payload.app_metadata ?? {},
         token,
       };
+
+      try {
+        options.onAuthenticated?.(req.user);
+      } catch {
+        // Presence tracking must never block authentication.
+      }
 
       next();
     } catch {

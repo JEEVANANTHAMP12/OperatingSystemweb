@@ -1,0 +1,317 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  ArrowRight,
+  Binary,
+  BookOpen,
+  Clock,
+  Cpu,
+  FolderTree,
+  GitBranch,
+  Loader2,
+  Network,
+  Play,
+  ShieldCheck,
+  Star,
+  Terminal,
+  Trophy,
+} from "lucide-react";
+
+import { CurriculumAccordion } from "@/src/components/curriculum/CurriculumAccordion";
+import { SetupNotice } from "@/components/setup-notice";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { getCurriculum, getUserProgress } from "@/lib/api-service";
+import { useAuth } from "@/lib/auth-context";
+import type { LessonSummary, ModuleWithLessons, ProgressRecord } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+const MODULE_ICONS = [
+  { icon: Cpu, bg: "bg-sky-500/10 text-sky-600 dark:text-sky-400" },
+  { icon: GitBranch, bg: "bg-violet-500/10 text-violet-600 dark:text-violet-400" },
+  { icon: Binary, bg: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
+  { icon: FolderTree, bg: "bg-amber-500/10 text-amber-600 dark:text-amber-400" },
+  { icon: Network, bg: "bg-rose-500/10 text-rose-600 dark:text-rose-400" },
+  { icon: ShieldCheck, bg: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400" },
+];
+
+function parseMinutes(duration: string): number {
+  const n = Number.parseInt(duration, 10);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function formatTotalDuration(lessons: LessonSummary[]): string {
+  const total = lessons.reduce((sum, l) => sum + parseMinutes(l.duration), 0);
+  if (total === 0) return "~15m";
+  if (total < 60) return `~${total}m`;
+  const hrs = Math.floor(total / 60);
+  const mins = total % 60;
+  return mins > 0 ? `~${hrs}h ${mins}m` : `~${hrs}h`;
+}
+
+function levelBadgeClass(level: string): string {
+  const lower = level.toLowerCase();
+  if (lower.includes("beginner")) {
+    return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300";
+  }
+  if (lower.includes("intermediate")) {
+    return "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300";
+  }
+  return "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300";
+}
+
+export function CurriculumPage() {
+  const { accessToken } = useAuth();
+  const [modules, setModules] = useState<ModuleWithLessons[]>([]);
+  const [lessons, setLessons] = useState<LessonSummary[]>([]);
+  const [progress, setProgress] = useState<ProgressRecord[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    Promise.all([getCurriculum(), getUserProgress(accessToken)]).then(
+      ([curriculum, nextProgress]) => {
+        if (!active) return;
+        setModules(curriculum.modules);
+        setLessons(curriculum.lessons);
+        setError(curriculum.error);
+        setProgress(nextProgress);
+        setLoading(false);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [accessToken]);
+
+  const completedIds = new Set(
+    progress.filter((row) => row.completed).map((row) => row.lesson_id),
+  );
+  const completedCount = lessons.filter((l) => completedIds.has(l.id)).length;
+  const overallPercent = lessons.length
+    ? Math.round((completedCount / lessons.length) * 100)
+    : 0;
+  const totalXp = completedCount * 50;
+
+  return (
+    <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
+      {/* Hero */}
+      <div className="animate-os-fade-up flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+        <div className="max-w-2xl">
+          <Badge
+            variant="outline"
+            className="border-violet-500/30 bg-violet-500/10 text-[11px] text-violet-700 dark:text-violet-300"
+          >
+            Learning Path
+          </Badge>
+          <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl lg:text-[2.6rem]">
+            Operating Systems Curriculum
+          </h1>
+          <p className="mt-2.5 text-base text-muted-foreground">
+            A structured path to master Operating Systems, from fundamentals to
+            advanced kernel concepts.
+          </p>
+        </div>
+
+        <div className="hidden shrink-0 items-center gap-3 rounded-2xl border border-border/70 bg-zinc-950 px-5 py-4 text-zinc-100 shadow-lg lg:flex">
+          <Terminal className="size-6 text-emerald-400" />
+          <div className="font-mono text-xs">
+            <p className="text-zinc-400">$ uname -a</p>
+            <p className="text-sky-400">OS.learn kernel-track</p>
+          </div>
+        </div>
+      </div>
+
+      {error ? (
+        <div className="mt-8">
+          <SetupNotice message={error} />
+        </div>
+      ) : null}
+
+      {loading ? (
+        <div className="mt-12 flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="size-4 animate-spin" />
+          Loading curriculum...
+        </div>
+      ) : (
+        <>
+          {/* 4-column Stats Bar */}
+          <div className="mt-8 grid gap-3 rounded-2xl border border-border/70 bg-background p-4 shadow-xs sm:grid-cols-2 lg:grid-cols-4">
+            <div className="flex items-center gap-3.5 rounded-xl p-2">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+                <BookOpen className="size-5" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold">{modules.length} Modules</p>
+                <p className="text-xs text-muted-foreground">Complete all modules</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3.5 rounded-xl p-2">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400">
+                <Play className="size-5" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold">{lessons.length} Lessons</p>
+                <p className="text-xs text-muted-foreground">In total</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3.5 rounded-xl p-2">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <Trophy className="size-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">{overallPercent}% Progress</p>
+                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all"
+                    style={{ width: `${overallPercent}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3.5 rounded-xl p-2">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                <Star className="size-5" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold">{totalXp} XP</p>
+                <p className="text-xs text-muted-foreground">Earn XP as you learn</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Interactive Curriculum Accordion */}
+          <div className="mt-8">
+            <CurriculumAccordion
+              modules={modules}
+              completedIds={completedIds}
+              totalLessons={lessons.length}
+              overallPercent={overallPercent}
+            />
+          </div>
+
+          {/* 3-column Module Grid */}
+          <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {modules.map((mod, index) => {
+              const style = MODULE_ICONS[index % MODULE_ICONS.length];
+              const Icon = style.icon;
+              const done = mod.lessons.filter((l) => completedIds.has(l.id)).length;
+              const modPercent = mod.lessons.length
+                ? Math.round((done / mod.lessons.length) * 100)
+                : 0;
+              const level = mod.lessons[0]?.level ?? "Beginner";
+              const firstLesson =
+                mod.lessons.find((l) => !completedIds.has(l.id)) ?? mod.lessons[0];
+
+              return (
+                <div
+                  key={mod.id}
+                  className="group flex flex-col justify-between rounded-2xl border border-border/70 bg-background p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-border hover:shadow-lg hover:shadow-black/5 dark:hover:shadow-black/20"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={cn(
+                            "grid size-11 shrink-0 place-items-center rounded-xl",
+                            style.bg,
+                          )}
+                        >
+                          <Icon className="size-5" />
+                        </span>
+                        <div>
+                          <h2 className="text-base font-semibold leading-snug">
+                            {mod.title}
+                          </h2>
+                        </div>
+                      </div>
+                      <Badge
+                        variant="outline"
+                        className={cn("shrink-0 text-[10px]", levelBadgeClass(level))}
+                      >
+                        {level}
+                      </Badge>
+                    </div>
+
+                    <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                      {mod.description}
+                    </p>
+                  </div>
+
+                  <div className="mt-5">
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                      <span className="inline-flex items-center gap-1">
+                        <Play className="size-3" />
+                        {mod.lessons.length} lesson{mod.lessons.length === 1 ? "" : "s"}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="size-3" />
+                        {formatTotalDuration(mod.lessons)}
+                      </span>
+                    </div>
+
+                    <div className="mt-3 flex items-center justify-between gap-3">
+                      <div className="flex flex-1 items-center gap-2">
+                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                          <div
+                            className="h-full rounded-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all"
+                            style={{ width: `${modPercent}%` }}
+                          />
+                        </div>
+                        <span className="text-[11px] font-medium text-muted-foreground">
+                          {modPercent}%
+                        </span>
+                      </div>
+
+                      <Link
+                        to={firstLesson ? `/learn/${firstLesson.slug}` : "/learn"}
+                        className={cn(
+                          buttonVariants({ size: "sm" }),
+                          "h-8 shrink-0 px-3 text-xs",
+                        )}
+                      >
+                        {done > 0 && done < mod.lessons.length
+                          ? "Continue"
+                          : "Start Module"}
+                        <ArrowRight className="size-3.5" />
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Bottom CTA Banner */}
+          <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-2xl bg-zinc-950 p-6 text-zinc-100 sm:flex-row sm:items-center">
+            <div className="flex items-center gap-4">
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/10 text-amber-400">
+                <Trophy className="size-5" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold">
+                  Complete your curriculum and become an OS expert!
+                </p>
+                <p className="mt-0.5 text-xs text-zinc-400">
+                  Track your progress, earn XP, and unlock achievements.
+                </p>
+              </div>
+            </div>
+            <Link
+              to="/dashboard"
+              className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg bg-white px-4 text-xs font-semibold text-zinc-950 transition-colors hover:bg-zinc-200"
+            >
+              View Progress
+              <ArrowRight className="size-3.5" />
+            </Link>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

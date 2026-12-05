@@ -85,3 +85,27 @@ copies just that page.
 When performance is memory-bound, look at page-fault rates, TLB miss counters,
 swap activity, and RSS versus virtual size. Those numbers usually explain more than
 CPU graphs do.
+
+
+## Virtual-to-Physical Address Translation Diagram
+
+```text
+  Virtual Address:  [  VPN (Page #)  |  Offset (12 bits)  ]
+                           |                    |
+                           v                    |
+                    +-------------+             |
+                    |  TLB Cache  |--- hit -----+---> Physical Frame + Offset
+                    +-------------+             |
+                           | miss               |
+                           v                    |
+                    +-------------+             |
+                    | Page Table  |--- valid ---+
+                    +-------------+
+                           | page fault
+                           v
+                    Kernel loads page from swap/disk -> updates PTE -> retries
+```
+
+## Video Walkthrough
+
+[▶ Watch: Virtual Memory, Page Tables & TLB](https://www.youtube.com/watch?v=qlH4-oHnBb8)

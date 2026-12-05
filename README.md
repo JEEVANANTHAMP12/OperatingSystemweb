@@ -1,222 +1,115 @@
-# OS Learn
+<div align="center">
 
-**Learn Operating Systems Completely - Free.**
+# OS.learn
 
-[![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js)](https://nextjs.org)
-[![React](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=white)](https://react.dev)
-[![NestJS](https://img.shields.io/badge/NestJS-11-e91e63?logo=nestjs&logoColor=white)](https://nestjs.com)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3ecf8e?logo=supabase&logoColor=white)](https://supabase.com)
-[![Tailwind](https://img.shields.io/badge/Tailwind_CSS-4-38bdf8?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+**A modern, free, code-first Operating Systems learning platform.**  
+From *"what is a kernel?"* to reasoning about schedulers, page tables, file systems, concurrency, and container isolation.
 
-A free, code-first operating systems course. Next.js 15 frontend, NestJS backend, and
-Supabase for PostgreSQL and authentication — with real, database-backed progress
-tracking.
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
+[![Express](https://img.shields.io/badge/Express-4-000000?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com/)
+[![Supabase](https://img.shields.io/badge/Supabase-Auth%20%26%20DB-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
 
-## Table of contents
+[Live App](https://operatingsystemcource.vercel.app) · [Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-- [Overview](#overview)
-- [Features](#features)
-- [Architecture](#architecture)
-- [Tech stack](#tech-stack)
-- [Repository layout](#repository-layout)
-- [Getting started](#getting-started)
-- [API](#api)
-- [Scripts](#scripts)
-- [Authentication and access](#authentication-and-access)
-- [Adding a lesson](#adding-a-lesson)
-- [Deploying](#deploying)
-- [Troubleshooting](#troubleshooting)
-- [License](#license)
+</div>
 
-## Overview
+---
 
-Learn operating systems completely — for free. The platform covers process scheduling,
-memory management, virtual memory, storage, file systems, concurrency, networking, and
-security through hands-on lessons, and tracks real per-user progress end to end.
+## Highlights
 
-The stack:
+| Feature | Description |
+| --- | --- |
+| **6 Core OS Modules** | Foundations, Processes & Scheduling, Memory Management, Storage & File Systems, Concurrency, and Networking & Isolation. |
+| **Interactive Curriculum** | Dedicated `/curriculum` Learning Path with animated accordion, progress bars, XP, and difficulty badges. |
+| **Diagrams & Videos** | Built-in architecture/state diagrams and responsive embedded YouTube walkthroughs inside every lesson. |
+| **Admin Console (`/admin`)** | Admin-only ops console for users, analytics, and system health; curriculum stays code-defined. |
+| **Modern UI** | Tailwind CSS v4, shadcn/ui, light/dark themes, and smooth CSS transitions. |
 
-- **Frontend** — Next.js 15 (App Router) + React 19 + TypeScript + Tailwind CSS v4 +
-  shadcn/ui
-- **Backend** — NestJS 11 + TypeScript, with a modular API (auth, users, modules, lessons,
-  progress)
-- **Database** — Supabase PostgreSQL with Row Level Security
-- **Auth** — Supabase Auth (email/password)
+---
 
-## Features
+## Quick Start
 
-- Email + password accounts via Supabase Auth
-- Register and login pages with inline validation, confirmation messaging, and friendly
-  errors
-- Protected `/dashboard` and `/learn` routes with `callbackUrl` return-to support
-- Database-backed curriculum: modules, lessons, and per-user progress
-- NestJS modules for auth, users, modules, lessons, and progress, with guarded CRUD for
-  curriculum content and per-user progress tracking
-- Admin-only curriculum writes, verified from Supabase `app_metadata.role`
-- Free forever — no billing, no upsell
-
-## Architecture
-
-```mermaid
-flowchart TD
-    Browser["Browser"]
-    Auth["Supabase Auth<br/>(email/password)"]
-    FE["Next.js 15 frontend<br/>(Vercel)"]
-    API["NestJS API<br/>(Railway / Render)"]
-    DB[("Supabase PostgreSQL<br/>(RLS enforced)")]
-
-    Browser --> Auth
-    Browser -->|"server-side fetch + Bearer token"| FE
-    FE -->|"JWT verification + queries"| API
-    API -->|"anon / token-scoped / service-role clients"| DB
-```
-
-- Supabase Auth issues the session and access token; the Next.js app keeps the session
-  in cookies via `@supabase/ssr`.
-- Next.js Server Components and Actions forward the access token to the NestJS API.
-- NestJS verifies the Supabase JWT (JWKS by default, or `SUPABASE_JWT_SECRET`) and queries
-  the database through its own clients.
-- Supabase RLS still protects all direct client access; the API adds an explicit
-  authentication boundary for server-side data access.
-
-## Tech stack
-
-| Layer    | Choice                                              |
-| -------- | --------------------------------------------------- |
-| Frontend | Next.js 15 (App Router), React 19, Tailwind v4, shadcn/ui |
-| Backend  | NestJS 11, Express, TypeScript                    |
-| Auth     | Supabase Auth with `@supabase/ssr`                |
-| Database | Supabase PostgreSQL with Row Level Security     |
-| Content  | MDX authored in the repo, stored in PostgreSQL   |
-
-## Repository layout
-
-```text
-.
-├── frontend/                  # Next.js 15 app (Vercel)
-│   ├── app/                   # routes (auth, dashboard, learn, callback)
-│   ├── components/            # landing, auth, lesson, UI components
-│   ├── content/lessons/       # MDX lessons used as the seed source
-│   ├── lib/                   # supabase clients, API client, API service, auth helpers
-│   ├── scripts/seed.mjs       # seeds modules/lessons from the MDX files
-│   └── middleware.ts          # session refresh + route protection
-├── backend/                   # NestJS API
-│   └── src/                   # auth, users, modules, lessons, progress, common, supabase
-├── supabase/
-│   └── schema.sql             # tables, triggers, grants, and RLS policies
-├── railway.toml               # Railway backend deploy config
-├── render.yaml                # Render backend deploy config
-└── package.json               # npm workspace root + scripts
-```
-
-## Getting started
+> [!IMPORTANT]
+> Requires **Node.js 22+** and a configured [Supabase](https://supabase.com) project.
 
 ```bash
-# 1. Install dependencies
+# 1. Install all workspace dependencies
 npm install
 
-# 2. Create local env files
-cp backend/.env.example backend/.env
-cp frontend/.env.example frontend/.env.local
-
-# 3. Fill in your Supabase credentials (Project settings → API)
-
-# 4. Apply the database schema
-#    (paste supabase/schema.sql into the Supabase SQL editor)
-
-# 5. Seed the curriculum
-npm run db:seed
-
-# 6. Run the app
+# 2. Start both frontend (http://localhost:3000) and backend (http://localhost:3001)
 npm run dev
 ```
 
-- Next.js: <http://localhost:3000>
-- NestJS API: <http://localhost:3001/api>
-- API health: <http://localhost:3001/api/health>
+<details>
+<summary><strong>Environment Variables (Click to expand)</strong></summary>
 
-See [Getting started](#getting-started) for the full walkthrough, including auth provider
-setup and email configuration.
+#### `frontend/.env.local`
+```env
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_ANON_KEY=your-anon-key
+VITE_API_URL=http://localhost:3001
+```
 
-## API
+> [!TIP]
+> The legacy `NEXT_PUBLIC_*` names are still accepted as fallbacks, but local
+> config uses `VITE_*` only.
 
-All routes are prefixed with `/api`.
+#### `backend/.env`
+```env
+PORT=3001
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_ANON_KEY=your-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+CORS_ORIGINS=http://localhost:3000
+```
 
-| Method | Route | Auth | Purpose |
-| --- | --- | --- | --- |
-| `GET` | `/health` | Public | API and Supabase configuration status |
-| `GET` | `/auth/me` | Bearer token | Verified token claims for the current user |
-| `GET` | `/users/me` | Bearer token | Current user's profile |
-| `PATCH` | `/users/me` | Bearer token | Update `fullName` / `avatarUrl` |
-| `GET` | `/modules` | Public | All modules in curriculum order |
-| `GET` | `/modules/:id` | Public | A single module |
-| `POST` | `/modules` | Admin | Create a module |
-| `PATCH` | `/modules/:id` | Admin | Update a module |
-| `DELETE` | `/modules/:id` | Admin | Delete a module |
-| `GET` | `/lessons` | Public | All lessons (`?moduleId=` / `?moduleSlug=`) |
-| `GET` | `/lessons/:slug` | Public | Full lesson plus its module |
-| `POST` | `/lessons` | Admin | Create a lesson |
-| `PATCH` | `/lessons/:id` | Admin | Update a lesson |
-| `DELETE` | `/lessons/:id` | Admin | Delete a lesson |
-| `GET` | `/progress` | Bearer token | Current user's progress rows |
-| `PUT` | `/progress/:lessonId` | Bearer token | Set `{ "completed": true \| false }` |
+</details>
 
-Protected routes expect `Authorization: Bearer <Supabase access token>`. Progress uses a
-token-scoped Supabase client so RLS still enforces ownership.
+---
 
-## Scripts (repo root)
+## Scripts
 
-| Script | Purpose |
-| --- | --- |
-| `npm run dev` | Start the Next.js and NestJS dev servers |
-| `npm run dev:frontend` | Start only the Next.js dev server |
-| `npm run dev:backend` | Start only the NestJS dev server |
-| `npm run build:all` | Build frontend + backend |
-| `npm run start:backend` | Start the production API |
-| `npm run start:frontend` | Start the production frontend |
-| `npm run typecheck` | TypeScript check across both workspaces |
-| `npm run lint` | ESLint (frontend) |
-| `npm run db:seed` | Upsert modules and lessons from the MDX source |
+| Command | Workspace | Description |
+| --- | --- | --- |
+| `npm run dev` | Root | Run frontend and backend concurrently |
+| `npm run build` | Frontend | Type-check (`tsc -b`) and build Vite SPA (`frontend/dist`) |
+| `npm run build:backend` | Backend | Compile Express API (`backend/dist`) |
+| `npm run typecheck` | All | Run `tsc --noEmit` across all workspaces |
+| `npm run lint` | Frontend | Run ESLint |
 
-## Authentication and access
+---
 
-| Route | Access |
-| --- | --- |
-| `/` | Public |
-| `/login`, `/register` | Public (signed-in users are redirected to `/dashboard`) |
-| `/auth/callback` | Public email-confirmation / PKCE exchange endpoint |
-| `/dashboard`, `/learn`, `/learn/[slug]` | Signed in only |
+## Rate limits & load balancing
 
-- Sessions are cookie-based and refreshed by `frontend/middleware.ts` via `@supabase/ssr`.
-- Protected routes redirect to `/login?callbackUrl=...`; successful sign-in returns to the
-  original page, defaulting to `/dashboard`.
-- Progress is stored per user + lesson; users can only read or write their own rows.
+The Express API starts a tiny built-in load balancer on `PORT` (default `3001`).
+It distributes requests to `WEB_CONCURRENCY` private Express workers using a
+least-active-connections policy, and owns a **shared** sliding-window rate
+limiter so limits apply across all workers.
 
-## Adding a lesson
+| Bucket | Default limit / minute | Applies to |
+| --- | --- | --- |
+| `global` | 300 | ordinary authenticated reads |
+| `auth` | 30 | `/api/auth/*`, `/api/presence/*` |
+| `write` | 60 | challenge attempts and mutations |
+| `health` | 120 | `/api/health` |
 
-1. Add an MDX file in `frontend/content/lessons/`.
-2. Run `npm run db:seed`.
+Limits are keyed per authenticated user (from the bearer token) and fall back
+to the client IP for public requests. Verified admins bypass all limits, and
+`/api/admin/*` is also unconditionally exempt (no rate-limit headers). Every other response carries
+`RateLimit-Limit`, `RateLimit-Remaining`, and `RateLimit-Reset`; a blocked request
+gets `429` with `Retry-After`. The frontend surfaces that message and retry hint
+through `ApiError.retryAfterSeconds`.
 
-The slug is derived from the filename (numeric prefix removed); existing lessons are
-updated in place and new modules are created from the frontmatter `module` value.
+Tune it in `backend/.env`:
 
-## Deploying
-
-- **Backend** — [Railway](railway.toml) or [Render](render.yaml); health check at
-  `/api/health`.
-- **Frontend** — Vercel; set `NEXT_PUBLIC_SUPABASE_*`, `NEXT_PUBLIC_API_URL`,
-  `NEXT_PUBLIC_SITE_URL`, and do not add `SUPABASE_SERVICE_ROLE_KEY`.
-
-## Troubleshooting
-
-- **API returns 503** for modules/lessons — set `SUPABASE_URL` + `SUPABASE_ANON_KEY`.
-- **Protected routes return 503** — set `SUPABASE_URL` or `SUPABASE_JWT_SECRET`.
-- **Admin writes return 403** — set the user's `app_metadata` to `{ "role": "admin" }`.
-- **Protected routes redirect with valid credentials** — confirm frontend Supabase vars at
-  build time and the `/auth/callback` allow-list.
-
-## License
-
-MIT
+```env
+WEB_CONCURRENCY=2
+RATE_LIMIT_ENABLED=true
+RATE_LIMIT_WINDOW_MS=60000
+RATE_LIMIT_GLOBAL=300
+RATE_LIMIT_AUTH=30
+RATE_LIMIT_WRITE=60
+RATE_LIMIT_HEALTH=120
+```

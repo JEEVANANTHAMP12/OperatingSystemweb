@@ -1,5 +1,6 @@
 import express, { type Application, type Router } from "express";
 import cors from "cors";
+import helmet from "helmet";
 
 import { config } from "./config";
 import { SupabaseService } from "./services/supabase.service";
@@ -7,9 +8,15 @@ import { ModulesService } from "./services/modules.service";
 import { LessonsService } from "./services/lessons.service";
 import { UsersService } from "./services/users.service";
 import { ProgressService } from "./services/progress.service";
+import { DashboardService } from "./services/dashboard.service";
 import { ChallengesService } from "./services/challenges.service";
 import { CertificationsService } from "./services/certifications.service";
 import { BadgesService } from "./services/badges.service";
+import { PresenceService } from "./services/presence.service";
+import { AdminService } from "./services/admin.service";
+import { RequestLogService } from "./services/request-log.service";
+import { requestLogger } from "./middleware/request-log";
+import { setUserRoleSchema } from "./schemas/admin.schema";
 import { createAuthMiddleware } from "./middleware/auth";
 import { adminMiddleware } from "./middleware/admin";
 import { validate } from "./middleware/validate";
@@ -29,9 +36,9 @@ import {
   createChallengeSchema,
   updateChallengeSchema,
   submitChallengeSchema,
-} from "./schemas/challenges.schema";
-import {
   createBadgeSchema,
+  checkAndAwardBadgesSchema,
+  createCertificationSchema,
 } from "./schemas/challenges.schema";
 import { healthRoutes } from "./routes/health";
 import { authRoutes } from "./routes/auth";
@@ -39,9 +46,12 @@ import { userRoutes } from "./routes/users";
 import { moduleRoutes } from "./routes/modules";
 import { lessonRoutes } from "./routes/lessons";
 import { progressRoutes } from "./routes/progress";
+import { dashboardRoutes } from "./routes/dashboard";
 import { challengeRoutes } from "./routes/challenges";
 import { certificationRoutes } from "./routes/challenges";
 import { badgeRoutes } from "./routes/badges";
+import { adminRoutes } from "./routes/admin";
+import { presenceRoutes } from "./routes/presence";
 
 type RouteDef = {
   method: "get" | "post" | "put" | "patch" | "delete";
@@ -66,7 +76,15 @@ export function createApp(): Application {
   const app = express();
 
   app.disable("x-powered-by");
-  app.use(express.json());
+  app.use(
+    helmet({
+      // The API only serves JSON; default helmet headers (HSTS, nosniff, frame
+      // protection, etc.) are appropriate and add clickjacking/MIME protection.
+      contentSecurityPolicy: false,
+      crossOriginResourcePolicy: { policy: "cross-origin" },
+    }),
+  );
+  app.use(express.json({ limit: "256kb" }));
   app.use(
     cors({
       origin: config.corsOrigins,
@@ -74,23 +92,44 @@ export function createApp(): Application {
     }),
   );
 
+  const requestLogs = new RequestLogService();
+  app.use(requestLogger(requestLogs));
+
   const supabase = new SupabaseService();
   const modules = new ModulesService();
   const lessons = new LessonsService();
   const users = new UsersService(supabase);
   const progress = new ProgressService(supabase, lessons);
+  const dashboard = new DashboardService(supabase);
   const challenges = new ChallengesService();
   const certifications = new CertificationsService();
   const badges = new BadgesService();
+  const presence = new PresenceService();
+  const admin = new AdminService(
+    supabase,
+    presence,
+    modules,
+    lessons,
+    requestLogs,
+  );
 
   // Load initial badges
   badges.loadInitialBadges();
+
+  // Prime the admin health snapshot in the background so the first dashboard
+  // visit is instant.
+  if (process.env.NODE_ENV !== "test") {
+    admin.warm();
+  }
 
   const authMiddleware = createAuthMiddleware({
     issuer: config.supabaseUrl
       ? `${config.supabaseUrl.replace(/\/$/, "")}/auth/v1`
       : null,
     secret: config.supabaseJwtSecret ?? undefined,
+    onAuthenticated: (user) => {
+      presence.touch(user);
+    },
   });
 
   // Health (public) — /api/health
@@ -156,6 +195,14 @@ export function createApp(): Application {
   }
   app.use("/api/progress", progressRouter);
 
+  // Learner dashboard (protected) — /api/dashboard
+  const dashboardRouter = express.Router();
+  for (const route of dashboardRoutes(dashboard)) {
+    const handler = route.handler as express.RequestHandler;
+    (dashboardRouter as any)[route.method](route.path, authMiddleware, handler);
+  }
+  app.use("/api/dashboard", dashboardRouter);
+
   // Challenges (public GET, authenticated for attempts, admin for mutations) — /api/challenges
   const challengeRouter = express.Router();
   for (const route of challengeRoutes(challenges, certifications)) {
@@ -184,7 +231,7 @@ export function createApp(): Application {
     if (!isPublicVerify) {
       mw.push(authMiddleware);
       if (route.method === "post") {
-        // body validation would go here
+        mw.push(validate(createCertificationSchema));
       }
     }
     (certRouter as any)[route.method](route.path, ...mw, handler);
@@ -197,12 +244,70 @@ export function createApp(): Application {
     const handler = route.handler as express.RequestHandler;
     const isUserRoute = route.path.includes("/user") || route.path.includes("/check-and-award");
     const mw: express.RequestHandler[] = [];
-    if (isUserRoute) {
+    if (route.path === "/check-and-award") {
+      mw.push(authMiddleware, validate(checkAndAwardBadgesSchema));
+    } else if (isUserRoute) {
       mw.push(authMiddleware);
+    }
+    // Only admins may create badges; users may only check/award their own.
+    if (route.method === "post" && route.path === "/") {
+      mw.push(authMiddleware, adminMiddleware, validate(createBadgeSchema));
     }
     (badgeRouter as any)[route.method](route.path, ...mw, handler);
   }
   app.use("/api/badges", badgeRouter);
+
+  // Presence heartbeat (protected) — /api/presence/heartbeat
+  const presenceRouter = express.Router();
+  for (const route of presenceRoutes(presence)) {
+    const handler = route.handler as express.RequestHandler;
+    (presenceRouter as any)[route.method](route.path, authMiddleware, handler);
+  }
+  app.use("/api/presence", presenceRouter);
+
+  // Admin operations console (protected + admin only) — /api/admin/*
+  const adminRouter = express.Router();
+  for (const route of adminRoutes(admin)) {
+    const handler = route.handler as express.RequestHandler;
+    const mw: express.RequestHandler[] = [authMiddleware, adminMiddleware];
+    if (route.method === "patch" && route.path.includes("/role")) {
+      mw.push(validate(setUserRoleSchema));
+    }
+    (adminRouter as any)[route.method](route.path, ...mw, handler);
+  }
+  app.use("/api/admin", adminRouter);
+
+  // Final error handler — records the failure for the admin system log and
+  // never leaks internals to the client.
+  app.use(
+    (
+      err: unknown,
+      _req: express.Request,
+      res: express.Response,
+      next: express.NextFunction,
+    ) => {
+      if (res.headersSent) {
+        next(err);
+        return;
+      }
+
+      const errWithStatus = err as { status?: unknown; statusCode?: unknown };
+      const status =
+        typeof errWithStatus.status === "number"
+          ? errWithStatus.status
+          : typeof errWithStatus.statusCode === "number"
+            ? errWithStatus.statusCode
+            : 500;
+      const isServerError = status >= 500;
+
+      const message = isServerError
+        ? "Internal server error."
+        : "The request could not be processed.";
+
+      res.locals.errorMessage = isServerError ? err instanceof Error ? err.message : undefined : undefined;
+      res.status(isServerError ? 500 : status).json({ message });
+    },
+  );
 
   return app;
 }

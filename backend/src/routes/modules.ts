@@ -35,11 +35,11 @@ export function moduleRoutes(modules: ModulesService) {
           const created = modules.create(req.body);
           res.status(201).json(created);
         } catch (error) {
-          const msg = error instanceof Error ? error.message : String(error);
+          const msg = error instanceof Error ? error.message : "";
           if (msg.includes("already exists")) {
-            res.status(409).json({ message: msg });
+            res.status(409).json({ message: "A module with that slug already exists." });
           } else {
-            res.status(500).json({ message: msg });
+            res.status(500).json({ message: "Failed to create module." });
           }
         }
       },

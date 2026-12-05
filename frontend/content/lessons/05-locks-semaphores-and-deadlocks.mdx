@@ -82,3 +82,24 @@ and backoff help, but they can reduce throughput.
 Lock-free structures use atomic compare-and-swap and careful memory ordering.
 They can be faster, but they are much harder to prove correct. Most systems should
 start with locks, measure, and only then reach for advanced techniques.
+
+
+## Deadlock Cycle Diagram
+
+```text
+   +------------+   holds    +------------+
+   |  Thread A  | <--------- |  Mutex M1  |
+   +------------+            +------------+
+         |                         ^
+   waits |                         | waits
+         v                         |
+   +------------+   holds    +------------+
+   |  Mutex M2  | ---------> |  Thread B  |
+   +------------+            +------------+
+
+   Fix: Always acquire locks in a global canonical order (M1 -> M2).
+```
+
+## Video Walkthrough
+
+[▶ Watch: Mutexes, Semaphores, and Deadlocks](https://www.youtube.com/watch?v=7ENFeb-J75k)

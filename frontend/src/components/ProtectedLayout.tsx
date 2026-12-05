@@ -1,8 +1,7 @@
 import { Loader2 } from "lucide-react";
-import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 import { AppHeader } from "@/components/app-header";
-import { SiteFooter } from "@/components/site-footer";
 import { useAuth } from "@/lib/auth-context";
 
 export function ProtectedLayout({
@@ -10,7 +9,7 @@ export function ProtectedLayout({
 }: {
   section: "dashboard" | "learn";
 }) {
-  const { user, loading } = useAuth();
+  const { user, isAdmin, loading } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -31,24 +30,21 @@ export function ProtectedLayout({
     return <Navigate to={`/login?callbackUrl=${callbackUrl}`} replace />;
   }
 
+  // Admins run the operations console instead of the learner experience.
+  if (isAdmin && section === "learn") {
+    return <Navigate to="/admin" replace />;
+  }
+
+  if (isAdmin && section === "dashboard" && location.pathname === "/dashboard") {
+    return <Navigate to="/admin" replace />;
+  }
+
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip">
       <AppHeader section={section} />
       <main className="flex-1">
         <Outlet />
       </main>
-      {section === "dashboard" ? (
-        <footer className="border-t border-border/60">
-          <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-1 px-4 py-5 text-xs text-muted-foreground sm:flex-row sm:px-6 lg:px-8">
-            <p>© {new Date().getFullYear()} OS Learn · Free forever</p>
-            <Link to="/learn" className="hover:text-foreground">
-              Continue the curriculum →
-            </Link>
-          </div>
-        </footer>
-      ) : (
-        <SiteFooter />
-      )}
     </div>
   );
 }

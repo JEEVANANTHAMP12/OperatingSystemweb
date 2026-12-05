@@ -5,7 +5,7 @@ import {
 
 import type { AuthenticatedRequest, AuthenticatedUser } from "../types/entities";
 
-function hasAdminRole(user: AuthenticatedUser): boolean {
+export function hasAdminRole(user: AuthenticatedUser): boolean {
   const appRole = user.appMetadata.role;
   if (typeof appRole === "string" && appRole === "admin") return true;
 

@@ -186,6 +186,74 @@
   }
 }
 
+@keyframes os-slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes os-header-in {
+  from {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes os-pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.94) translateY(-6px);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.01) translateY(1px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes os-menu-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes os-status-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(16 185 129 / 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 5px rgb(16 185 129 / 0);
+  }
+}
+
+/* Animated underline that grows from the centre of a nav link. */
+@keyframes os-underline-in {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 @utility animate-os-float {
   animation: os-float 7s ease-in-out infinite;
 }
@@ -198,10 +266,40 @@
   animation: os-fade-in 0.6s ease-out both;
 }
 
+@utility animate-os-slide-down {
+  animation: os-slide-down 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@utility animate-os-header-in {
+  animation: os-header-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@utility animate-os-pop-in {
+  animation: os-pop-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@utility animate-os-menu-item-in {
+  animation: os-menu-item-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@utility animate-os-status-pulse {
+  animation: os-status-pulse 2.6s ease-out infinite;
+}
+
+@utility animate-os-underline-in {
+  animation: os-underline-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-os-float,
   .animate-os-fade-up,
-  .animate-os-fade-in {
+  .animate-os-fade-in,
+  .animate-os-slide-down,
+  .animate-os-header-in,
+  .animate-os-pop-in,
+  .animate-os-menu-item-in,
+  .animate-os-status-pulse,
+  .animate-os-underline-in {
     animation: none !important;
   }
 }

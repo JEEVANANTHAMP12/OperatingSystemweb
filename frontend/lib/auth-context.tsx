@@ -4,12 +4,14 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 
-import { getMyProfile } from "@/lib/api-service";
+import { clearAdminCache } from "@/lib/admin-cache";
+import { getMyProfile, sendPresenceHeartbeat } from "@/lib/api-service";
 import { createClient } from "@/lib/supabase/client";
 
 export type ProfileSummary = {
@@ -25,10 +27,52 @@ type AuthContextValue = {
   initials: string;
   isAdmin: boolean;
   loading: boolean;
+  refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
 };
 
 const defaultProfile: ProfileSummary = { fullName: "Learner", avatarUrl: null };
+
+const PROFILE_CACHE_PREFIX = "os-learn:profile:";
+
+function readCachedProfile(userId: string): ProfileSummary | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(`${PROFILE_CACHE_PREFIX}${userId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<ProfileSummary>;
+    if (typeof parsed.fullName !== "string" || !parsed.fullName.trim()) {
+      return null;
+    }
+    return {
+      fullName: parsed.fullName,
+      avatarUrl: typeof parsed.avatarUrl === "string" ? parsed.avatarUrl : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedProfile(userId: string, profile: ProfileSummary): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      `${PROFILE_CACHE_PREFIX}${userId}`,
+      JSON.stringify(profile),
+    );
+  } catch {
+    // Profile caching is an optimisation; ignore quota/private-mode errors.
+  }
+}
+
+function clearCachedProfile(userId: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(`${PROFILE_CACHE_PREFIX}${userId}`);
+  } catch {
+    // Ignore.
+  }
+}
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -71,28 +115,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<ProfileSummary>(defaultProfile);
   const [loading, setLoading] = useState(true);
 
-  const loadProfile = useCallback(async (nextSession: Session | null) => {
-    const nextUser = nextSession?.user ?? null;
-    if (!nextUser) {
-      setProfile(defaultProfile);
-      return;
-    }
+  // Which user/token the profile request belongs to. Prevents a slow response
+  // from overwriting the profile after the learner signs out or switches users.
+  const profileUserIdRef = useRef<string | null>(null);
+  const profileTokenRef = useRef<string | null>(null);
 
-    const base = fallbackProfile(nextUser);
-    setProfile(base);
+  const loadProfile = useCallback(
+    async (nextSession: Session | null, options: { force?: boolean } = {}) => {
+      const nextUser = nextSession?.user ?? null;
+      if (!nextUser) {
+        profileUserIdRef.current = null;
+        profileTokenRef.current = null;
+        setProfile(defaultProfile);
+        return;
+      }
 
-    if (nextSession?.access_token) {
+      const base = fallbackProfile(nextUser);
+      // Paint the cached name/avatar immediately, then refresh in background.
+      setProfile(readCachedProfile(nextUser.id) ?? base);
+      profileUserIdRef.current = nextUser.id;
+
+      const token = nextSession?.access_token;
+      if (!token) return;
+      if (!options.force && profileTokenRef.current === token) return;
+
+      profileTokenRef.current = token;
+
       try {
-        const remote = await getMyProfile(nextSession.access_token);
-        setProfile({
+        const remote = await getMyProfile(token);
+        if (profileUserIdRef.current !== nextUser.id) return;
+        const next = {
           fullName: remote.fullName ?? base.fullName,
           avatarUrl: remote.avatarUrl ?? base.avatarUrl,
-        });
+        };
+        setProfile(next);
+        writeCachedProfile(nextUser.id, next);
       } catch {
-        // Keep metadata fallback if backend profile fetch fails.
+        // Keep the cached/metadata fallback if the backend fetch fails, and let
+        // the next auth event retry.
+        if (profileUserIdRef.current === nextUser.id) {
+          profileTokenRef.current = null;
+        }
       }
-    }
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
     const supabase = createClient();
@@ -107,9 +174,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!mounted) return;
       setSession(data.session);
       setUser(data.session?.user ?? null);
-      loadProfile(data.session).finally(() => {
-        if (mounted) setLoading(false);
-      });
+      // Never block the shell on the profile request: the session is enough to
+      // render the app, and the profile hydrates from cache immediately.
+      void loadProfile(data.session);
+      setLoading(false);
     });
 
     const {
@@ -119,6 +187,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(nextSession);
       setUser(nextSession?.user ?? null);
       void loadProfile(nextSession);
+      setLoading(false);
     });
 
     return () => {
@@ -127,6 +196,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [loadProfile]);
 
+  const accessToken = session?.access_token ?? null;
+
+  // Presence heartbeat: keeps the admin console's "live users" accurate while
+  // the app is open, even when the user is only reading static pages.
+  useEffect(() => {
+    if (!accessToken) return;
+
+    let cancelled = false;
+    const beat = () => {
+      if (cancelled) return;
+      void sendPresenceHeartbeat(accessToken).catch(() => {
+        // Presence is best-effort; ignore network errors.
+      });
+    };
+
+    beat();
+    const interval = window.setInterval(beat, 60_000);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, [accessToken]);
+
   const signOut = useCallback(async () => {
     const supabase = createClient();
     try {
@@ -134,13 +227,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // Clear local state regardless of network errors.
     }
+    const signedOutUserId = profileUserIdRef.current;
+    profileUserIdRef.current = null;
+    profileTokenRef.current = null;
+    if (signedOutUserId) clearCachedProfile(signedOutUserId);
+    clearAdminCache();
     setSession(null);
     setUser(null);
     setProfile(defaultProfile);
   }, []);
 
+  const refreshProfile = useCallback(async () => {
+    await loadProfile(session, { force: true });
+  }, [loadProfile, session]);
+
   const isAdmin = Boolean(
-    user?.app_metadata?.role === "admin" ||
+    user?.role === "admin" ||
+      user?.app_metadata?.role === "admin" ||
       (Array.isArray(user?.app_metadata?.roles) &&
         user.app_metadata.roles.includes("admin")),
   );
@@ -154,9 +257,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       initials: getInitials(profile.fullName),
       isAdmin,
       loading,
+      refreshProfile,
       signOut,
     }),
-    [user, session, profile, isAdmin, loading, signOut],
+    [user, session, profile, isAdmin, loading, refreshProfile, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

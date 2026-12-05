@@ -35,5 +35,21 @@ export const createBadgeSchema = z.object({
   name: z.string().min(1).max(100),
   description: z.string().min(1).max(500),
   icon: z.string().min(1).max(10),
-  criteria: z.record(z.any()).optional().default({}),
+  criteria: z.record(z.string(), z.any()).optional().default({}),
+});
+
+export const checkAndAwardBadgesSchema = z.object({
+  lessonsCompleted: z.number().int().min(0).max(10000).optional(),
+  challengesCompleted: z.number().int().min(0).max(10000).optional(),
+  streak: z.number().int().min(0).max(365).optional(),
+  certificationsEarned: z.number().int().min(0).max(1000).optional(),
+});
+
+export const createCertificationSchema = z.object({
+  moduleId: z.string().uuid(),
+  certificateCode: z
+    .string()
+    .min(3)
+    .max(64)
+    .regex(/^[A-Z0-9-]+$/i, { message: "certificateCode may only contain letters, numbers, and dashes." }),
 });

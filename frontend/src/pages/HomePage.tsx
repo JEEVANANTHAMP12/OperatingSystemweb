@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 
 import { Cta } from "@/components/landing/cta";
 import { CurriculumPreview } from "@/components/landing/curriculum-preview";
@@ -9,16 +9,14 @@ import { SiteHeader } from "@/components/site-header";
 import { useAuth } from "@/lib/auth-context";
 
 export function HomePage() {
-  const { user, loading } = useAuth();
-  const navigate = useNavigate();
+  const { user, isAdmin, loading } = useAuth();
 
   if (loading) {
     return null;
   }
 
   if (user) {
-    navigate("/dashboard", { replace: true });
-    return null;
+    return <Navigate to={isAdmin ? "/admin" : "/dashboard"} replace />;
   }
 
   return (

@@ -1,0 +1,924 @@
+import { config } from "../config";
+import { hasAdminRole } from "../middleware/admin";
+import type { ModulesService } from "./modules.service";
+import type { LessonsService } from "./lessons.service";
+import type { PresenceService } from "./presence.service";
+import type {
+  RequestLogEntry,
+  RequestLogService,
+  RequestLogSummary,
+} from "./request-log.service";
+import type { SupabaseService } from "./supabase.service";
+
+/** Tables that make up the application's data layer, in display order. */
+export const MONITORED_TABLES = [
+  "modules",
+  "lessons",
+  "profiles",
+  "progress",
+  "challenges",
+  "user_challenge_progress",
+  "certifications",
+  "badges",
+  "user_badges",
+] as const;
+
+const PROCESS_STARTED_AT = new Date().toISOString();
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Admin dashboards can share a slightly stale health snapshot between routes. */
+const ADMIN_SNAPSHOT_TTL_MS = 10_000;
+
+type AuthUserLike = {
+  id?: string;
+  email?: string | null;
+  created_at?: string | null;
+  last_sign_in_at?: string | null;
+  email_confirmed_at?: string | null;
+  confirmed_at?: string | null;
+  app_metadata?: Record<string, unknown> | null;
+  role?: string | null;
+};
+
+type TableProbeResult = {
+  items: TableHealth[];
+  latencyMs: number | null;
+};
+
+type AuthUsersResult = {
+  users: AuthUserLike[];
+  ok: boolean;
+};
+
+type ProgressRow = {
+  user_id: string;
+  lesson_id: string;
+  completed: boolean | null;
+  completed_at: string | null;
+};
+
+type ChallengeProgressRow = {
+  user_id: string;
+  completed: boolean | null;
+};
+
+type ProfileRow = {
+  id: string;
+  full_name: string | null;
+};
+
+export type TableHealth = {
+  name: string;
+  status: "ok" | "error";
+  count: number | null;
+  latencyMs: number | null;
+  error: string | null;
+};
+
+export type LiveUser = {
+  id: string;
+  email: string | null;
+  isAdmin: boolean;
+  status: "live" | "away";
+  lastSeenAt: string;
+  idleSeconds: number;
+};
+
+export type AuthUserSummary = {
+  id: string;
+  email: string | null;
+  isAdmin: boolean;
+  confirmed: boolean;
+  createdAt: string | null;
+  lastSignInAt: string | null;
+};
+
+export type AdminBuildInfo = {
+  commit: string | null;
+  commitShort: string | null;
+  environment: string;
+  startedAt: string;
+  version: string;
+  nodeVersion: string;
+  uptimeSeconds: number;
+  source: "render" | "vercel" | "git" | "unknown";
+};
+
+export type AdminOverview = {
+  generatedAt: string;
+  environment: string;
+  curriculumSource: "code";
+  api: {
+    status: "operational";
+    uptimeSeconds: number;
+    nodeVersion: string;
+    version: string;
+    port: number;
+    databaseConfigured: boolean;
+  };
+  database: {
+    configured: boolean;
+    reachable: boolean;
+    host: string | null;
+    latencyMs: number | null;
+    tables: TableHealth[];
+    okTables: number;
+    totalTables: number;
+  };
+  users: {
+    total: number;
+    confirmed: number;
+    unconfirmed: number;
+    admins: number;
+    newLast24h: number;
+    newLast7d: number;
+    live: number;
+    away: number;
+  };
+  liveUsers: LiveUser[];
+  recentUsers: AuthUserSummary[];
+  curriculum: {
+    modules: number;
+    lessons: number;
+  };
+  build: AdminBuildInfo;
+};
+
+export type AdminUserRow = AuthUserSummary & {
+  fullName: string | null;
+  lessonsCompleted: number;
+  challengesCompleted: number;
+};
+
+export type AdminUsersResult = {
+  users: AdminUserRow[];
+  total: number;
+  page: number;
+  perPage: number;
+  totalPages: number;
+  admins: number;
+  search: string;
+};
+
+export type AdminAnalytics = {
+  generatedAt: string;
+  users: {
+    total: number;
+    confirmed: number;
+    admins: number;
+    active7d: number;
+    active30d: number;
+    new7d: number;
+    new30d: number;
+  };
+  signupsByDay: { date: string; count: number }[];
+  learning: {
+    modulesTotal: number;
+    lessonsTotal: number;
+    progressRows: number;
+    lessonsCompleted: number;
+    learnersWithProgress: number;
+    completionRatePct: number;
+    challengesAttempted: number;
+    challengesCompleted: number;
+    certifications: number;
+    badgesAwarded: number;
+  };
+  modules: {
+    id: string;
+    title: string;
+    slug: string;
+    lessons: number;
+    completed: number;
+    completionRatePct: number;
+  }[];
+  recentActivity: {
+    userEmail: string | null;
+    lessonTitle: string;
+    completedAt: string;
+  }[];
+};
+
+export type AdminSystem = {
+  generatedAt: string;
+  environment: string;
+  api: AdminOverview["api"] & {
+    startedAt: string;
+    commit: string | null;
+  };
+  database: AdminOverview["database"];
+  build: AdminBuildInfo;
+  logs: {
+    summary: RequestLogSummary;
+    entries: RequestLogEntry[];
+  };
+  checks: {
+    name: string;
+    status: "ok" | "warn" | "error";
+    detail: string;
+  }[];
+};
+
+function toAuthSummary(user: AuthUserLike): AuthUserSummary {
+  return {
+    id: user.id ?? "",
+    email: user.email ?? null,
+    isAdmin: hasAdminRole({
+      id: user.id ?? "",
+      email: user.email ?? null,
+      role: user.role ?? null,
+      userMetadata: {},
+      appMetadata: user.app_metadata ?? {},
+      token: "",
+    }),
+    confirmed: Boolean(user.email_confirmed_at || user.confirmed_at),
+    createdAt: user.created_at ?? null,
+    lastSignInAt: user.last_sign_in_at ?? null,
+  };
+}
+
+function toMs(value: string | null | undefined): number | null {
+  if (!value) return null;
+  const parsed = Date.parse(value);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+function pct(part: number, whole: number): number {
+  if (whole <= 0) return 0;
+  return Math.round((part / whole) * 1000) / 10;
+}
+
+function buildInfo(): AdminBuildInfo {
+  const renderCommit = process.env.RENDER_GIT_COMMIT ?? null;
+  const vercelCommit = process.env.VERCEL_GIT_COMMIT_SHA ?? null;
+  const genericCommit = process.env.GIT_COMMIT ?? null;
+  const commit = renderCommit ?? vercelCommit ?? genericCommit;
+  const source: AdminBuildInfo["source"] = renderCommit
+    ? "render"
+    : vercelCommit
+      ? "vercel"
+      : genericCommit
+        ? "git"
+        : "unknown";
+
+  return {
+    commit,
+    commitShort: commit ? commit.slice(0, 7) : null,
+    environment: process.env.NODE_ENV ?? "development",
+    startedAt: PROCESS_STARTED_AT,
+    version: process.env.npm_package_version ?? "0.1.0",
+    nodeVersion: process.version,
+    uptimeSeconds: Math.round(process.uptime()),
+    source,
+  };
+}
+
+export class AdminService {
+  constructor(
+    private readonly supabase: SupabaseService,
+    private readonly presence: PresenceService,
+    private readonly modules: ModulesService,
+    private readonly lessons: LessonsService,
+    private readonly logs: RequestLogService,
+  ) {}
+
+  private tableProbeCache: { at: number; value: TableProbeResult } | null = null;
+  private tableProbeInflight: Promise<TableProbeResult> | null = null;
+  private authUsersCache: { at: number; value: AuthUsersResult } | null = null;
+  private authUsersInflight: Promise<AuthUsersResult> | null = null;
+
+  /**
+   * Prime the expensive health snapshot when a worker starts so the first
+   * admin dashboard request does not pay for the table/auth probes.
+   */
+  warm(): void {
+    void this.probeTables().catch(() => {
+      // Warming is best-effort; requests will retry on demand.
+    });
+    void this.listAuthUsers().catch(() => {
+      // Warming is best-effort; requests will retry on demand.
+    });
+  }
+
+  private async probeTables(): Promise<TableProbeResult> {
+    const cached = this.tableProbeCache;
+    if (cached) {
+      // Stale-while-revalidate: dashboards get an instant answer while the
+      // snapshot refreshes in the background.
+      if (Date.now() - cached.at >= ADMIN_SNAPSHOT_TTL_MS) {
+        void this.refreshProbeTables().catch(() => {});
+      }
+      return cached.value;
+    }
+    return this.refreshProbeTables();
+  }
+
+  private refreshProbeTables(): Promise<TableProbeResult> {
+    if (this.tableProbeInflight) return this.tableProbeInflight;
+
+    this.tableProbeInflight = this.probeTablesUncached()
+      .then((value) => {
+        this.tableProbeCache = { at: Date.now(), value };
+        return value;
+      })
+      .finally(() => {
+        this.tableProbeInflight = null;
+      });
+
+    return this.tableProbeInflight;
+  }
+
+  private async listAuthUsers(): Promise<AuthUsersResult> {
+    const cached = this.authUsersCache;
+    if (cached) {
+      if (Date.now() - cached.at >= ADMIN_SNAPSHOT_TTL_MS) {
+        void this.refreshAuthUsers().catch(() => {});
+      }
+      return cached.value;
+    }
+    return this.refreshAuthUsers();
+  }
+
+  private refreshAuthUsers(): Promise<AuthUsersResult> {
+    if (this.authUsersInflight) return this.authUsersInflight;
+
+    this.authUsersInflight = this.listAuthUsersUncached()
+      .then((value) => {
+        this.authUsersCache = { at: Date.now(), value };
+        return value;
+      })
+      .finally(() => {
+        this.authUsersInflight = null;
+      });
+
+    return this.authUsersInflight;
+  }
+
+  async getOverview(): Promise<AdminOverview> {
+    const [tables, auth] = await Promise.all([
+      this.probeTables(),
+      this.listAuthUsers(),
+    ]);
+
+    const now = Date.now();
+    const liveUsers: LiveUser[] = this.presence.list(now).map((entry) => ({
+      id: entry.id,
+      email: entry.email,
+      isAdmin: entry.isAdmin,
+      status: now - entry.lastSeenMs <= 90_000 ? "live" : "away",
+      lastSeenAt: entry.lastSeenAt,
+      idleSeconds: Math.max(0, Math.round((now - entry.lastSeenMs) / 1000)),
+    }));
+
+    const presenceSummary = this.presence.summary(now);
+    const authUsers = auth.users.map(toAuthSummary);
+    const dayAgo = now - DAY_MS;
+    const weekAgo = now - 7 * DAY_MS;
+
+    const okTables = tables.items.filter((t) => t.status === "ok").length;
+
+    let host: string | null = null;
+    try {
+      host = new URL(config.supabaseUrl).host;
+    } catch {
+      host = null;
+    }
+
+    return {
+      generatedAt: new Date().toISOString(),
+      environment: process.env.NODE_ENV ?? "development",
+      curriculumSource: "code",
+      api: {
+        status: "operational",
+        uptimeSeconds: Math.round(process.uptime()),
+        nodeVersion: process.version,
+        version: process.env.npm_package_version ?? "0.1.0",
+        port: config.port,
+        databaseConfigured: this.supabase.isAdminConfigured,
+      },
+      database: {
+        configured: this.supabase.isAdminConfigured,
+        reachable: okTables > 0 || auth.ok,
+        host,
+        latencyMs: tables.latencyMs,
+        tables: tables.items,
+        okTables,
+        totalTables: tables.items.length,
+      },
+      users: {
+        total: authUsers.length,
+        confirmed: authUsers.filter((u) => u.confirmed).length,
+        unconfirmed: authUsers.filter((u) => !u.confirmed).length,
+        admins: authUsers.filter((u) => u.isAdmin).length,
+        newLast24h: authUsers.filter((u) => {
+          const ms = toMs(u.createdAt);
+          return ms !== null && ms >= dayAgo;
+        }).length,
+        newLast7d: authUsers.filter((u) => {
+          const ms = toMs(u.createdAt);
+          return ms !== null && ms >= weekAgo;
+        }).length,
+        live: presenceSummary.live,
+        away: presenceSummary.away,
+      },
+      liveUsers,
+      recentUsers: [...authUsers]
+        .sort((a, b) => (toMs(b.createdAt) ?? 0) - (toMs(a.createdAt) ?? 0))
+        .slice(0, 6),
+      curriculum: {
+        modules: this.modules.findAll().length,
+        lessons: this.lessons.findAll().length,
+      },
+      build: buildInfo(),
+    };
+  }
+
+  async getUsers(options: {
+    search?: string;
+    page?: number;
+    perPage?: number;
+  }): Promise<AdminUsersResult> {
+    const search = (options.search ?? "").trim().toLowerCase();
+    const page = Math.max(1, options.page ?? 1);
+    const perPage = Math.min(100, Math.max(1, options.perPage ?? 20));
+
+    const [{ users: rawUsers }, profiles, progress, challengeProgress] =
+      await Promise.all([
+        this.listAuthUsers(),
+        this.fetchProfiles(),
+        this.fetchProgress(),
+        this.fetchChallengeProgress(),
+      ]);
+
+    const nameById = new Map(profiles.map((p) => [p.id, p.full_name]));
+    const lessonsByUser = new Map<string, number>();
+    for (const row of progress) {
+      if (!row.completed) continue;
+      lessonsByUser.set(row.user_id, (lessonsByUser.get(row.user_id) ?? 0) + 1);
+    }
+    const challengesByUser = new Map<string, number>();
+    for (const row of challengeProgress) {
+      if (!row.completed) continue;
+      challengesByUser.set(
+        row.user_id,
+        (challengesByUser.get(row.user_id) ?? 0) + 1,
+      );
+    }
+
+    const allUsers: AdminUserRow[] = rawUsers
+      .map((user) => {
+        const summary = toAuthSummary(user);
+        return {
+          ...summary,
+          fullName: nameById.get(summary.id) ?? null,
+          lessonsCompleted: lessonsByUser.get(summary.id) ?? 0,
+          challengesCompleted: challengesByUser.get(summary.id) ?? 0,
+        };
+      })
+      .filter((user) => {
+        if (!search) return true;
+        return (
+          (user.email ?? "").toLowerCase().includes(search) ||
+          (user.fullName ?? "").toLowerCase().includes(search)
+        );
+      })
+      .sort((a, b) => (toMs(b.createdAt) ?? 0) - (toMs(a.createdAt) ?? 0));
+
+    const total = allUsers.length;
+    const totalPages = Math.max(1, Math.ceil(total / perPage));
+    const start = (page - 1) * perPage;
+
+    return {
+      users: allUsers.slice(start, start + perPage),
+      total,
+      page: Math.min(page, totalPages),
+      perPage,
+      totalPages,
+      admins: allUsers.filter((user) => user.isAdmin).length,
+      search: options.search ?? "",
+    };
+  }
+
+  async setUserRole(
+    actorId: string,
+    userId: string,
+    makeAdmin: boolean,
+  ): Promise<{ id: string; email: string | null; isAdmin: boolean }> {
+    if (!this.supabase.isAdminConfigured) {
+      throw new Error("Service role key is not configured.");
+    }
+    if (actorId === userId && !makeAdmin) {
+      throw new Error("You cannot remove your own admin role.");
+    }
+
+    const client = this.supabase.getAdminClient();
+
+    const { data, error } = await client.auth.admin.getUserById(userId);
+    if (error || !data.user) {
+      throw new Error(error?.message ?? "User not found.");
+    }
+
+    const appMetadata: Record<string, unknown> = {
+      ...(data.user.app_metadata ?? {}),
+    };
+
+    if (makeAdmin) {
+      appMetadata.role = "admin";
+    } else {
+      // GoTrue merges `app_metadata` into the existing JSON, so the key has to
+      // be explicitly nulled (deleting it here would leave the old value).
+      appMetadata.role = null;
+      if (Array.isArray(appMetadata.roles)) {
+        appMetadata.roles = appMetadata.roles.filter((role) => role !== "admin");
+      }
+    }
+
+    const { data: updated, error: updateError } =
+      await client.auth.admin.updateUserById(userId, {
+        app_metadata: appMetadata,
+      });
+
+    if (updateError) {
+      throw new Error(updateError.message);
+    }
+
+    const updatedUser = updated.user;
+
+    return {
+      id: userId,
+      email: updatedUser?.email ?? data.user.email ?? null,
+      isAdmin: updatedUser
+        ? hasAdminRole({
+            id: updatedUser.id,
+            email: updatedUser.email ?? null,
+            role: updatedUser.role ?? null,
+            userMetadata: updatedUser.user_metadata ?? {},
+            appMetadata: updatedUser.app_metadata ?? {},
+            token: "",
+          })
+        : makeAdmin,
+    };
+  }
+
+  async getAnalytics(): Promise<AdminAnalytics> {
+    const [auth, progress, challengeProgress, modules, lessons] =
+      await Promise.all([
+        this.listAuthUsers(),
+        this.fetchProgress(),
+        this.fetchChallengeProgress(),
+        this.fetchModules(),
+        this.fetchLessons(),
+      ]);
+
+    const certifications = await this.countRows("certifications");
+    const badgesAwarded = await this.countRows("user_badges");
+
+    const now = Date.now();
+    const users = auth.users.map(toAuthSummary);
+    const emails = new Map(users.map((u) => [u.id, u.email]));
+    const active7d = users.filter((user) => {
+      const ms = toMs(user.lastSignInAt);
+      return ms !== null && ms >= now - 7 * DAY_MS;
+    }).length;
+    const active30d = users.filter((user) => {
+      const ms = toMs(user.lastSignInAt);
+      return ms !== null && ms >= now - 30 * DAY_MS;
+    }).length;
+    const new7d = users.filter((user) => {
+      const ms = toMs(user.createdAt);
+      return ms !== null && ms >= now - 7 * DAY_MS;
+    }).length;
+    const new30d = users.filter((user) => {
+      const ms = toMs(user.createdAt);
+      return ms !== null && ms >= now - 30 * DAY_MS;
+    }).length;
+
+    // Signups for the last 30 days, oldest first.
+    const signupsByDay: { date: string; count: number }[] = [];
+    const signupBuckets = new Map<string, number>();
+    for (const user of users) {
+      const ms = toMs(user.createdAt);
+      if (ms === null) continue;
+      const date = new Date(ms).toISOString().slice(0, 10);
+      signupBuckets.set(date, (signupBuckets.get(date) ?? 0) + 1);
+    }
+    for (let offset = 29; offset >= 0; offset -= 1) {
+      const date = new Date(now - offset * DAY_MS).toISOString().slice(0, 10);
+      signupsByDay.push({ date, count: signupBuckets.get(date) ?? 0 });
+    }
+
+    const lessonsById = new Map(lessons.map((lesson) => [lesson.id, lesson]));
+    const completedRows = progress.filter((row) => row.completed);
+    const completedByModule = new Map<string, number>();
+    for (const row of completedRows) {
+      const lesson = lessonsById.get(row.lesson_id);
+      if (!lesson) continue;
+      completedByModule.set(
+        lesson.module_id,
+        (completedByModule.get(lesson.module_id) ?? 0) + 1,
+      );
+    }
+
+    const moduleStats = modules
+      .map((mod) => {
+        const moduleLessons = lessons.filter((l) => l.module_id === mod.id);
+        const completed = completedByModule.get(mod.id) ?? 0;
+        const possible = users.length * moduleLessons.length;
+        return {
+          id: mod.id,
+          title: mod.title,
+          slug: mod.slug,
+          lessons: moduleLessons.length,
+          completed,
+          completionRatePct: pct(completed, possible),
+        };
+      })
+      .sort((a, b) => a.title.localeCompare(b.title));
+
+    const recentActivity = [...completedRows]
+      .filter((row) => row.completed_at)
+      .sort(
+        (a, b) =>
+          (toMs(b.completed_at) ?? 0) - (toMs(a.completed_at) ?? 0),
+      )
+      .slice(0, 8)
+      .map((row) => ({
+        userEmail: emails.get(row.user_id) ?? null,
+        lessonTitle: lessonsById.get(row.lesson_id)?.title ?? "Unknown lesson",
+        completedAt: row.completed_at as string,
+      }));
+
+    const learnersWithProgress = new Set(progress.map((row) => row.user_id)).size;
+    const possibleCompletions = users.length * lessons.length;
+
+    return {
+      generatedAt: new Date().toISOString(),
+      users: {
+        total: users.length,
+        confirmed: users.filter((u) => u.confirmed).length,
+        admins: users.filter((u) => u.isAdmin).length,
+        active7d,
+        active30d,
+        new7d,
+        new30d,
+      },
+      signupsByDay,
+      learning: {
+        modulesTotal: modules.length,
+        lessonsTotal: lessons.length,
+        progressRows: progress.length,
+        lessonsCompleted: completedRows.length,
+        learnersWithProgress,
+        completionRatePct: pct(completedRows.length, possibleCompletions),
+        challengesAttempted: challengeProgress.length,
+        challengesCompleted: challengeProgress.filter((r) => r.completed).length,
+        certifications,
+        badgesAwarded,
+      },
+      modules: moduleStats,
+      recentActivity,
+    };
+  }
+
+  async getSystem(): Promise<AdminSystem> {
+    const [tables, auth] = await Promise.all([
+      this.probeTables(),
+      this.listAuthUsers(),
+    ]);
+
+    let host: string | null = null;
+    try {
+      host = new URL(config.supabaseUrl).host;
+    } catch {
+      host = null;
+    }
+
+    const okTables = tables.items.filter((t) => t.status === "ok").length;
+    const build = buildInfo();
+    const logsSummary = this.logs.summary();
+
+    const checks: AdminSystem["checks"] = [
+      {
+        name: "API process",
+        status: "ok",
+        detail: `Running for ${build.uptimeSeconds}s on Node ${build.nodeVersion}`,
+      },
+      {
+        name: "Service role key",
+        status: this.supabase.isAdminConfigured ? "ok" : "error",
+        detail: this.supabase.isAdminConfigured
+          ? "Configured — admin queries enabled"
+          : "Missing — database probes are disabled",
+      },
+      {
+        name: "Supabase database",
+        status: !this.supabase.isAdminConfigured
+          ? "error"
+          : okTables === tables.items.length
+            ? "ok"
+            : okTables > 0
+              ? "warn"
+              : "error",
+        detail: `${okTables}/${tables.items.length} tables reachable`,
+      },
+      {
+        name: "Auth admin API",
+        status: auth.ok ? "ok" : "error",
+        detail: auth.ok
+          ? `${auth.users.length} accounts readable`
+          : "Could not list auth users",
+      },
+      {
+        name: "Recent errors",
+        status:
+          logsSummary.errors === 0
+            ? "ok"
+            : logsSummary.errors <= 5
+              ? "warn"
+              : "error",
+        detail:
+          logsSummary.errors === 0
+            ? "No failed API calls recorded"
+            : `${logsSummary.errors} failed request(s) since start`,
+      },
+    ];
+
+    return {
+      generatedAt: new Date().toISOString(),
+      environment: process.env.NODE_ENV ?? "development",
+      api: {
+        status: "operational",
+        uptimeSeconds: build.uptimeSeconds,
+        nodeVersion: build.nodeVersion,
+        version: build.version,
+        port: config.port,
+        databaseConfigured: this.supabase.isAdminConfigured,
+        startedAt: build.startedAt,
+        commit: build.commit,
+      },
+      database: {
+        configured: this.supabase.isAdminConfigured,
+        reachable: okTables > 0 || auth.ok,
+        host,
+        latencyMs: tables.latencyMs,
+        tables: tables.items,
+        okTables,
+        totalTables: tables.items.length,
+      },
+      build,
+      logs: {
+        summary: logsSummary,
+        entries: this.logs.list(60),
+      },
+      checks,
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // Data helpers
+  // -------------------------------------------------------------------------
+
+  private async probeTablesUncached(): Promise<TableProbeResult> {
+    if (!this.supabase.isAdminConfigured) {
+      return {
+        items: MONITORED_TABLES.map((name) => ({
+          name,
+          status: "error" as const,
+          count: null,
+          latencyMs: null,
+          error: "Service role key is not configured.",
+        })),
+        latencyMs: null,
+      };
+    }
+
+    const client = this.supabase.getAdminClient();
+    const startedAt = Date.now();
+
+    const items = await Promise.all(
+      MONITORED_TABLES.map(async (name): Promise<TableHealth> => {
+        const tableStartedAt = Date.now();
+        try {
+          const { count, error } = await client
+            .from(name)
+            .select("*", { count: "exact", head: true });
+
+          if (error) {
+            return {
+              name,
+              status: "error",
+              count: null,
+              latencyMs: Date.now() - tableStartedAt,
+              error: error.message,
+            };
+          }
+
+          return {
+            name,
+            status: "ok",
+            count: count ?? 0,
+            latencyMs: Date.now() - tableStartedAt,
+            error: null,
+          };
+        } catch (error) {
+          return {
+            name,
+            status: "error",
+            count: null,
+            latencyMs: Date.now() - tableStartedAt,
+            error: error instanceof Error ? error.message : String(error),
+          };
+        }
+      }),
+    );
+
+    return { items, latencyMs: Date.now() - startedAt };
+  }
+
+  private async listAuthUsersUncached(): Promise<AuthUsersResult> {
+    if (!this.supabase.isAdminConfigured) {
+      return { users: [], ok: false };
+    }
+
+    try {
+      const { data, error } = await this.supabase
+        .getAdminClient()
+        .auth.admin.listUsers({ page: 1, perPage: 1000 });
+
+      if (error) {
+        return { users: [], ok: false };
+      }
+
+      const users = Array.isArray(data)
+        ? (data as AuthUserLike[])
+        : ((data?.users ?? []) as AuthUserLike[]);
+
+      return { users, ok: true };
+    } catch {
+      return { users: [], ok: false };
+    }
+  }
+
+  private async fetchProfiles(): Promise<ProfileRow[]> {
+    const data = await this.safeSelect<ProfileRow>("profiles", "id, full_name");
+    return data;
+  }
+
+  private async fetchProgress(): Promise<ProgressRow[]> {
+    const data = await this.safeSelect<ProgressRow>(
+      "progress",
+      "user_id, lesson_id, completed, completed_at",
+    );
+    return data;
+  }
+
+  private async fetchChallengeProgress(): Promise<ChallengeProgressRow[]> {
+    const data = await this.safeSelect<ChallengeProgressRow>(
+      "user_challenge_progress",
+      "user_id, completed",
+    );
+    return data;
+  }
+
+  private async fetchModules(): Promise<
+    { id: string; title: string; slug: string }[]
+  > {
+    return this.safeSelect("modules", "id, title, slug");
+  }
+
+  private async fetchLessons(): Promise<
+    { id: string; module_id: string; title: string }[]
+  > {
+    return this.safeSelect("lessons", "id, module_id, title");
+  }
+
+  private async countRows(table: string): Promise<number> {
+    if (!this.supabase.isAdminConfigured) return 0;
+    try {
+      const { count } = await this.supabase
+        .getAdminClient()
+        .from(table)
+        .select("*", { count: "exact", head: true });
+      return count ?? 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  private async safeSelect<T>(
+    table: string,
+    columns: string,
+  ): Promise<T[]> {
+    if (!this.supabase.isAdminConfigured) return [];
+    try {
+      const { data, error } = await this.supabase
+        .getAdminClient()
+        .from(table)
+        .select(columns)
+        .limit(10_000);
+      if (error) return [];
+      return (data ?? []) as T[];
+    } catch {
+      return [];
+    }
+  }
+}

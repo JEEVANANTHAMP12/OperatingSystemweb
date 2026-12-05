@@ -2,7 +2,7 @@
 -- Run this file in the Supabase SQL editor (or with `supabase db push`)
 -- before running `npm run db:seed`.
 --
--- The NestJS API reads curriculum data with the anon key and writes curriculum
+-- The Express API reads curriculum data with the anon key and writes curriculum
 -- changes with the service-role key (which bypasses RLS). Authenticated users
 -- read and write their own progress through a token-scoped Supabase client, so
 -- the RLS policies below are the final authorization boundary.

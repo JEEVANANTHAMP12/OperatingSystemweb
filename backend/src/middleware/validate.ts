@@ -10,7 +10,9 @@ export function validate(schema: ZodSchema<any>) {
     next: NextFunction,
   ): void {
     try {
-      schema.parse(req.body);
+      // `parse` validates and strips unknown keys, so the sanitized result is
+      // what downstream handlers should see (mass-assignment protection).
+      req.body = schema.parse(req.body);
       next();
     } catch (error) {
       if (error instanceof ZodError) {

@@ -77,3 +77,23 @@ garbage collection.
 
 > **Rule of thumb:** choose a file system for its failure behavior, not just its
 > benchmark numbers. Durability is a design decision.
+
+
+## VFS, Inode & Block Layout Diagram
+
+```text
+  open("/var/log/syslog")
+         |
+         v
+  [ VFS Layer ] ---> [ Directory Entry: "syslog" -> Inode #4821 ]
+                                                          |
+                                                          v
+                                                [ Inode #4821 ]
+                                                - mode, uid, size
+                                                - direct ptrs  ---> [ Block 104 ]
+                                                - indirect ptr ---> [ Block 209 ]
+```
+
+## Video Walkthrough
+
+[▶ Watch: File Systems, Inodes & Journaling](https://www.youtube.com/watch?v=KN8YgJnShPM)

@@ -1,22 +1,29 @@
 import { ApiError, apiFetch } from "@/lib/api";
+import {
+  getLocalCurriculum,
+  getLocalLessonBySlug,
+} from "@/lib/local-curriculum";
 import type {
+  AdminAnalytics,
+  AdminOverview,
+  AdminSystem,
+  AdminUsersResult,
   BadgeRecord,
   CertificationRecord,
   ChallengeRecord,
   CurriculumResult,
+  DashboardData,
   LessonDetail,
   LessonResult,
   LessonSummary,
   ModuleRecord,
-  ModuleWithLessons,
   ProgressRecord,
   UserBadgeRecord,
   UserChallengeProgressRecord,
-  UserStats,
 } from "@/lib/types";
 
 /**
- * API service layer for the NestJS backend.
+ * API service layer for the Express backend.
  *
  * The browser calls these functions directly; they forward the Supabase access
  * token to the API so the token never has to be stored in client state.
@@ -49,10 +56,6 @@ type ChallengeAttemptResponse = {
   xpEarned: number;
   isNewCompletion: boolean;
   message: string;
-};
-
-type ChallengeListResponse = {
-  challenges: ChallengeRecord[];
 };
 
 type UserChallengeProgressResponse = {
@@ -123,8 +126,13 @@ export async function getLessonsByModule(
   return getLessons(moduleId);
 }
 
-/** GET /api/lessons/:slug — one lesson plus its module. */
+/** GET /api/lessons/:slug — one lesson plus its module (served from bundled content). */
 export async function getLessonBySlug(slug: string): Promise<LessonResult> {
+  const local = getLocalLessonBySlug(slug);
+  if (local) {
+    return { lesson: local, error: null };
+  }
+
   try {
     const lesson = await apiFetch<LessonDetail & { module: ModuleRecord }>(
       `/lessons/${encodeURIComponent(slug)}`,
@@ -146,30 +154,24 @@ export async function getLessonBySlug(slug: string): Promise<LessonResult> {
  * human-readable error so the UI can show a setup notice instead of crashing.
  */
 export async function getCurriculum(): Promise<CurriculumResult> {
-  try {
-    const [modules, lessons] = await Promise.all([getModules(), getLessons()]);
-
-    const lessonsByModule = new Map<string, LessonSummary[]>();
-    for (const lesson of lessons) {
-      const group = lessonsByModule.get(lesson.module_id) ?? [];
-      group.push(lesson);
-      lessonsByModule.set(lesson.module_id, group);
-    }
-
-    const modulesWithLessons: ModuleWithLessons[] = modules.map((module) => ({
-      ...module,
-      lessons: lessonsByModule.get(module.id) ?? [],
-    }));
-
-    return { modules: modulesWithLessons, lessons, error: null };
-  } catch (error) {
-    return { modules: [], lessons: [], error: errorMessage(error) };
-  }
+  const local = getLocalCurriculum();
+  return { ...local, error: null };
 }
 
 // ---------------------------------------------------------------------------
 // Progress
 // ---------------------------------------------------------------------------
+
+/** GET /api/dashboard — per-user dashboard cards, computed from Supabase. */
+export async function getDashboard(
+  accessToken: string | null,
+): Promise<DashboardData> {
+  if (!accessToken) {
+    throw new Error("Sign in to load your dashboard.");
+  }
+
+  return apiFetch<DashboardData>("/dashboard", { token: accessToken });
+}
 
 /** GET /api/progress — the signed-in user's progress records. */
 export async function getUserProgress(
@@ -395,89 +397,77 @@ export async function updateMyProfile(
 }
 
 // ---------------------------------------------------------------------------
-// Admin: Modules & Lessons CRUD
+// Admin operations
 // ---------------------------------------------------------------------------
 
-export type ModuleInput = {
-  title: string;
-  slug: string;
-  description: string;
-  order: number;
-};
-
-export type LessonInput = {
-  moduleId: string;
-  title: string;
-  slug: string;
-  description: string;
-  content: string;
-  duration: string;
-  level: string;
-  order: number;
-};
-
-export async function createModule(
+/** GET /api/admin/overview — API, database, and user health for the admin console. */
+export async function getAdminOverview(
   accessToken: string,
-  input: ModuleInput,
-): Promise<ModuleRecord> {
-  return apiFetch<ModuleRecord>("/modules", {
+): Promise<AdminOverview> {
+  return apiFetch<AdminOverview>("/admin/overview", {
+    token: accessToken,
+    timeoutMs: 8000,
+  });
+}
+
+/** POST /api/presence/heartbeat — marks the current user as active right now. */
+export async function sendPresenceHeartbeat(
+  accessToken: string,
+): Promise<void> {
+  await apiFetch("/presence/heartbeat", {
     method: "POST",
     token: accessToken,
-    body: input,
+    timeoutMs: 6000,
   });
 }
 
-export async function updateModule(
+/** GET /api/admin/users — paginated account list with progress counts. */
+export async function getAdminUsers(
   accessToken: string,
-  id: string,
-  input: Partial<ModuleInput>,
-): Promise<ModuleRecord> {
-  return apiFetch<ModuleRecord>(`/modules/${encodeURIComponent(id)}`, {
+  options: { search?: string; page?: number; perPage?: number } = {},
+): Promise<AdminUsersResult> {
+  const params = new URLSearchParams();
+  if (options.search) params.set("search", options.search);
+  if (options.page) params.set("page", String(options.page));
+  if (options.perPage) params.set("perPage", String(options.perPage));
+  const suffix = params.size > 0 ? `?${params.toString()}` : "";
+
+  return apiFetch<AdminUsersResult>(`/admin/users${suffix}`, {
+    token: accessToken,
+    timeoutMs: 8000,
+  });
+}
+
+/** PATCH /api/admin/users/:id/role — grant or revoke admin access. */
+export async function setAdminUserRole(
+  accessToken: string,
+  userId: string,
+  role: "admin" | "user",
+): Promise<{ id: string; email: string | null; isAdmin: boolean }> {
+  return apiFetch(`/admin/users/${encodeURIComponent(userId)}/role`, {
     method: "PATCH",
     token: accessToken,
-    body: input,
+    body: { role },
+    timeoutMs: 8000,
   });
 }
 
-export async function deleteModule(
+/** GET /api/admin/analytics — signups, activity, and learning progress. */
+export async function getAdminAnalytics(
   accessToken: string,
-  id: string,
-): Promise<void> {
-  await apiFetch(`/modules/${encodeURIComponent(id)}`, {
-    method: "DELETE",
+): Promise<AdminAnalytics> {
+  return apiFetch<AdminAnalytics>("/admin/analytics", {
     token: accessToken,
+    timeoutMs: 8000,
   });
 }
 
-export async function createLesson(
+/** GET /api/admin/system — health, build info, and recent API logs. */
+export async function getAdminSystem(
   accessToken: string,
-  input: LessonInput,
-): Promise<LessonDetail> {
-  return apiFetch<LessonDetail>("/lessons", {
-    method: "POST",
+): Promise<AdminSystem> {
+  return apiFetch<AdminSystem>("/admin/system", {
     token: accessToken,
-    body: input,
-  });
-}
-
-export async function updateLesson(
-  accessToken: string,
-  id: string,
-  input: Partial<LessonInput>,
-): Promise<LessonDetail> {
-  return apiFetch<LessonDetail>(`/lessons/${encodeURIComponent(id)}`, {
-    method: "PATCH",
-    token: accessToken,
-    body: input,
-  });
-}
-
-export async function deleteLesson(
-  accessToken: string,
-  id: string,
-): Promise<void> {
-  await apiFetch(`/lessons/${encodeURIComponent(id)}`, {
-    method: "DELETE",
-    token: accessToken,
+    timeoutMs: 8000,
   });
 }

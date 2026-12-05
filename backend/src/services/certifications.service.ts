@@ -58,6 +58,7 @@ export class CertificationsService {
     userId: string;
     challengeId: string;
     xpPoints: number;
+    correct: boolean;
   }): Promise<{
     progress: UserChallengeProgressRecord;
     xpEarned: number;
@@ -74,29 +75,37 @@ export class CertificationsService {
       };
     }
 
+    let progress: UserChallengeProgressRecord;
     if (existing) {
       existing.attempts += 1;
-      existing.completed = true;
-      existing.completed_at = now;
       existing.updated_at = now;
+      if (dto.correct) {
+        existing.completed = true;
+        existing.completed_at = now;
+      }
+      progress = existing;
     } else {
       const created: UserChallengeProgressRecord = {
         id: crypto.randomUUID(),
         user_id: dto.userId,
         challenge_id: dto.challengeId,
-        completed: true,
+        completed: dto.correct,
         attempts: 1,
-        completed_at: now,
+        completed_at: dto.correct ? now : null,
         created_at: now,
         updated_at: now,
       };
       this.challengeProgress.push(created);
+      progress = created;
     }
 
+    // Only a verified-correct answer may complete a challenge and award XP.
+    const isNewCompletion = dto.correct && !existing;
+
     return {
-      progress: existing ?? this.challengeProgress[this.challengeProgress.length - 1]!,
-      xpEarned: dto.xpPoints,
-      isNewCompletion: true,
+      progress,
+      xpEarned: dto.correct ? dto.xpPoints : 0,
+      isNewCompletion,
     };
   }
 

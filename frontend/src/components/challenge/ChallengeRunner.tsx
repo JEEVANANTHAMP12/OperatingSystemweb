@@ -1,12 +1,10 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   CheckCircle2,
   Terminal,
-  Code,
-  HelpCircle,
   Loader2,
   AlertCircle,
   Check,
@@ -18,6 +16,7 @@ import {
 import { useAuth } from "@/lib/auth-context";
 import {
   getChallenge,
+  getChallengesByLesson,
   submitChallengeAttempt,
   getUserChallengeProgress,
 } from "@/lib/api-service";
@@ -26,8 +25,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-
-type ChallengeType = ChallengeRecord["type"];
 
 export function ChallengeRunner() {
   const { slug } = useParams<{ slug: string }>();
@@ -55,14 +52,35 @@ export function ChallengeRunner() {
     setLoading(true);
     setError(null);
 
-    Promise.all([getChallenge(challengeId), getUserChallengeProgress(accessToken)]).then(
-      ([challengeRes, progressRes]) => {
+    async function load() {
+      try {
+        let nextChallenge: ChallengeRecord | null = null;
+        if (challengeId.startsWith("lesson-")) {
+          // Route params use lesson-based ids (`lesson-<slug>`); resolve to a
+          // concrete challenge through the lesson-scoped endpoint.
+          const list = await getChallengesByLesson(challengeId);
+          nextChallenge = list[0] ?? null;
+        }
+        if (!nextChallenge) {
+          nextChallenge = await getChallenge(challengeId);
+        }
+        const progressRes = accessToken
+          ? await getUserChallengeProgress(accessToken)
+          : [];
         if (!active) return;
-        setChallenge(challengeRes);
+        setChallenge(nextChallenge);
         setUserProgress(progressRes);
-        setLoading(false);
-      },
-    );
+      } catch (err) {
+        if (!active) return;
+        setError(
+          err instanceof Error ? err.message : "Failed to load challenge.",
+        );
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    void load();
 
     return () => {
       active = false;

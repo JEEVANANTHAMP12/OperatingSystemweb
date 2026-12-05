@@ -47,9 +47,8 @@ export function challengeRoutes(
         try {
           const created = challenges.create(req.body);
           res.status(201).json(created);
-        } catch (error) {
-          const msg = error instanceof Error ? error.message : String(error);
-          res.status(500).json({ message: msg });
+        } catch {
+          res.status(500).json({ message: "Failed to create challenge." });
         }
       },
     },
@@ -61,11 +60,11 @@ export function challengeRoutes(
           const updated = challenges.update(req.params.id as string, req.body);
           res.json(updated);
         } catch (error) {
-          const msg = error instanceof Error ? error.message : String(error);
-          if (msg === "Challenge not found.") {
-            res.status(404).json({ message: msg });
+          const message = error instanceof Error ? error.message : "";
+          if (message === "Challenge not found.") {
+            res.status(404).json({ message: "Challenge not found." });
           } else {
-            res.status(500).json({ message: msg });
+            res.status(500).json({ message: "Failed to update challenge." });
           }
         }
       },
@@ -101,17 +100,22 @@ export function challengeRoutes(
         try {
           const challenge = challenges.findOne(challengeId as string);
 
-          // Simple validation: check if answer matches solution (for code/terminal challenges)
-          // In production, this would run test cases in a sandbox
+          // Evaluate the answer against the challenge solution. Quiz answers are
+          // compared exactly (trimmed, case-insensitive); code/terminal answers
+          // are compared when a solution is configured. An attempt without a
+          // verifiable solution must never count as a correct completion.
+          const normalizedAnswer = answer.trim().toLowerCase();
+          const normalizedSolution = challenge.solution?.trim().toLowerCase() ?? null;
           const isCorrect =
             challenge.type === "quiz"
-              ? answer.toLowerCase().trim() === challenge.solution?.toLowerCase().trim()
-              : answer.length > 0; // For terminal/code, any submission counts as attempt
+              ? normalizedAnswer === normalizedSolution
+              : Boolean(normalizedSolution) && normalizedAnswer === normalizedSolution;
 
           const result = await certifications.completeChallenge({
             userId: user.id,
             challengeId: challengeId as string,
             xpPoints: challenge.xp_points,
+            correct: isCorrect,
           });
 
           res.json({
@@ -124,13 +128,8 @@ export function challengeRoutes(
               ? "Challenge completed successfully!"
               : "Keep trying. Review the lesson and attempt again.",
           });
-        } catch (error) {
-          const msg = error instanceof Error ? error.message : String(error);
-          if (msg === "Challenge not found.") {
-            res.status(404).json({ message: msg });
-          } else {
-            res.status(500).json({ message: msg });
-          }
+        } catch {
+          res.status(404).json({ message: "Challenge not found." });
         }
       },
     },
@@ -145,9 +144,8 @@ export function challengeRoutes(
         try {
           const progress = await certifications.findAllByUser(user.id);
           res.json({ progress });
-        } catch (error) {
-          const msg = error instanceof Error ? error.message : String(error);
-          res.status(500).json({ message: msg });
+        } catch {
+          res.status(500).json({ message: "Failed to load challenge progress." });
         }
       },
     },
@@ -167,9 +165,8 @@ export function certificationRoutes(certifications: CertificationsService) {
         try {
           const certs = await certifications.findAllByUser(user.id);
           res.json({ certifications: certs });
-        } catch (error) {
-          const msg = error instanceof Error ? error.message : String(error);
-          res.status(500).json({ message: msg });
+        } catch {
+          res.status(500).json({ message: "Failed to load certifications." });
         }
       },
     },
@@ -184,9 +181,8 @@ export function certificationRoutes(certifications: CertificationsService) {
             return;
           }
           res.json({ valid: true, certification: cert });
-        } catch (error) {
-          const msg = error instanceof Error ? error.message : String(error);
-          res.status(500).json({ message: msg });
+        } catch {
+          res.status(500).json({ message: "Failed to verify certificate." });
         }
       },
     },
@@ -212,9 +208,8 @@ export function certificationRoutes(certifications: CertificationsService) {
             certificateCode,
           });
           res.status(201).json(created);
-        } catch (error) {
-          const msg = error instanceof Error ? error.message : String(error);
-          res.status(500).json({ message: msg });
+        } catch {
+          res.status(500).json({ message: "Failed to create certification." });
         }
       },
     },
