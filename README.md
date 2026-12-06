@@ -14,7 +14,6 @@ A free, code-first curriculum that takes you from _what is a kernel?_ to reasoni
 [![Live App](https://img.shields.io/badge/Live_App-OS.learn-0EA5E9?style=for-the-badge&logo=vercel&logoColor=white)](https://operatingsystemcource.vercel.app)
 [![GitHub Stars](https://img.shields.io/github/stars/JEEVANANTHAMP12/OperatingSystemweb?style=for-the-badge&logo=github&label=Stars&color=0F172A)](https://github.com/JEEVANANTHAMP12/OperatingSystemweb/stargazers)
 [![Last Commit](https://img.shields.io/github/last-commit/JEEVANANTHAMP12/OperatingSystemweb?style=for-the-badge&label=Last%20commit&color=10B981)](https://github.com/JEEVANANTHAMP12/OperatingSystemweb/commits/main)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-8B5CF6?style=for-the-badge&logo=git&logoColor=white)](#contributing)
 
 **10 modules · 39 lessons · interactive challenges · zero paywalls**
 
@@ -255,19 +254,6 @@ Add `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `CORS_
 
 > [!IMPORTANT]
 > `CORS_ORIGINS` must list the deployed frontend origin (for example, `https://operatingsystemcource.vercel.app`). Origins are normalized, so trailing slashes are safe.
-
----
-
-## Contributing
-
-Contributions are welcome — a typo fix, a clearer diagram, or a whole new lesson.
-
-1. Fork the repository and branch from `main` using `feat/...`, `fix/...`, or `docs/...`.
-2. Keep curriculum content in [`frontend/content/lessons/`](frontend/content/lessons) with valid frontmatter.
-3. Run `npm run typecheck` and `npm run lint` before opening a pull request.
-4. Use the [pull request template](.github/PULL_REQUEST_TEMPLATE.md) and link any related issue.
-
-[Report a bug](https://github.com/JEEVANANTHAMP12/OperatingSystemweb/issues/new?template=bug_report.md) · [Request a feature](https://github.com/JEEVANANTHAMP12/OperatingSystemweb/issues/new?template=feature_request.md)
 
 ---
 

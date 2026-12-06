@@ -144,8 +144,9 @@ export function challengeRoutes(
         try {
           const progress = await certifications.findAllByUser(user.id);
           res.json({ progress });
-        } catch {
-          res.status(500).json({ message: "Failed to load challenge progress." });
+        } catch (err) {
+          console.error("[CHALLENGES_USER_PROGRESS_ERROR]", err);
+          res.json({ progress: [] });
         }
       },
     },

@@ -19,6 +19,24 @@ function extractYouTubeId(url: string): string | null {
   return null;
 }
 
+function isLocalVideo(url: string): boolean {
+  return url.startsWith("/") && /\.(mp4|webm|ogg|mov)(?:[?#].*)?$/i.test(url);
+}
+
+function videoMimeType(url: string): string {
+  const extension = url.split(/[?#]/)[0].split(".").pop()?.toLowerCase();
+  if (extension === "webm") return "video/webm";
+  if (extension === "ogg") return "video/ogg";
+  if (extension === "mov") return "video/quicktime";
+  return "video/mp4";
+}
+
+function siblingAsset(url: string, suffix: string, extension: string): string {
+  return url
+    .split(/[?#]/)[0]
+    .replace(/\.[a-z0-9]+$/i, `${suffix}.${extension}`);
+}
+
 export const mdxComponents: Components = {
   a: ({ href = "", children, ...props }) => {
     const ytId = extractYouTubeId(href);
@@ -34,6 +52,34 @@ export const mdxComponents: Components = {
               className="h-full w-full border-0"
             />
           </span>
+          {children ? (
+            <span className="block border-t border-border/60 px-4 py-2.5 text-xs font-medium text-muted-foreground">
+              {children}
+            </span>
+          ) : null}
+        </span>
+      );
+    }
+
+    if (isLocalVideo(href)) {
+      return (
+        <span className="my-6 block overflow-hidden rounded-2xl border border-border bg-black shadow-sm">
+          <video
+            controls
+            playsInline
+            preload="metadata"
+            poster={siblingAsset(href, "-poster", "jpg")}
+            className="block aspect-video w-full bg-black"
+          >
+            <source src={href} type={videoMimeType(href)} />
+            <track
+              kind="captions"
+              src={siblingAsset(href, "", "vtt")}
+              srcLang="en"
+              label="English"
+              default
+            />
+          </video>
           {children ? (
             <span className="block border-t border-border/60 px-4 py-2.5 text-xs font-medium text-muted-foreground">
               {children}

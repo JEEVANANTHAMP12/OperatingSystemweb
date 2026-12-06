@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { animate } from "framer-motion";
 import { ArrowRight, Check, Sparkles, Terminal } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -12,11 +14,31 @@ const proofPoints = [
 ];
 
 const stats = [
-  { value: "6", label: "core modules" },
-  { value: "6", label: "deep-dive lessons" },
-  { value: "100%", label: "free forever" },
-  { value: "0", label: "paywalls or ads" },
+  { value: 10, suffix: "", label: "core modules" },
+  { value: 39, suffix: "", label: "deep-dive lessons" },
+  { value: 100, suffix: "%", label: "free forever" },
+  { value: 0, suffix: "", label: "paywalls or ads" },
 ];
+
+function AnimatedStatValue({ value, suffix }: { value: number; suffix: string }) {
+  const [display, setDisplay] = useState(0);
+
+  useEffect(() => {
+    const controls = animate(0, value, {
+      duration: 1.2,
+      ease: "easeOut",
+      onUpdate: (latest) => setDisplay(Math.round(latest)),
+    });
+    return () => controls.stop();
+  }, [value]);
+
+  return (
+    <>
+      {display}
+      {suffix}
+    </>
+  );
+}
 
 function TerminalWindow() {
   return (
@@ -155,7 +177,7 @@ export function Hero() {
               className="bg-background/90 px-5 py-6 text-center transition-colors hover:bg-muted/40"
             >
               <dt className="text-2xl font-semibold tracking-tight sm:text-3xl">
-                {stat.value}
+                <AnimatedStatValue value={stat.value} suffix={stat.suffix} />
               </dt>
               <dd className="mt-1 text-xs text-muted-foreground sm:text-sm">
                 {stat.label}

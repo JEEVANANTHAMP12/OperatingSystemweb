@@ -3,6 +3,7 @@ import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 import { AppHeader } from "@/components/app-header";
 import { useAuth } from "@/lib/auth-context";
+import { MobileBottomNav } from "@/src/components/layout/MobileBottomNav";
 
 export function ProtectedLayout({
   section,
@@ -42,9 +43,10 @@ export function ProtectedLayout({
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip">
       <AppHeader section={section} />
-      <main className="flex-1">
+      <main className="flex-1 pb-20 md:pb-0">
         <Outlet />
       </main>
+      <MobileBottomNav />
     </div>
   );
 }

@@ -51,43 +51,43 @@ export function AppHeader({ section }: AppHeaderProps) {
 
   const navItems = isAdmin
     ? [
-        {
-          href: "/admin",
-          label: "Admin console",
-          icon: ShieldCheck,
-          active: pathname.startsWith("/admin"),
-        },
-        {
-          href: "/profile",
-          label: "Profile",
-          icon: User,
-          active: pathname === "/profile",
-        },
-      ]
+      {
+        href: "/admin",
+        label: "Admin console",
+        icon: ShieldCheck,
+        active: pathname.startsWith("/admin"),
+      },
+      {
+        href: "/profile",
+        label: "Profile",
+        icon: User,
+        active: pathname === "/profile",
+      },
+    ]
     : [
-        {
-          href: "/dashboard",
-          label: "Dashboard",
-          icon: LayoutDashboard,
-          active: section === "dashboard" && !pathname.startsWith("/admin"),
-        },
-        {
-          href: "/learn",
-          label: "Learn",
-          icon: BookOpen,
-          active: section === "learn" && pathname.startsWith("/learn"),
-        },
-        {
-          href: "/curriculum",
-          label: "Curriculum",
-          icon: Layers,
-          active: pathname.startsWith("/curriculum"),
-        },
-      ];
+      {
+        href: "/dashboard",
+        label: "Dashboard",
+        icon: LayoutDashboard,
+        active: section === "dashboard" && !pathname.startsWith("/admin"),
+      },
+      {
+        href: "/learn",
+        label: "Learn",
+        icon: BookOpen,
+        active: section === "learn" && pathname.startsWith("/learn"),
+      },
+      {
+        href: "/curriculum",
+        label: "Curriculum",
+        icon: Layers,
+        active: pathname.startsWith("/curriculum"),
+      },
+    ];
 
   return (
     <TopBar>
-      <div className="mx-auto grid h-14 w-full max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] lg:px-8">
         <Link
           to={isAdmin ? "/admin" : "/dashboard"}
           className="group flex items-center justify-self-start gap-2.5 text-sm font-semibold tracking-tight"
@@ -257,107 +257,9 @@ export function AppHeader({ section }: AppHeaderProps) {
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <button
-            type="button"
-            onClick={() => setOpen((value) => !value)}
-            aria-label={open ? "Close menu" : "Open menu"}
-            aria-expanded={open}
-            className={cn(
-              buttonVariants({ variant: "ghost", size: "icon" }),
-              "size-9 md:hidden",
-            )}
-          >
-            {open ? <X className="size-4" /> : <Menu className="size-4" />}
-          </button>
         </div>
       </div>
 
-      {open ? (
-        <div className="animate-os-slide-down border-y border-border/60 bg-background/95 backdrop-blur-md md:hidden">
-          <nav className="mx-auto flex w-full max-w-7xl flex-col gap-1 px-4 py-4">
-            {navItems.map((item, index) => (
-              <Link
-                key={item.href}
-                to={item.href}
-                onClick={() => setOpen(false)}
-                style={{ animationDelay: `${index * 45}ms` }}
-                className={cn(
-                  buttonVariants({ variant: "ghost", size: "sm" }),
-                  "animate-os-fade-up justify-start gap-2",
-                  item.active && "bg-muted text-foreground",
-                )}
-              >
-                <item.icon className="size-3.5" />
-                {item.label}
-              </Link>
-            ))}
-            <div className="mt-2 flex flex-col gap-1 border-t border-border/60 pt-3">
-              <div className="flex items-center gap-2.5 px-2 pb-1.5 text-xs font-semibold">
-                <span className="relative shrink-0">
-                  <UserAvatar
-                    src={profile.avatarUrl}
-                    initials={initials}
-                    className="size-8 shadow-sm ring-2 ring-background/80"
-                    fallbackClassName="text-[10px]"
-                  />
-                  <span className="absolute -bottom-0.5 -right-0.5 size-2 animate-os-status-pulse rounded-full border-2 border-background bg-emerald-500" />
-                </span>
-                <span className="truncate">{profile.fullName}</span>
-                {isAdmin ? (
-                  <span className="rounded-full border border-primary/20 bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
-                    admin
-                  </span>
-                ) : null}
-              </div>
-              <Link
-                to="/profile"
-                onClick={() => setOpen(false)}
-                className={cn(
-                  buttonVariants({ variant: "ghost", size: "sm" }),
-                  "justify-start gap-2",
-                )}
-              >
-                <User className="size-3.5" />
-                Profile
-              </Link>
-              {isAdmin ? (
-                <Link
-                  to="/admin"
-                  onClick={() => setOpen(false)}
-                  className={cn(
-                    buttonVariants({ variant: "ghost", size: "sm" }),
-                    "justify-start gap-2",
-                  )}
-                >
-                  <ShieldCheck className="size-3.5" />
-                  Admin console
-                </Link>
-              ) : (
-                <Link
-                  to="/profile"
-                  onClick={() => setOpen(false)}
-                  className={cn(
-                    buttonVariants({ variant: "ghost", size: "sm" }),
-                    "justify-start gap-2",
-                  )}
-                >
-                  <Award className="size-3.5" />
-                  Certificates
-                </Link>
-              )}
-              <Button
-                variant="outline"
-                size="sm"
-                className="mt-1 justify-start"
-                onClick={() => void handleSignOut()}
-              >
-                <LogOut className="size-3.5" />
-                Sign out
-              </Button>
-            </div>
-          </nav>
-        </div>
-      ) : null}
     </TopBar>
   );
 }

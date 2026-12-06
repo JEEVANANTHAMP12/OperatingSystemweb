@@ -1,0 +1,640 @@
+WEBVTT
+
+00:00:00.650 --> 00:00:05.295
+Every time you open an app, play a song, save a
+file, or join a video call,
+
+00:00:05.335 --> 00:00:08.867
+something invisible is coordinating the whole
+performance.
+
+00:00:08.907 --> 00:00:11.953
+Your programs do not talk to the hardware directly.
+
+00:00:11.993 --> 00:00:13.998
+They ask the operating system.
+
+00:00:14.038 --> 00:00:17.502
+The operating system decides who runs, where data
+lives,
+
+00:00:17.542 --> 00:00:19.818
+and which device gets attention next.
+
+00:00:19.858 --> 00:00:23.283
+In this lesson, we will answer a deceptively simple
+question:
+
+00:00:23.323 --> 00:00:27.031
+what is an operating system, and why does every
+computer need one?
+
+00:00:27.071 --> 00:00:29.585
+We will build the answer from first principles,
+
+00:00:29.625 --> 00:00:33.373
+starting with the problem the operating system was
+invented to solve.
+
+00:00:34.217 --> 00:00:34.916
+At its core,
+
+00:00:34.956 --> 00:00:39.655
+an operating system is system software that sits
+between the hardware and the
+
+00:00:39.695 --> 00:00:40.898
+applications you use.
+
+00:00:40.938 --> 00:00:44.895
+It provides a clean, safe environment in which
+programs can run.
+
+00:00:44.935 --> 00:00:47.317
+Think of it as a trusted intermediary.
+
+00:00:47.357 --> 00:00:52.015
+Applications ask the operating system to open a
+file, allocate memory,
+
+00:00:52.055 --> 00:00:54.700
+send a network packet, or draw a window.
+
+00:00:54.740 --> 00:00:59.317
+The operating system translates those requests into
+the low-level operations that
+
+00:00:59.357 --> 00:01:00.742
+the hardware understands.
+
+00:01:00.782 --> 00:01:05.621
+Without that layer, every application would need to
+know the exact disk controller,
+
+00:01:05.661 --> 00:01:08.502
+memory layout, and display driver on the machine.
+
+00:01:08.542 --> 00:01:13.412
+The operating system hides that complexity behind a
+stable set of abstractions.
+
+00:01:14.251 --> 00:01:16.713
+Imagine removing the operating system.
+
+00:01:16.753 --> 00:01:20.385
+Your browser would need to speak directly to the
+solid-state drive.
+
+00:01:20.425 --> 00:01:23.888
+Your music player would fight your code editor for
+the speakers.
+
+00:01:23.928 --> 00:01:28.718
+A buggy game could overwrite another program's
+memory, or read its private data.
+
+00:01:28.758 --> 00:01:32.976
+Every app would need a separate version for every
+combination of hardware.
+
+00:01:33.016 --> 00:01:37.833
+The result would be fragile, insecure, and nearly
+impossible to maintain.
+
+00:01:37.873 --> 00:01:41.765
+The operating system exists to prevent exactly this
+chaos.
+
+00:01:41.805 --> 00:01:46.656
+It turns a collection of physical devices into a
+predictable platform that many
+
+00:01:46.696 --> 00:01:47.873
+programs can share.
+
+00:01:48.718 --> 00:01:51.284
+The first major goal is convenience.
+
+00:01:51.324 --> 00:01:54.175
+The operating system gives programmers simple,
+
+00:01:54.215 --> 00:01:57.821
+portable operations instead of hardware-specific
+commands.
+
+00:01:57.861 --> 00:01:59.592
+Consider opening a file.
+
+00:01:59.632 --> 00:02:03.689
+An application calls a routine such as open, passes
+a path,
+
+00:02:03.729 --> 00:02:06.675
+and receives a handle it can read or write.
+
+00:02:06.715 --> 00:02:10.482
+It does not need to know whether the file lives on a
+spinning disk,
+
+00:02:10.522 --> 00:02:12.756
+a solid-state drive, or a network share.
+
+00:02:12.796 --> 00:02:17.691
+The operating system translates that one request
+into the right device operations.
+
+00:02:17.731 --> 00:02:21.747
+That abstraction makes software easier to write,
+easier to port,
+
+00:02:21.787 --> 00:02:23.499
+and easier to reason about.
+
+00:02:24.318 --> 00:02:26.442
+The second goal is efficiency.
+
+00:02:26.482 --> 00:02:28.889
+A computer has finite resources.
+
+00:02:28.929 --> 00:02:32.796
+The CPU can execute only a few instructions at a
+time.
+
+00:02:32.836 --> 00:02:34.215
+Memory is limited.
+
+00:02:34.255 --> 00:02:38.642
+Disks and networks are orders of magnitude slower
+than the processor.
+
+00:02:38.682 --> 00:02:43.719
+The operating system decides which process runs
+next, which pages stay in memory,
+
+00:02:43.759 --> 00:02:47.041
+and when an input or output request should be
+issued.
+
+00:02:47.081 --> 00:02:50.777
+Good scheduling keeps the CPU busy while other work
+waits.
+
+00:02:50.817 --> 00:02:54.358
+Good memory management avoids unnecessary disk
+traffic.
+
+00:02:54.398 --> 00:02:57.692
+Efficiency is not about making one program fast.
+
+00:02:57.732 --> 00:03:00.466
+It is about making the whole machine productive.
+
+00:03:01.318 --> 00:03:04.067
+The third goal is fairness and isolation.
+
+00:03:04.107 --> 00:03:06.191
+Multiple programs share one machine,
+
+00:03:06.231 --> 00:03:09.613
+but they should not be able to crash or spy on each
+other.
+
+00:03:09.653 --> 00:03:14.147
+The operating system gives every process its own
+virtual address space,
+
+00:03:14.187 --> 00:03:18.233
+so a pointer in one program cannot reach another
+program's data.
+
+00:03:18.273 --> 00:03:21.323
+It enforces permissions on files and devices,
+
+00:03:21.363 --> 00:03:24.275
+and it mediates access to shared resources.
+
+00:03:24.315 --> 00:03:26.807
+When two programs want the same resource,
+
+00:03:26.847 --> 00:03:30.264
+the operating system decides who waits and for how
+long.
+
+00:03:30.304 --> 00:03:35.200
+Isolation is what makes a shared computer safe
+enough to run code you did not write.
+
+00:03:36.018 --> 00:03:39.366
+A useful way to picture a computer is as four
+layers.
+
+00:03:39.406 --> 00:03:45.095
+At the bottom is the hardware: the CPU, memory,
+disks, and network cards.
+
+00:03:45.135 --> 00:03:47.763
+Above the hardware sits the operating system,
+
+00:03:47.803 --> 00:03:51.084
+which includes the kernel and a set of system
+utilities.
+
+00:03:51.124 --> 00:03:56.392
+Above that are system and application programs:
+browsers, compilers, editors,
+
+00:03:56.432 --> 00:03:58.597
+and the tools you use every day.
+
+00:03:58.637 --> 00:04:03.662
+At the top are users, the people or other systems
+interacting with those applications.
+
+00:04:03.702 --> 00:04:05.782
+Each layer depends on the one below it,
+
+00:04:05.822 --> 00:04:08.702
+and each one hides some of the complexity
+underneath.
+
+00:04:09.518 --> 00:04:13.373
+Inside the operating system, the kernel is the
+privileged core.
+
+00:04:13.413 --> 00:04:17.149
+Modern processors provide at least two modes of
+execution.
+
+00:04:17.189 --> 00:04:19.584
+In user mode, code is restricted.
+
+00:04:19.624 --> 00:04:23.985
+It cannot execute privileged instructions or touch
+another process's memory.
+
+00:04:24.025 --> 00:04:28.647
+In kernel mode, the processor can access all
+hardware and all memory.
+
+00:04:28.687 --> 00:04:32.306
+A mode bit records which mode the CPU is currently
+in.
+
+00:04:32.346 --> 00:04:35.649
+Transitions happen only through controlled entry
+points,
+
+00:04:35.689 --> 00:04:37.918
+such as a system call or an interrupt.
+
+00:04:37.958 --> 00:04:40.756
+That boundary is the foundation of protection.
+
+00:04:40.796 --> 00:04:45.853
+It lets the operating system trust itself while
+treating applications as potentially
+
+00:04:45.893 --> 00:04:47.046
+buggy or malicious.
+
+00:04:47.885 --> 00:04:50.881
+How does a user program ask the kernel for help?
+
+00:04:50.921 --> 00:04:52.300
+Through a system call.
+
+00:04:52.340 --> 00:04:54.873
+The program places arguments in registers,
+
+00:04:54.913 --> 00:04:58.733
+then executes a special instruction that traps into
+the kernel.
+
+00:04:58.773 --> 00:05:04.266
+The CPU switches to kernel mode, saves the current
+context, and jumps to a handler.
+
+00:05:04.306 --> 00:05:08.041
+The kernel validates the request, performs the
+operation,
+
+00:05:08.081 --> 00:05:10.425
+and returns the result to user mode.
+
+00:05:10.465 --> 00:05:14.996
+A read call, for example, might copy data from a
+file into a buffer.
+
+00:05:15.036 --> 00:05:17.899
+The application never touches the disk directly.
+
+00:05:17.939 --> 00:05:21.364
+It only sees the clean interface that the kernel
+provides.
+
+00:05:22.219 --> 00:05:25.671
+System calls are not the only way control enters the
+kernel.
+
+00:05:25.711 --> 00:05:27.559
+Hardware uses interrupts.
+
+00:05:27.599 --> 00:05:33.119
+When a disk finishes a request or a network packet
+arrives, the device signals the CPU.
+
+00:05:33.159 --> 00:05:37.063
+The CPU pauses the current instruction stream, saves
+state,
+
+00:05:37.103 --> 00:05:39.069
+and runs an interrupt handler.
+
+00:05:39.109 --> 00:05:44.642
+Software can also raise exceptions, such as a page
+fault or a divide-by-zero error.
+
+00:05:44.682 --> 00:05:47.650
+These events make the operating system event-driven.
+
+00:05:47.690 --> 00:05:50.145
+Instead of constantly polling every device,
+
+00:05:50.185 --> 00:05:52.988
+the kernel reacts when something needs attention.
+
+00:05:53.028 --> 00:05:56.687
+That design is essential for responsiveness and
+efficiency.
+
+00:05:57.519 --> 00:05:59.747
+This leads to two classic roles.
+
+00:05:59.787 --> 00:06:01.501
+As a resource allocator,
+
+00:06:01.541 --> 00:06:07.569
+the operating system arbitrates conflicting requests
+for CPU time, memory, storage,
+
+00:06:07.609 --> 00:06:09.617
+and input or output devices.
+
+00:06:09.657 --> 00:06:13.833
+As a control program, it supervises execution,
+handles errors,
+
+00:06:13.873 --> 00:06:16.622
+and prevents improper use of the machine.
+
+00:06:16.662 --> 00:06:18.796
+Every policy is a trade-off.
+
+00:06:18.836 --> 00:06:23.848
+A scheduler that favors interactive programs may
+reduce throughput for batch jobs.
+
+00:06:23.888 --> 00:06:28.476
+A memory policy that keeps more data cached may
+improve speed while increasing
+
+00:06:28.516 --> 00:06:29.603
+pressure elsewhere.
+
+00:06:29.643 --> 00:06:33.615
+The operating system is constantly balancing
+competing goals.
+
+00:06:34.419 --> 00:06:36.256
+Let us trace a real request.
+
+00:06:36.296 --> 00:06:39.550
+You click a button in a text editor to open a
+document.
+
+00:06:39.590 --> 00:06:43.183
+The application calls the operating system's open
+routine.
+
+00:06:43.223 --> 00:06:47.371
+The kernel checks permissions, asks the file system
+to locate the file,
+
+00:06:47.411 --> 00:06:50.201
+and the file system reads the relevant metadata.
+
+00:06:50.241 --> 00:06:51.691
+If the data is not cached,
+
+00:06:51.731 --> 00:06:56.217
+the kernel issues a request to the storage device
+and puts the process to sleep
+
+00:06:56.257 --> 00:06:57.076
+while it waits.
+
+00:06:57.116 --> 00:07:00.410
+When the disk completes, an interrupt wakes the
+process.
+
+00:07:00.450 --> 00:07:05.110
+The kernel returns a file handle, and the editor can
+now read the contents.
+
+00:07:05.150 --> 00:07:09.625
+One click triggered scheduling, memory management,
+file-system logic,
+
+00:07:09.665 --> 00:07:12.766
+device input and output, and interrupt handling,
+
+00:07:12.806 --> 00:07:15.554
+all coordinated behind a simple interface.
+
+00:07:16.386 --> 00:07:19.056
+You can see these roles in every major system.
+
+00:07:19.096 --> 00:07:24.616
+Windows dominates desktops, with broad hardware
+support and a rich graphical interface.
+
+00:07:24.656 --> 00:07:29.798
+Linux is an open-source, Unix-like kernel that
+powers most cloud servers,
+
+00:07:29.838 --> 00:07:31.999
+containers, and supercomputers.
+
+00:07:32.039 --> 00:07:37.520
+macOS is a Unix-based desktop operating system built
+around the XNU hybrid kernel.
+
+00:07:37.560 --> 00:07:41.973
+Android is a mobile operating system built on a
+modified Linux kernel.
+
+00:07:42.013 --> 00:07:45.684
+These systems look very different, and they make
+different trade-offs.
+
+00:07:45.724 --> 00:07:49.665
+But they all perform the same fundamental job:
+manage hardware,
+
+00:07:49.705 --> 00:07:53.055
+provide abstractions, and keep applications
+isolated.
+
+00:07:53.886 --> 00:07:57.481
+The operating system is also an abstraction factory.
+
+00:07:57.521 --> 00:08:01.895
+A process turns a raw CPU into an isolated running
+program.
+
+00:08:01.935 --> 00:08:06.296
+Virtual memory turns physical memory into a private
+address space.
+
+00:08:06.336 --> 00:08:10.645
+A file turns blocks on a disk into a named, seekable
+byte stream.
+
+00:08:10.685 --> 00:08:15.411
+A socket turns a network interface into a
+conversation between programs.
+
+00:08:15.451 --> 00:08:19.030
+These abstractions are the vocabulary of modern
+software.
+
+00:08:19.070 --> 00:08:20.823
+When you program against them,
+
+00:08:20.863 --> 00:08:24.707
+you do not need to know which brand of CPU or disk
+is underneath.
+
+00:08:24.747 --> 00:08:28.953
+You only need to understand the contract that the
+operating system provides.
+
+00:08:29.786 --> 00:08:32.626
+One common misconception is worth clearing up.
+
+00:08:32.666 --> 00:08:38.068
+People often say that Linux is an operating system,
+but Linux is technically a kernel.
+
+00:08:38.108 --> 00:08:43.751
+A complete Linux-based system combines that kernel
+with system libraries, utilities,
+
+00:08:43.791 --> 00:08:48.689
+and a package manager, which is why distributions
+such as Ubuntu, Fedora,
+
+00:08:48.729 --> 00:08:49.839
+and Debian exist.
+
+00:08:49.879 --> 00:08:53.732
+Similarly, the graphical interface is not the
+operating system.
+
+00:08:53.772 --> 00:08:56.128
+It is a program running on top of it.
+
+00:08:56.168 --> 00:08:58.020
+The kernel is the privileged core,
+
+00:08:58.060 --> 00:09:02.692
+but the operating system is the larger collection of
+software that makes the machine
+
+00:09:02.732 --> 00:09:03.132
+usable.
+
+00:09:03.953 --> 00:09:05.725
+So, what should you remember?
+
+00:09:05.765 --> 00:09:11.220
+First, an operating system is a resource manager and
+a hardware abstraction layer.
+
+00:09:11.260 --> 00:09:16.728
+Second, its primary goals are convenience,
+efficiency, and safe isolation.
+
+00:09:16.768 --> 00:09:18.763
+Third, Windows, Linux, macOS,
+
+00:09:18.803 --> 00:09:23.746
+and Android are different implementations of the
+same fundamental idea.
+
+00:09:23.786 --> 00:09:25.946
+Keep those three ideas in mind.
+
+00:09:25.986 --> 00:09:30.599
+Every topic in this course, from scheduling to
+virtual memory to file systems,
+
+00:09:30.639 --> 00:09:31.533
+builds on them.
+
+00:09:32.387 --> 00:09:35.305
+For exams and interviews, be precise.
+
+00:09:35.345 --> 00:09:39.758
+The operating system is a resource allocator and a
+control program.
+
+00:09:39.798 --> 00:09:42.999
+It is event-driven: hardware signals through
+interrupts,
+
+00:09:43.039 --> 00:09:46.125
+while software signals through traps and system
+calls.
+
+00:09:46.165 --> 00:09:51.646
+Dual-mode operation, user mode versus kernel mode,
+is what makes protection possible.
+
+00:09:51.686 --> 00:09:53.274
+And remember the boundary:
+
+00:09:53.314 --> 00:09:57.217
+applications use system calls to request privileged
+operations,
+
+00:09:57.257 --> 00:09:59.784
+while the kernel validates every request.
+
+00:09:59.824 --> 00:10:02.025
+If you can explain those points clearly,
+
+00:10:02.065 --> 00:10:05.202
+you already understand more than a memorized
+definition.
+
+00:10:06.054 --> 00:10:07.188
+In the next lesson,
+
+00:10:07.228 --> 00:10:11.389
+we will look at the specific functions an operating
+system performs,
+
+00:10:11.429 --> 00:10:15.170
+from process management to memory, file systems, and
+security.
+
+00:10:15.210 --> 00:10:19.506
+If this lesson helped, try explaining the four-layer
+model in your own words.
+
+00:10:19.546 --> 00:10:21.706
+That is the best test of understanding.
+
+00:10:21.746 --> 00:10:23.426
+I will see you in the next one.

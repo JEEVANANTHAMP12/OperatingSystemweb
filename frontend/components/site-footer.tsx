@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { Cpu } from "lucide-react";
 
-import { GithubIcon } from "@/components/github-icon";
 
 export function SiteFooter() {
   return (
@@ -18,15 +17,6 @@ export function SiteFooter() {
             A free, code-first operating systems course. Built for curious developers
             who want to understand what the kernel actually does.
           </p>
-          <a
-            href="https://github.com/JEEVANANTHAMP12/OS"
-            target="_blank"
-            rel="noreferrer"
-            className="mt-4 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <GithubIcon className="size-4" />
-            View the source
-          </a>
         </div>
 
         <div>

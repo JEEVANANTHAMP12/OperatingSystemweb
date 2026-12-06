@@ -21,6 +21,12 @@ import { SetupNotice } from "@/components/setup-notice";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CurriculumSidebar } from "@/src/components/learn/CurriculumSidebar";
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { PageTransition } from "@/src/components/ui/PageTransition";
 import { LearnHero } from "@/src/components/learn/LearnHero";
 import { LessonDiagram } from "@/src/components/learn/LessonDiagram";
@@ -351,7 +357,7 @@ export function LearnPage() {
           </div>
         ) : (
           <div className="grid items-start gap-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-6 xl:grid-cols-[280px_minmax(0,1fr)_320px]">
-            <aside className="order-2 w-full min-w-0 lg:order-1 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pr-1">
+            <aside className="hidden min-w-0 lg:sticky lg:top-20 lg:order-1 lg:block lg:max-h-[calc(100dvh-6rem)] lg:w-full lg:overflow-y-auto lg:pr-1">
               <CurriculumSidebar
                 modules={modules}
                 completedIds={completedIds}
@@ -365,6 +371,29 @@ export function LearnPage() {
               id="lesson-panel"
               className="order-1 min-w-0 scroll-mt-24 space-y-5 lg:order-2"
             >
+              <div className="flex items-center justify-between lg:hidden">
+                <Sheet>
+                  <SheetTrigger
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "sm" }),
+                      "gap-2 rounded-xl",
+                    )}
+                  >
+                    <BookOpen className="size-4" />
+                    Curriculum ({percent}%)
+                  </SheetTrigger>
+                  <SheetContent side="left" className="w-[320px] overflow-y-auto p-4 sm:w-[360px]">
+                    <SheetTitle className="sr-only">Curriculum</SheetTitle>
+                    <CurriculumSidebar
+                      modules={modules}
+                      completedIds={completedIds}
+                      activeLessonId={lesson?.id ?? activeSummary?.id ?? null}
+                      activeModuleId={activeModuleId}
+                      percent={percent}
+                    />
+                  </SheetContent>
+                </Sheet>
+              </div>
               {detailLoading ? <LessonPanelSkeleton /> : null}
 
               {!detailLoading && detailError ? (
@@ -430,20 +459,20 @@ export function LearnPage() {
                     </div>
 
                     {!showContent ? (
-                      <div className="mt-5 flex items-center justify-between gap-3">
+                      <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         {previous ? (
                           <Link
                             to={`/learn/${previous.slug}`}
                             className={cn(
                               buttonVariants({ variant: "outline", size: "lg" }),
-                              "h-10 gap-2 rounded-xl px-5 text-sm font-medium",
+                              "h-10 w-full gap-2 rounded-xl px-5 text-sm font-medium sm:w-auto",
                             )}
                           >
-                            <ArrowLeft className="size-4" />
+                            <ArrowLeft className="size-4 shrink-0" />
                             Previous
                           </Link>
                         ) : (
-                          <span />
+                          <span className="hidden sm:inline" />
                         )}
                         <Button
                           size="lg"
@@ -458,10 +487,10 @@ export function LearnPage() {
                                 });
                             }, 50);
                           }}
-                          className="h-10 gap-2 rounded-xl px-5 text-sm font-medium"
+                          className="h-10 w-full gap-2 rounded-xl px-5 text-sm font-medium sm:w-auto"
                         >
-                          Next: Read Lesson Content
-                          <ArrowRight className="size-4" />
+                          <span className="truncate">Next: Read Lesson Content</span>
+                          <ArrowRight className="size-4 shrink-0" />
                         </Button>
                       </div>
                     ) : null}
@@ -556,7 +585,7 @@ export function LearnPage() {
                         </div>
                       </section>
 
-                      <div className="flex items-center justify-between gap-3">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <Button
                           variant="outline"
                           size="lg"
@@ -569,10 +598,10 @@ export function LearnPage() {
                                 block: "start",
                               });
                           }}
-                          className="h-10 gap-2 rounded-xl px-5 text-sm font-medium"
+                          className="h-10 w-full gap-2 rounded-xl px-5 text-sm font-medium sm:w-auto"
                         >
-                          <ArrowLeft className="size-4" />
-                          Previous: Back to Video
+                          <ArrowLeft className="size-4 shrink-0" />
+                          <span className="truncate">Previous: Back to Video</span>
                         </Button>
 
                         {next ? (
@@ -580,11 +609,11 @@ export function LearnPage() {
                             to={`/learn/${next.slug}`}
                             className={cn(
                               buttonVariants({ size: "lg" }),
-                              "h-10 gap-2 rounded-xl px-5 text-sm font-medium",
+                              "h-10 w-full min-w-0 gap-2 rounded-xl px-5 text-sm font-medium sm:w-auto",
                             )}
                           >
-                            Next: {next.title}
-                            <ArrowRight className="size-4" />
+                            <span className="truncate">Next: {next.title}</span>
+                            <ArrowRight className="size-4 shrink-0" />
                           </Link>
                         ) : null}
                       </div>
@@ -624,18 +653,6 @@ export function LearnPage() {
                   ) : (
                     <span className="flex-1" />
                   )}
-                  {next ? (
-                    <Link
-                      to={`/learn/${next.slug}`}
-                      className={cn(
-                        buttonVariants({ size: "lg" }),
-                        "h-10 flex-1 gap-1.5 rounded-xl px-3 text-sm font-medium",
-                      )}
-                    >
-                      Next
-                      <ArrowRight className="size-4" />
-                    </Link>
-                  ) : null}
                 </div>
               </aside>
             ) : null}

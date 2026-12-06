@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Cpu, LogOut, Menu, X } from "lucide-react";
 
-import { GithubIcon } from "@/components/github-icon";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UserAvatar } from "@/components/user-avatar";
 import { TopBar } from "@/src/components/top-bar";
@@ -63,15 +62,6 @@ export function SiteHeader() {
                 {item.label}
               </Link>
             ))}
-          <a
-            href="https://github.com/JEEVANANTHAMP12/OS"
-            target="_blank"
-            rel="noreferrer"
-            className={topNavLinkClass(false, "gap-1.5")}
-          >
-            <GithubIcon className="size-3.5" />
-            GitHub
-          </a>
         </nav>
 
         <div className="flex items-center gap-1.5">
@@ -151,18 +141,6 @@ export function SiteHeader() {
                   {item.label}
                 </Link>
               ))}
-            <a
-              href="https://github.com/JEEVANANTHAMP12/OS"
-              target="_blank"
-              rel="noreferrer"
-              className={cn(
-                buttonVariants({ variant: "ghost", size: "sm" }),
-                "animate-os-fade-up justify-start",
-              )}
-            >
-              <GithubIcon className="size-3.5" />
-              GitHub
-            </a>
             {isAuthenticated ? (
               <div className="mt-2 flex items-center justify-between gap-2 border-t border-border/60 pt-3">
                 <Link
