@@ -19,6 +19,8 @@ From *"what is a kernel?"* to reasoning about schedulers, page tables, file syst
 
 ## Highlights
 
+
+
 | Feature | Description |
 | --- | --- |
 | **6 Core OS Modules** | Foundations, Processes & Scheduling, Memory Management, Storage & File Systems, Concurrency, and Networking & Isolation. |
