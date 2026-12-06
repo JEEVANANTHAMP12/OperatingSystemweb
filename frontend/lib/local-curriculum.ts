@@ -149,7 +149,7 @@ const parsedLessons: Array<LessonDetail & { module: ModuleRecord }> = Object.ent
     const mod =
       MODULES_META.find(
         (m) =>
-          m.slug === meta.moduleSlug ||
+          m.slug === (meta.moduleSlug ?? meta.module) ||
           m.title.toLowerCase() === (meta.module ?? "").toLowerCase(),
       ) ?? MODULES_META[(order - 1) % MODULES_META.length];
 
@@ -168,7 +168,7 @@ const parsedLessons: Array<LessonDetail & { module: ModuleRecord }> = Object.ent
       module: mod,
     };
   })
-  .sort((a, b) => a.order - b.order);
+  .sort((a, b) => a.module.order - b.module.order || a.order - b.order);
 
 export function getLocalCurriculum(): {
   modules: ModuleWithLessons[];

@@ -92,8 +92,11 @@ export function LearnPage() {
   const [detailError, setDetailError] = useState<string | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [showContent, setShowContent] = useState(false);
 
   const previousSlugRef = useRef<string | null>(null);
+
+  const localStorageKey = `os-learn-completed:${user?.id ?? "guest"}`;
 
   useEffect(() => {
     let active = true;
@@ -101,17 +104,38 @@ export function LearnPage() {
     Promise.all([getCurriculum(), getUserProgress(accessToken)]).then(
       ([curriculum, nextProgress]) => {
         if (!active) return;
+        let localIds: string[] = [];
+        try {
+          const raw = window.localStorage.getItem(localStorageKey);
+          if (raw) localIds = JSON.parse(raw) as string[];
+        } catch {
+          localIds = [];
+        }
+        const merged = [...nextProgress];
+        for (const id of localIds) {
+          if (!merged.some((row) => row.lesson_id === id)) {
+            merged.push({
+              id: `local-${id}`,
+              user_id: user?.id ?? "guest",
+              lesson_id: id,
+              completed: true,
+              completed_at: new Date().toISOString(),
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+            });
+          }
+        }
         setModules(curriculum.modules);
         setLessons(curriculum.lessons);
         setError(curriculum.error);
-        setProgress(nextProgress);
+        setProgress(merged);
         setLoading(false);
       },
     );
     return () => {
       active = false;
     };
-  }, [accessToken]);
+  }, [accessToken, localStorageKey, user?.id]);
 
   const completedIds = useMemo(
     () =>
@@ -156,6 +180,7 @@ export function LearnPage() {
   useEffect(() => {
     if (!activeSlug) return;
     let active = true;
+    setShowContent(false);
     setDetailLoading(true);
     setDetailError(null);
     setLesson(null);
@@ -230,10 +255,10 @@ export function LearnPage() {
 
   const takeaways = lesson
     ? getLessonTakeaways(readingContent, {
-        title: lesson.title,
-        module: lesson.module.title,
-        description: lesson.description,
-      })
+      title: lesson.title,
+      module: lesson.module.title,
+      description: lesson.description,
+    })
     : [];
 
   async function handleToggleProgress() {
@@ -246,23 +271,54 @@ export function LearnPage() {
       return;
     }
 
+    const nextCompleted = !isCompleted;
+    const nowIso = new Date().toISOString();
+    const optimisticRecord: ProgressRecord = {
+      id: `local-${lesson.id}`,
+      user_id: user?.id ?? "guest",
+      lesson_id: lesson.id,
+      completed: nextCompleted,
+      completed_at: nextCompleted ? nowIso : null,
+      created_at: nowIso,
+      updated_at: nowIso,
+    };
+
+    setProgress((current) => {
+      const updatedList = [
+        ...current.filter((row) => row.lesson_id !== lesson.id),
+        optimisticRecord,
+      ];
+      try {
+        const completedList = updatedList
+          .filter((row) => row.completed)
+          .map((row) => row.lesson_id);
+        window.localStorage.setItem(
+          localStorageKey,
+          JSON.stringify(completedList),
+        );
+      } catch {
+        // Ignore storage quota errors
+      }
+      return updatedList;
+    });
+
+    if (!accessToken) {
+      return;
+    }
+
     setSaving(true);
     try {
       const updated = await markLessonCompleted(
         accessToken,
         lesson.id,
-        !isCompleted,
+        nextCompleted,
       );
       setProgress((current) => [
         ...current.filter((row) => row.lesson_id !== lesson.id),
         updated,
       ]);
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 401) {
-        navigate(
-          `/login?callbackUrl=${encodeURIComponent(`/learn/${lesson.slug}`)}`,
-        );
-      }
+    } catch {
+      // Keep optimistic local completion state when backend doesn't have local lesson IDs
     } finally {
       setSaving(false);
     }
@@ -272,7 +328,7 @@ export function LearnPage() {
     <PageTransition className="min-h-dvh bg-muted/15">
       <LearnHero />
 
-      <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         {error ? (
           <div className="mb-6">
             <SetupNotice message={error} />
@@ -294,7 +350,7 @@ export function LearnPage() {
             </p>
           </div>
         ) : (
-          <div className="grid items-start gap-5 lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-6">
+          <div className="grid items-start gap-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-6 xl:grid-cols-[280px_minmax(0,1fr)_320px]">
             <aside className="order-2 w-full min-w-0 lg:order-1 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pr-1">
               <CurriculumSidebar
                 modules={modules}
@@ -358,186 +414,182 @@ export function LearnPage() {
                         moduleTitle={lesson.module.title}
                         duration={lesson.duration}
                         videoId={videoId}
-                        onStartReading={() =>
-                          document
-                            .getElementById("lesson-content")
-                            ?.scrollIntoView({
-                              behavior: "smooth",
-                              block: "start",
-                            })
-                        }
+                        onStartReading={() => {
+                          setShowContent(true);
+                          window.setTimeout(() => {
+                            document
+                              .getElementById("lesson-content")
+                              ?.scrollIntoView({
+                                behavior: "smooth",
+                                block: "start",
+                              });
+                          }, 50);
+                        }}
                       />
                       <KeyTakeaways takeaways={takeaways} />
                     </div>
 
-                    <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-                      {previous ? (
-                        <Link
-                          to={`/learn/${previous.slug}`}
-                          className={cn(
-                            buttonVariants({ variant: "outline", size: "lg" }),
-                            "h-9 justify-start gap-2 rounded-xl px-4 text-sm",
-                          )}
+                    {!showContent ? (
+                      <div className="mt-5 flex items-center justify-between gap-3">
+                        {previous ? (
+                          <Link
+                            to={`/learn/${previous.slug}`}
+                            className={cn(
+                              buttonVariants({ variant: "outline", size: "lg" }),
+                              "h-10 gap-2 rounded-xl px-5 text-sm font-medium",
+                            )}
+                          >
+                            <ArrowLeft className="size-4" />
+                            Previous
+                          </Link>
+                        ) : (
+                          <span />
+                        )}
+                        <Button
+                          size="lg"
+                          onClick={() => {
+                            setShowContent(true);
+                            window.setTimeout(() => {
+                              document
+                                .getElementById("lesson-content")
+                                ?.scrollIntoView({
+                                  behavior: "smooth",
+                                  block: "start",
+                                });
+                            }, 50);
+                          }}
+                          className="h-10 gap-2 rounded-xl px-5 text-sm font-medium"
+                        >
+                          Next: Read Lesson Content
+                          <ArrowRight className="size-4" />
+                        </Button>
+                      </div>
+                    ) : null}
+                  </section>
+
+                  {showContent ? (
+                    <>
+                      <LessonDiagram slug={lesson.slug} />
+
+                      <section
+                        id="lesson-content"
+                        className="scroll-mt-24 rounded-2xl border border-border/70 bg-card p-4 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.35)] sm:p-6 lg:p-8"
+                      >
+                        <div className="flex flex-col gap-3 border-b border-border/60 pb-4 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="flex items-center gap-2.5">
+                            <span className="grid size-8 place-items-center rounded-lg bg-muted text-muted-foreground">
+                              <BookOpen className="size-4" />
+                            </span>
+                            <div>
+                              <h3 className="text-lg font-semibold tracking-tight">
+                                Lesson content
+                              </h3>
+                              <p className="text-xs text-muted-foreground">
+                                Read the full lesson below.
+                              </p>
+                            </div>
+                          </div>
+                          <Badge
+                            variant="outline"
+                            className="w-fit gap-1 text-[10px] text-muted-foreground"
+                          >
+                            <Clock className="size-3" />
+                            {lesson.duration} read
+                          </Badge>
+                        </div>
+
+                        <div className="lesson-prose prose prose-neutral mt-6 max-w-none dark:prose-invert prose-headings:scroll-mt-24 prose-headings:font-semibold prose-a:text-foreground prose-code:rounded prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:font-mono prose-code:text-[0.85em] prose-code:font-normal prose-code:before:content-none prose-code:after:content-none prose-pre:bg-transparent prose-pre:p-0">
+                          <ReactMarkdown
+                            remarkPlugins={[remarkGfm]}
+                            rehypePlugins={[rehypeSlug, rehypeHighlight]}
+                            components={mdxComponents}
+                          >
+                            {readingContent}
+                          </ReactMarkdown>
+                        </div>
+
+                        <div className="mt-8 flex flex-col gap-4 rounded-xl border border-border/70 bg-muted/30 p-4 sm:flex-row sm:items-center sm:justify-between">
+                          <div>
+                            <p className="text-sm font-medium">
+                              {isCompleted
+                                ? "You have completed this lesson"
+                                : "Finished reading?"}
+                            </p>
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                              {isCompleted
+                                ? "Mark it incomplete if you want to revisit it later."
+                                : "Mark it complete to update your dashboard and streak."}
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            variant={isCompleted ? "outline" : "default"}
+                            onClick={handleToggleProgress}
+                            disabled={saving}
+                            className="gap-2"
+                          >
+                            {saving ? (
+                              <Loader2 className="size-4 animate-spin" />
+                            ) : isCompleted ? (
+                              <CheckCircle2 className="size-4 text-emerald-500" />
+                            ) : null}
+                            {isCompleted ? "Completed" : "Mark as complete"}
+                          </Button>
+                        </div>
+
+                        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-border/50 bg-muted/20 p-4">
+                          <span className="text-[11px] font-medium text-muted-foreground">
+                            Want to practice?
+                          </span>
+                          <Link
+                            to={`/challenge/lesson-${lesson.slug}`}
+                            className="flex items-center gap-1 text-sm text-sky-600 hover:underline dark:text-sky-400"
+                          >
+                            {lesson.title.toLowerCase().includes("memory") ||
+                              lesson.title.toLowerCase().includes("process") ? (
+                              <Terminal className="size-3" />
+                            ) : (
+                              <Code className="size-3" />
+                            )}
+                            Try the interactive challenge
+                          </Link>
+                        </div>
+                      </section>
+
+                      <div className="flex items-center justify-between gap-3">
+                        <Button
+                          variant="outline"
+                          size="lg"
+                          onClick={() => {
+                            setShowContent(false);
+                            document
+                              .getElementById("lesson-panel")
+                              ?.scrollIntoView({
+                                behavior: "smooth",
+                                block: "start",
+                              });
+                          }}
+                          className="h-10 gap-2 rounded-xl px-5 text-sm font-medium"
                         >
                           <ArrowLeft className="size-4" />
-                          Previous Lesson
-                        </Link>
-                      ) : (
-                        <span className="hidden sm:block" />
-                      )}
+                          Previous: Back to Video
+                        </Button>
 
-                      {next ? (
-                        <Link
-                          to={`/learn/${next.slug}`}
-                          className={cn(
-                            buttonVariants({ size: "lg" }),
-                            "h-9 justify-center gap-2 rounded-xl px-4 text-sm sm:ml-auto",
-                          )}
-                        >
-                          Next Lesson
-                          <ArrowRight className="size-4" />
-                        </Link>
-                      ) : null}
-                    </div>
-                  </section>
-
-                  <LessonDiagram slug={lesson.slug} />
-
-                  <section
-                    id="lesson-content"
-                    className="scroll-mt-24 rounded-2xl border border-border/70 bg-card p-4 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.35)] sm:p-6 lg:p-8"
-                  >
-                    <div className="flex flex-col gap-3 border-b border-border/60 pb-4 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="flex items-center gap-2.5">
-                        <span className="grid size-8 place-items-center rounded-lg bg-muted text-muted-foreground">
-                          <BookOpen className="size-4" />
-                        </span>
-                        <div>
-                          <h3 className="text-lg font-semibold tracking-tight">
-                            Lesson content
-                          </h3>
-                          <p className="text-xs text-muted-foreground">
-                            Read the full lesson below.
-                          </p>
-                        </div>
-                      </div>
-                      <Badge
-                        variant="outline"
-                        className="w-fit gap-1 text-[10px] text-muted-foreground"
-                      >
-                        <Clock className="size-3" />
-                        {lesson.duration} read
-                      </Badge>
-                    </div>
-
-                    <div className="lesson-prose prose prose-neutral mt-6 max-w-none dark:prose-invert prose-headings:scroll-mt-24 prose-headings:font-semibold prose-a:text-foreground prose-code:rounded prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:font-mono prose-code:text-[0.85em] prose-code:font-normal prose-code:before:content-none prose-code:after:content-none prose-pre:bg-transparent prose-pre:p-0">
-                      <ReactMarkdown
-                        remarkPlugins={[remarkGfm]}
-                        rehypePlugins={[rehypeSlug, rehypeHighlight]}
-                        components={mdxComponents}
-                      >
-                        {readingContent}
-                      </ReactMarkdown>
-                    </div>
-
-                    <div className="mt-8 flex flex-col gap-4 rounded-xl border border-border/70 bg-muted/30 p-4 sm:flex-row sm:items-center sm:justify-between">
-                      <div>
-                        <p className="text-sm font-medium">
-                          {isCompleted
-                            ? "You have completed this lesson"
-                            : "Finished reading?"}
-                        </p>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                          {isCompleted
-                            ? "Mark it incomplete if you want to revisit it later."
-                            : "Mark it complete to update your dashboard and streak."}
-                        </p>
-                      </div>
-                      <Button
-                        type="button"
-                        variant={isCompleted ? "outline" : "default"}
-                        onClick={handleToggleProgress}
-                        disabled={saving}
-                        className="gap-2"
-                      >
-                        {saving ? (
-                          <Loader2 className="size-4 animate-spin" />
-                        ) : isCompleted ? (
-                          <CheckCircle2 className="size-4 text-emerald-500" />
+                        {next ? (
+                          <Link
+                            to={`/learn/${next.slug}`}
+                            className={cn(
+                              buttonVariants({ size: "lg" }),
+                              "h-10 gap-2 rounded-xl px-5 text-sm font-medium",
+                            )}
+                          >
+                            Next: {next.title}
+                            <ArrowRight className="size-4" />
+                          </Link>
                         ) : null}
-                        {isCompleted ? "Completed" : "Mark as complete"}
-                      </Button>
-                    </div>
-
-                    <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-border/50 bg-muted/20 p-4">
-                      <span className="text-[11px] font-medium text-muted-foreground">
-                        Want to practice?
-                      </span>
-                      <Link
-                        to={`/challenge/lesson-${lesson.slug}`}
-                        className="flex items-center gap-1 text-sm text-sky-600 hover:underline dark:text-sky-400"
-                      >
-                        {lesson.title.toLowerCase().includes("memory") ||
-                        lesson.title.toLowerCase().includes("process") ? (
-                          <Terminal className="size-3" />
-                        ) : (
-                          <Code className="size-3" />
-                        )}
-                        Try the interactive challenge
-                      </Link>
-                    </div>
-                  </section>
-
-                  <TakeNotes
-                    storageKey={`os-learn-note:${user?.id ?? "guest"}:${lesson.id}`}
-                  />
-
-                  <nav
-                    aria-label="Lesson navigation"
-                    className="flex flex-col gap-2.5 rounded-2xl border border-border/70 bg-card p-4 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.35)] sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    {previous ? (
-                      <Link
-                        to={`/learn/${previous.slug}`}
-                        className={cn(
-                          buttonVariants({ variant: "outline", size: "lg" }),
-                          "h-auto justify-start gap-3 rounded-xl px-4 py-3 text-left",
-                        )}
-                      >
-                        <ArrowLeft className="size-4 shrink-0" />
-                        <span className="min-w-0">
-                          <span className="block text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                            Previous
-                          </span>
-                          <span className="block truncate text-sm font-medium">
-                            {previous.title}
-                          </span>
-                        </span>
-                      </Link>
-                    ) : (
-                      <span className="hidden sm:block" />
-                    )}
-
-                    {next ? (
-                      <Link
-                        to={`/learn/${next.slug}`}
-                        className={cn(
-                          buttonVariants({ size: "lg" }),
-                          "h-auto justify-end gap-3 rounded-xl px-4 py-3 text-right sm:ml-auto",
-                        )}
-                      >
-                        <span className="min-w-0">
-                          <span className="block text-[10px] font-medium uppercase tracking-[0.14em] text-background/60">
-                            Next
-                          </span>
-                          <span className="block truncate text-sm font-medium">
-                            {next.title}
-                          </span>
-                        </span>
-                        <ArrowRight className="size-4 shrink-0" />
-                      </Link>
-                    ) : null}
-                  </nav>
+                      </div>
+                    </>
+                  ) : null}
                 </>
               ) : null}
 
@@ -551,6 +603,42 @@ export function LearnPage() {
                 </div>
               ) : null}
             </main>
+
+            {!detailLoading && !detailError && lesson ? (
+              <aside className="order-3 w-full min-w-0 space-y-4 xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6rem)] xl:overflow-y-auto">
+                <TakeNotes
+                  storageKey={`os-learn-note:${user?.id ?? "guest"}:${lesson.id}`}
+                />
+                <div className="flex items-center justify-between gap-2">
+                  {previous ? (
+                    <Link
+                      to={`/learn/${previous.slug}`}
+                      className={cn(
+                        buttonVariants({ variant: "outline", size: "lg" }),
+                        "h-10 flex-1 gap-1.5 rounded-xl px-3 text-sm font-medium",
+                      )}
+                    >
+                      <ArrowLeft className="size-4" />
+                      Previous
+                    </Link>
+                  ) : (
+                    <span className="flex-1" />
+                  )}
+                  {next ? (
+                    <Link
+                      to={`/learn/${next.slug}`}
+                      className={cn(
+                        buttonVariants({ size: "lg" }),
+                        "h-10 flex-1 gap-1.5 rounded-xl px-3 text-sm font-medium",
+                      )}
+                    >
+                      Next
+                      <ArrowRight className="size-4" />
+                    </Link>
+                  ) : null}
+                </div>
+              </aside>
+            ) : null}
           </div>
         )}
       </div>

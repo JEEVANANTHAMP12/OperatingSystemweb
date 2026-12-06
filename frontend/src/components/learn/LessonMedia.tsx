@@ -15,7 +15,31 @@ type LessonVideoProps = {
   duration: string;
   videoId: string | null;
   onStartReading: () => void;
+  onVideoEnded?: () => void;
 };
+
+declare global {
+  interface Window {
+    YT?: {
+      Player: new (
+        el: HTMLElement,
+        opts: {
+          videoId: string;
+          host?: string;
+          playerVars?: Record<string, string | number>;
+          events?: {
+            onStateChange?: (e: { data: number }) => void;
+          };
+        },
+      ) => {
+        getCurrentTime?: () => number;
+        seekTo?: (seconds: number, allowSeekAhead: boolean) => void;
+        destroy?: () => void;
+      };
+    };
+    onYouTubeIframeAPIReady?: () => void;
+  }
+}
 
 type ThumbnailTier = "max" | "hq" | "none";
 
@@ -29,8 +53,11 @@ export function LessonVideo({
   duration,
   videoId,
   onStartReading,
+  onVideoEnded,
 }: LessonVideoProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const playerHostRef = useRef<HTMLDivElement>(null);
+  const maxWatchedRef = useRef(0);
   const [playing, setPlaying] = useState(false);
   const [thumb, setThumb] = useState<ThumbnailTier>("max");
   const minutes = parseDurationMinutes(duration);
@@ -38,7 +65,74 @@ export function LessonVideo({
   useEffect(() => {
     setPlaying(false);
     setThumb("max");
+    maxWatchedRef.current = 0;
   }, [videoId]);
+
+  useEffect(() => {
+    if (!playing || !videoId || !playerHostRef.current) return;
+
+    let cancelled = false;
+    let pollTimer: number | null = null;
+    let player: {
+      getCurrentTime?: () => number;
+      seekTo?: (seconds: number, allowSeekAhead: boolean) => void;
+      destroy?: () => void;
+    } | null = null;
+
+    const mountPlayer = () => {
+      if (cancelled || !playerHostRef.current || !window.YT?.Player) return;
+      player = new window.YT.Player(playerHostRef.current, {
+        videoId,
+        host: "https://www.youtube-nocookie.com",
+        playerVars: {
+          autoplay: 1,
+          rel: 0,
+          modestbranding: 1,
+          playsinline: 1,
+          disablekb: 1,
+        },
+        events: {
+          onStateChange: (event) => {
+            if (event.data === 0) {
+              onVideoEnded?.();
+            }
+          },
+        },
+      });
+
+      pollTimer = window.setInterval(() => {
+        const current = player?.getCurrentTime?.();
+        if (typeof current !== "number" || Number.isNaN(current)) return;
+        if (current > maxWatchedRef.current + 1.5) {
+          player?.seekTo?.(maxWatchedRef.current, true);
+        } else if (current > maxWatchedRef.current) {
+          maxWatchedRef.current = current;
+        }
+      }, 500);
+    };
+
+    if (window.YT?.Player) {
+      mountPlayer();
+    } else {
+      const prevReady = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => {
+        prevReady?.();
+        mountPlayer();
+      };
+      if (!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
+        const script = document.createElement("script");
+        script.src = "https://www.youtube.com/iframe_api";
+        script.async = true;
+        document.head.appendChild(script);
+      }
+    }
+
+    return () => {
+      cancelled = true;
+      if (pollTimer !== null) window.clearInterval(pollTimer);
+      player?.destroy?.();
+    };
+  }, [playing, videoId, onVideoEnded]);
 
   function handlePlay() {
     if (videoId) {
@@ -58,13 +152,10 @@ export function LessonVideo({
       className="group/video relative aspect-video overflow-hidden rounded-2xl bg-[#0a0f1e] text-white shadow-[0_28px_65px_-38px_rgba(2,6,23,0.9)]"
     >
       {playing && videoId ? (
-        <iframe
-          src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
+        <div
+          ref={playerHostRef}
           title={title}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
-          allowFullScreen
-          referrerPolicy="strict-origin-when-cross-origin"
-          className="absolute inset-0 z-30 h-full w-full border-0"
+          className="absolute inset-0 z-30 h-full w-full"
         />
       ) : (
         <>
