@@ -20,6 +20,18 @@ description: "FCFS, SSTF, SCAN, C-SCAN, LOOK, and C-LOOK."
 - SCAN and LOOK minimize head movement while avoiding starvation.
 
 
+## Official Study Notes & Exam Reference
+
+> **Textbook Reference:** Secondary storage and I/O subsystems manage mechanical/solid-state latencies and device diversity through standardized driver interfaces and scheduling.
+
+### Disk Scheduling Algorithms
+| Algorithm | Movement Pattern | Starvation? |
+| --- | --- | --- |
+| **FCFS** | Services requests in arrival order | No |
+| **SSTF** | Shortest Seek Time First (nearest track) | Yes |
+| **SCAN (Elevator)** | Sweeps end-to-end, reversing direction | No |
+| **C-SCAN** | Sweeps one way, jumps back to start | No (more uniform wait time) |
+
 ## Video Walkthrough
 
 - [Watch the video walkthrough](https://www.youtube.com/watch?v=9u0W7a4T0t8)

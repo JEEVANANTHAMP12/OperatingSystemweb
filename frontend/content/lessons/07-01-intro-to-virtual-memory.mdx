@@ -21,6 +21,22 @@ Pages are loaded into RAM only when accessed. Accessing an unloaded page trigger
 - Demand paging loads pages lazily on first access.
 
 
+## Official Study Notes & Exam Reference
+
+> **Textbook Reference:** **Virtual memory** separates logical memory as perceived by users from physical memory, allowing execution of processes that are not completely in RAM.
+
+### Demand Paging & Page Faults
+1. CPU references a page; MMU checks the **valid-invalid bit** in the page table.
+2. If invalid (`0`), hardware triggers a **page-fault trap** to the OS.
+3. OS locates the page on backing store (swap), finds a free frame (or evicts a victim), loads the page, updates the page table, and restarts the instruction.
+
+### Page Replacement Algorithms
+| Algorithm | Principle | Belady's Anomaly? |
+| --- | --- | --- |
+| **FIFO** | Evict oldest loaded page | Yes |
+| **Optimal (OPT)** | Evict page not used for longest future time | No (theoretical benchmark) |
+| **LRU** | Evict least recently used page | No (stack algorithm) |
+
 ## Video Walkthrough
 
 - [Watch the video walkthrough](https://www.youtube.com/watch?v=qlH4-oHnBb8)

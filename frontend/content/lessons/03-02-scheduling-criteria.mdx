@@ -23,6 +23,23 @@ description: "CPU utilization, throughput, turnaround time, waiting time, and re
 - Interactive systems prioritize low response time.
 
 
+## Official Study Notes & Exam Reference
+
+> **Textbook Reference:** CPU scheduling is the basis of multiprogrammed operating systems. By switching the CPU among processes, the OS makes the computer more productive.
+
+### Scheduling Metrics & Formulas
+- **Turnaround Time:** `Completion Time - Arrival Time`
+- **Waiting Time:** `Turnaround Time - Burst Time`
+- **Response Time:** `First CPU Allocation Time - Arrival Time`
+
+### Algorithm Comparison
+| Algorithm | Preemptive? | Starvation? | Optimal For |
+| --- | --- | --- | --- |
+| **FCFS** | No | No | Simplicity (suffers from Convoy Effect) |
+| **SJF / SRTF** | No / Yes | Yes (long jobs) | Minimum average waiting time |
+| **Round Robin** | Yes (Time Quantum `q`) | No | Fair time-sharing & responsiveness |
+| **Priority** | Optional | Yes (solved by **Aging**) | Real-time & differentiated workloads |
+
 ## Video Walkthrough
 
 - [Watch the video walkthrough](https://www.youtube.com/watch?v=zFnrUVqtiOY)

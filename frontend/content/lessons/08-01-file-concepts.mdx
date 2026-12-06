@@ -21,6 +21,20 @@ Text, binary, executable, and structured records.
 - A file is a named collection of related data stored on secondary storage.
 
 
+## Official Study Notes & Exam Reference
+
+> **Textbook Reference:** A **file** is a named collection of related information recorded on secondary storage, abstracted by the OS from physical disk blocks.
+
+### File Allocation Methods
+| Method | Sequential Access | Random Access | External Fragmentation? |
+| --- | --- | --- | --- |
+| **Contiguous** | Very Fast | Very Fast | Yes |
+| **Linked (FAT)** | Fast | Slow (pointer chasing) | No |
+| **Indexed (inode)** | Fast | Fast | No (small index-block overhead) |
+
+### Key Exam & Interview Points
+- **inode (Index Node):** Stores file metadata (permissions, size, timestamps) and direct/indirect pointers to data blocks—not the filename (which lives in the directory entry).
+
 ## Video Walkthrough
 
 - [Watch the video walkthrough](https://www.youtube.com/watch?v=0LtuQhNveuE)

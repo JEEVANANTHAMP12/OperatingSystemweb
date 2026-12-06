@@ -20,6 +20,23 @@ description: "Prevention, avoidance, detection, and recovery."
 - Lock ordering breaks Circular Wait and is the most practical prevention technique.
 
 
+## Official Study Notes & Exam Reference
+
+> **Textbook Reference:** A set of processes is in a **deadlock** state when every process in the set is waiting for an event that can be caused only by another process in the set.
+
+### Coffman Conditions (All 4 Must Hold Simultaneously)
+1. **Mutual Exclusion:** At least one resource must be held in a non-sharable mode.
+2. **Hold and Wait:** A process is holding at least one resource and waiting for additional resources held by others.
+3. **No Preemption:** Resources cannot be forcibly taken away; they must be released voluntarily.
+4. **Circular Wait:** A closed chain of processes exists where each waits for a resource held by the next.
+
+### Deadlock Handling Strategies
+| Strategy | Approach | Trade-off |
+| --- | --- | --- |
+| **Prevention** | Break at least one Coffman condition | Low device utilization |
+| **Avoidance (Banker's)** | Check if allocation leaves system in a **Safe State** | Requires knowing max resource claims upfront |
+| **Detection & Recovery** | Allow deadlocks, detect via Wait-For Graph, then abort/preempt | Runtime overhead during detection |
+
 ## Video Walkthrough
 
 - [Watch the video walkthrough](https://www.youtube.com/watch?v=7gT32b5s3sE)

@@ -31,6 +31,21 @@ When the OS switches the CPU from Process A to Process B, it saves A's registers
 - Processes form a parent-child tree rooted at PID 1.
 
 
+## Official Study Notes & Exam Reference
+
+> **Textbook Reference:** A **process** is a program in execution—an active entity with a program counter, registers, stack, heap, and data section—whereas a **program** is a passive executable file on disk.
+
+### Process Control Block (PCB) & Thread Comparison
+| Aspect | Process | Thread |
+| --- | --- | --- |
+| **Address Space** | Isolated virtual address space | Shares code, data, and open files with sibling threads |
+| **Context Switch Cost** | High (TLB flush, page table switch) | Low (only registers, PC, and stack pointer) |
+| **Communication** | Requires IPC (Pipes, Shared Memory, Sockets) | Direct via shared process memory (requires synchronization) |
+
+### Key Exam & Interview Points
+- **5-State Process Model:** `New -> Ready -> Running -> Waiting (Blocked) -> Terminated`.
+- **Context Switch:** Saving the state (PCB) of the currently running process and restoring the state of the next scheduled process.
+
 ## Video Walkthrough
 
 - [Watch the video walkthrough](https://www.youtube.com/watch?v=pSW9d3JuEqw)

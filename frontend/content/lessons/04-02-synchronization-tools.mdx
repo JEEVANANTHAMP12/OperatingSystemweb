@@ -28,6 +28,23 @@ A **monitor** is a high-level construct that bundles shared data with synchroniz
 - Monitors and condition variables reduce manual locking bugs.
 
 
+## Official Study Notes & Exam Reference
+
+> **Textbook Reference:** A **race condition** occurs when multiple processes or threads access and manipulate shared data concurrently, and the outcome depends on the particular order of execution.
+
+### Critical Section Requirements
+Every valid solution to the Critical Section Problem must satisfy all three conditions:
+1. **Mutual Exclusion:** At most one process can execute in its critical section at any time.
+2. **Progress:** If no process is in its critical section and some wish to enter, only those not in their remainder section can participate in deciding who enters next.
+3. **Bounded Waiting:** There is a bound on the number of times other processes can enter their critical sections after a process has made a request.
+
+### Synchronization Primitives
+| Primitive | Mechanism | Best Used For |
+| --- | --- | --- |
+| **Mutex** | Binary lock with ownership | Protecting a single shared resource |
+| **Semaphore** | Integer counter with `wait()` / `signal()` | Signaling & controlling `N` identical resources |
+| **Monitor** | High-level language construct with condition variables | Clean, deadlock-resistant encapsulation |
+
 ## Video Walkthrough
 
 - [Watch the video walkthrough](https://www.youtube.com/watch?v=XDIOC2EY5JE)

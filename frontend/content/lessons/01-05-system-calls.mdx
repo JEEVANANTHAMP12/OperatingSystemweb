@@ -41,6 +41,21 @@ close(fd);
 - Every file, network, and process operation ultimately uses system calls.
 
 
+## Official Study Notes & Exam Reference
+
+> **Textbook Reference (Silberschatz / Tanenbaum):** An operating system is a program that manages a computer's hardware, provides a basis for application programs, and acts as an intermediary between the computer user and the computer hardware.
+
+### Kernel vs. User Mode (Dual-Mode Operation)
+| Feature | User Mode (`Mode Bit = 1`) | Kernel Mode (`Mode Bit = 0`) |
+| --- | --- | --- |
+| **Privileges** | Restricted; cannot execute privileged instructions | Full hardware access; executes any CPU instruction |
+| **Memory Access** | Limited to process's own virtual address space | Accesses all physical & kernel memory |
+| **Transition** | Enters Kernel Mode via **System Call / Trap / Interrupt** | Returns to User Mode via `IRET` / `SYSRET` |
+
+### Key Exam & Interview Points
+- **Resource Allocator & Control Program:** The OS arbitrates conflicting requests for CPU time, memory space, file storage, and I/O devices.
+- **Interrupt-Driven Architecture:** Modern OSes are event-driven; hardware signals via interrupts and software signals via traps (exceptions or system calls).
+
 ## Video Walkthrough
 
 - [Watch the video walkthrough](https://www.youtube.com/watch?v=lhToWeuWWfw)
