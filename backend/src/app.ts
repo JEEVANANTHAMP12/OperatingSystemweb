@@ -79,19 +79,6 @@ export function createApp(): Application {
   app.set("trust proxy", 1);
   app.disable("x-powered-by");
 
-  if (process.env.NODE_ENV === "production") {
-    app.use((req, res, next) => {
-      if (req.headers["x-forwarded-proto"] !== "https") {
-        const host = req.headers.host;
-        if (host) {
-          res.redirect(301, `https://${host}${req.originalUrl}`);
-          return;
-        }
-      }
-      next();
-    });
-  }
-
   if (config.rateLimit.enabled) {
     const rateLimitMessage = {
       message: "Too many requests, please try again shortly.",
