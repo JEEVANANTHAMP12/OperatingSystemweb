@@ -1,5 +1,6 @@
 import express, { type Application, type Router } from "express";
 import cors from "cors";
+import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 
 import { config } from "./config";
@@ -75,7 +76,57 @@ function mountRoutes(
 export function createApp(): Application {
   const app = express();
 
+  app.set("trust proxy", 1);
   app.disable("x-powered-by");
+
+  if (process.env.NODE_ENV === "production") {
+    app.use((req, res, next) => {
+      if (req.headers["x-forwarded-proto"] !== "https") {
+        const host = req.headers.host;
+        if (host) {
+          res.redirect(301, `https://${host}${req.originalUrl}`);
+          return;
+        }
+      }
+      next();
+    });
+  }
+
+  if (config.rateLimit.enabled) {
+    const rateLimitMessage = {
+      message: "Too many requests, please try again shortly.",
+    };
+    app.use(
+      "/api",
+      rateLimit({
+        windowMs: config.rateLimit.windowMs,
+        limit: config.rateLimit.globalMax,
+        standardHeaders: "draft-7",
+        legacyHeaders: false,
+        message: rateLimitMessage,
+      }),
+    );
+    app.use(
+      "/api/auth",
+      rateLimit({
+        windowMs: config.rateLimit.windowMs,
+        limit: config.rateLimit.authMax,
+        standardHeaders: "draft-7",
+        legacyHeaders: false,
+        message: rateLimitMessage,
+      }),
+    );
+    app.use(
+      ["/api/progress", "/api/users", "/api/admin"],
+      rateLimit({
+        windowMs: config.rateLimit.windowMs,
+        limit: config.rateLimit.writeMax,
+        standardHeaders: "draft-7",
+        legacyHeaders: false,
+        message: rateLimitMessage,
+      }),
+    );
+  }
   app.use(
     helmet({
       // The API only serves JSON; default helmet headers (HSTS, nosniff, frame
@@ -94,6 +145,16 @@ export function createApp(): Application {
 
   const requestLogs = new RequestLogService();
   app.use(requestLogger(requestLogs));
+  app.use((req, res, next) => {
+    res.on("finish", () => {
+      if (res.statusCode === 401 || res.statusCode === 403) {
+        console.warn(
+          `[SECURITY] ${res.statusCode} ${req.method} ${req.originalUrl} from ${req.ip}`,
+        );
+      }
+    });
+    next();
+  });
 
   const supabase = new SupabaseService();
   const modules = new ModulesService();
@@ -132,7 +193,8 @@ export function createApp(): Application {
     },
   });
 
-  // Health (public) — /api/health
+  // Health (public) — /health and /api/health
+  mountRoutes(app, "", healthRoutes(supabase));
   mountRoutes(app, "/api", healthRoutes(supabase));
 
   // Auth (protected) — /api/auth/me
@@ -304,6 +366,9 @@ export function createApp(): Application {
         ? "Internal server error."
         : "The request could not be processed.";
 
+      if (isServerError) {
+        console.error("[API_ERROR]", err);
+      }
       res.locals.errorMessage = isServerError ? err instanceof Error ? err.message : undefined : undefined;
       res.status(isServerError ? 500 : status).json({ message });
     },

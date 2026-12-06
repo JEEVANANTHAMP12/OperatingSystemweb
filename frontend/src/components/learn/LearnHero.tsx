@@ -76,17 +76,7 @@ export function LearnHero() {
       <div className="pointer-events-none absolute inset-0 bg-grid opacity-[0.35] [mask-image:radial-gradient(ellipse_at_top,black_5%,transparent_70%)]" />
 
       <div className="relative mx-auto w-full max-w-7xl px-4 pb-10 pt-6 sm:px-6 lg:px-8 lg:pb-12">
-        <Link
-          to="/dashboard"
-          className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <span className="grid size-6 place-items-center rounded-full border border-border bg-background/80 shadow-sm">
-            <ArrowLeft className="size-3.5" />
-          </span>
-          Back to Dashboard
-        </Link>
-
-        <div className="mt-7 max-w-2xl lg:mt-9">
+        <div className="max-w-2xl">
           <h1 className="text-balance text-4xl font-bold tracking-[-0.035em] sm:text-5xl">
             Learn Operating Systems
           </h1>

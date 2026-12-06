@@ -12,7 +12,10 @@ export const registerSchema = z.object({
   password: z
     .string()
     .min(8, "Use at least 8 characters.")
-    .max(72, "Use 72 characters or fewer."),
+    .max(72, "Use 72 characters or fewer.")
+    .regex(/[A-Z]/, "Include at least one uppercase letter.")
+    .regex(/[a-z]/, "Include at least one lowercase letter.")
+    .regex(/[0-9]/, "Include at least one number."),
 });
 
 export const loginSchema = z.object({

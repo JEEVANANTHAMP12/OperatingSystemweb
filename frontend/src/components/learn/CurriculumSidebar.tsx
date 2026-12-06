@@ -225,12 +225,6 @@ export function CurriculumSidebar({
             );
           })}
         </div>
-
-        <p className="mt-4 border-t border-border/60 pt-3 text-[11px] leading-relaxed text-muted-foreground">
-          {modules.length} modules ·{" "}
-          {modules.reduce((sum, module) => sum + module.lessons.length, 0)}{" "}
-          lessons. Work through them in order or jump to any topic.
-        </p>
       </div>
     </aside>
   );

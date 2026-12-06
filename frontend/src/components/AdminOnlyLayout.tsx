@@ -25,6 +25,7 @@ import {
 
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UserAvatar } from "@/components/user-avatar";
+import { NotFoundPage } from "@/src/pages/NotFoundPage";
 import { TopBar } from "@/src/components/top-bar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -97,12 +98,8 @@ export function AdminOnlyLayout() {
     );
   }
 
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-
-  if (!isAdmin) {
-    return <Navigate to="/dashboard" replace />;
+  if (!user || !isAdmin) {
+    return <NotFoundPage />;
   }
 
   const section = pathname.startsWith("/admin/profile")

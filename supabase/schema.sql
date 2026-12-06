@@ -309,11 +309,11 @@ grant select on public.challenges to anon, authenticated;
 grant select, insert, update, delete on public.challenges to service_role;
 grant select, insert, update, delete on public.user_challenge_progress to authenticated;
 grant select, insert, update, delete on public.user_challenge_progress to service_role;
-grant select on public.certifications to anon, authenticated;
+grant select on public.certifications to authenticated;
 grant select, insert, update, delete on public.certifications to service_role;
 grant select on public.badges to anon, authenticated;
 grant select, insert, update, delete on public.badges to service_role;
-grant select, insert, update, delete on public.user_badges to authenticated;
+grant select on public.user_badges to authenticated;
 grant select, insert, update, delete on public.user_badges to service_role;
 
 alter table public.challenges enable row level security;
@@ -349,9 +349,6 @@ create policy "Users can view their own certifications"
   using (auth.uid() = user_id);
 
 drop policy if exists "Certifications are publicly readable" on public.certifications;
-create policy "Certifications are publicly readable"
-  on public.certifications for select
-  using (true);
 
 drop policy if exists "Badges are publicly readable" on public.badges;
 create policy "Badges are publicly readable"
@@ -364,6 +361,3 @@ create policy "Users can view their own badges"
   using (auth.uid() = user_id);
 
 drop policy if exists "Users can insert their own badges" on public.user_badges;
-create policy "Users can insert their own badges"
-  on public.user_badges for insert
-  with check (auth.uid() = user_id);

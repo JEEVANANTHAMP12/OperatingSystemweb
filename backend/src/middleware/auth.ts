@@ -47,6 +47,9 @@ export function createAuthMiddleware(options: AuthMiddlewareOptions = {}) {
     const token = extractToken(req);
 
     if (!token) {
+      console.warn(
+        `[AUTH_FAIL] Missing bearer token: ${req.method} ${req.originalUrl} from ${req.ip}`,
+      );
       res.status(401).json({ message: "Missing bearer token." });
       return;
     }
@@ -55,6 +58,9 @@ export function createAuthMiddleware(options: AuthMiddlewareOptions = {}) {
       const payload = await verifier.verify(token);
 
       if (!payload.sub || typeof payload.sub !== "string") {
+        console.warn(
+          `[AUTH_FAIL] Token missing sub: ${req.method} ${req.originalUrl} from ${req.ip}`,
+        );
         res.status(401).json({ message: "Token is missing a subject." });
         return;
       }
@@ -76,6 +82,9 @@ export function createAuthMiddleware(options: AuthMiddlewareOptions = {}) {
 
       next();
     } catch {
+      console.warn(
+        `[AUTH_FAIL] Invalid or expired token: ${req.method} ${req.originalUrl} from ${req.ip}`,
+      );
       res.status(401).json({ message: "Invalid or expired token." });
     }
   };

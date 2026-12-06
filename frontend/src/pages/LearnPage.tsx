@@ -293,8 +293,8 @@ export function LearnPage() {
             </p>
           </div>
         ) : (
-          <div className="grid items-start gap-5 lg:grid-cols-[360px_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)]">
-            <div className="order-2 min-w-0 lg:order-1">
+          <div className="grid items-start gap-5 lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-6">
+            <aside className="order-2 w-full min-w-0 lg:order-1 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pr-1">
               <CurriculumSidebar
                 modules={modules}
                 completedIds={completedIds}
@@ -302,9 +302,9 @@ export function LearnPage() {
                 activeModuleId={activeModuleId}
                 percent={percent}
               />
-            </div>
+            </aside>
 
-            <div
+            <main
               id="lesson-panel"
               className="order-1 min-w-0 scroll-mt-24 space-y-5 lg:order-2"
             >
@@ -549,7 +549,7 @@ export function LearnPage() {
                   </p>
                 </div>
               ) : null}
-            </div>
+            </main>
           </div>
         )}
       </div>
