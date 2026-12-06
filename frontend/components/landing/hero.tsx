@@ -40,7 +40,7 @@ function TerminalWindow() {
             </p>
             <p className="text-zinc-500">booting learning environment...</p>
             <p>
-              <span className="text-sky-400">✓</span> 6 modules loaded
+              <span className="text-sky-400">✓</span> 10 modules · 39 lessons loaded
             </p>
             <p>
               <span className="text-sky-400">✓</span> lesson content mounted
