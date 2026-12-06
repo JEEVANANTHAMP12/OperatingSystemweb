@@ -240,6 +240,7 @@ VITE_SUPABASE_ANON_KEY=your-anon-key
 VITE_API_URL=https://your-api.example.com
 ```
 
+<<<<<<< HEAD
 ### API — Render or Railway
 
 Blueprint configs are included in [`render.yaml`](render.yaml) and [`railway.toml`](railway.toml).
@@ -286,3 +287,8 @@ Please report vulnerabilities privately — see [`SECURITY.md`](SECURITY.md). Do
 <sub>Built with TypeScript and curiosity.</sub>
 
 </div>
+=======
+## Contributors
+
+- [KRISHNAKUMARP20](https://github.com/KRISHNAKUMARP20)
+>>>>>>> 5509a1b (Add KRISHNAKUMARP20 GitHub link to README.md)
