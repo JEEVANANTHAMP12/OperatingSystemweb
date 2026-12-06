@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" fill="none" role="img" aria-labelledby="banner-title banner-desc">
+  <title id="banner-title">OS.learn — Learn operating systems from first principles</title>
+  <desc id="banner-desc">A free, code-first operating systems curriculum with 10 modules and 39 lessons.</desc>
+
+  <defs>
+    <clipPath id="clip">
+      <rect width="1280" height="420" rx="28" />
+    </clipPath>
+
+    <linearGradient id="bg" x1="0" y1="0" x2="1280" y2="420" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F8FAFC" />
+      <stop offset="0.55" stop-color="#F1F5F9" />
+      <stop offset="1" stop-color="#EEF2FF" />
+    </linearGradient>
+
+    <linearGradient id="headline" x1="72" y1="280" x2="690" y2="280" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0369A1" />
+      <stop offset="0.52" stop-color="#6D28D9" />
+      <stop offset="1" stop-color="#047857" />
+    </linearGradient>
+
+    <radialGradient id="glow-sky" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1110 10) rotate(132) scale(440 360)">
+      <stop stop-color="#38BDF8" stop-opacity="0.22" />
+      <stop offset="1" stop-color="#38BDF8" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="glow-violet" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(680 430) rotate(-38) scale(400 320)">
+      <stop stop-color="#A78BFA" stop-opacity="0.2" />
+      <stop offset="1" stop-color="#A78BFA" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="glow-emerald" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(720 60) rotate(90) scale(280 200)">
+      <stop stop-color="#34D399" stop-opacity="0.12" />
+      <stop offset="1" stop-color="#34D399" stop-opacity="0" />
+    </radialGradient>
+
+    <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <path d="M44 0H0V44" stroke="#0F172A" stroke-opacity="0.045" />
+    </pattern>
+
+    <linearGradient id="ring" x1="826" y1="120" x2="1220" y2="310" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0EA5E9" />
+      <stop offset="0.55" stop-color="#8B5CF6" />
+      <stop offset="1" stop-color="#10B981" />
+    </linearGradient>
+  </defs>
+
+  <g clip-path="url(#clip)">
+    <rect width="1280" height="420" fill="url(#bg)" />
+    <rect width="1280" height="420" fill="url(#grid)" />
+    <rect width="1280" height="420" fill="url(#glow-sky)" />
+    <rect width="1280" height="420" fill="url(#glow-violet)" />
+    <rect width="1280" height="420" fill="url(#glow-emerald)" />
+
+    <!-- Orbit decoration -->
+    <circle cx="1040" cy="210" r="216" stroke="url(#ring)" stroke-opacity="0.28" />
+    <circle cx="1040" cy="210" r="178" stroke="#0F172A" stroke-opacity="0.07" />
+    <circle cx="1040" cy="210" r="140" stroke="#0F172A" stroke-opacity="0.05" />
+    <circle cx="866" cy="101" r="5" fill="#0EA5E9" />
+    <circle cx="1211" cy="286" r="4" fill="#8B5CF6" />
+    <circle cx="950" cy="392" r="3.5" fill="#10B981" />
+
+    <!-- Eyebrow -->
+    <text x="72" y="132" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700" letter-spacing="4.4" fill="#0284C7">OS.LEARN / OPEN CURRICULUM</text>
+
+    <!-- Headline -->
+    <text x="72" y="216" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="56" font-weight="700" letter-spacing="-2" fill="#0F172A">Operating systems,</text>
+    <text x="72" y="280" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="56" font-weight="700" letter-spacing="-2" fill="url(#headline)">from first principles.</text>
+
+    <!-- Supporting line -->
+    <text x="72" y="326" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#475569">Schedulers, page tables, concurrency, file systems —</text>
+    <text x="72" y="351" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#475569">the whole machine, not just the buzzwords.</text>
+
+    <!-- Pills -->
+    <rect x="72" y="374" width="128" height="32" rx="16" fill="#FFFFFF" fill-opacity="0.72" stroke="#0F172A" stroke-opacity="0.1" />
+    <circle cx="90" cy="390" r="4" fill="#0EA5E9" />
+    <text x="102" y="395" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" font-weight="600" fill="#334155">10 modules</text>
+
+    <rect x="212" y="374" width="120" height="32" rx="16" fill="#FFFFFF" fill-opacity="0.72" stroke="#0F172A" stroke-opacity="0.1" />
+    <circle cx="230" cy="390" r="4" fill="#8B5CF6" />
+    <text x="242" y="395" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" font-weight="600" fill="#334155">39 lessons</text>
+
+    <rect x="344" y="374" width="122" height="32" rx="16" fill="#FFFFFF" fill-opacity="0.72" stroke="#0F172A" stroke-opacity="0.1" />
+    <circle cx="362" cy="390" r="4" fill="#10B981" />
+    <text x="374" y="395" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" font-weight="600" fill="#334155">100% free</text>
+
+    <!-- Terminal -->
+    <rect x="736" y="82" width="472" height="256" rx="18" fill="#0B1220" />
+    <rect x="736.5" y="82.5" width="471" height="255" rx="17.5" stroke="#FFFFFF" stroke-opacity="0.1" />
+    <path d="M736 124H1208" stroke="#FFFFFF" stroke-opacity="0.08" />
+
+    <circle cx="762" cy="103" r="5" fill="#F87171" />
+    <circle cx="780" cy="103" r="5" fill="#FBBF24" />
+    <circle cx="798" cy="103" r="5" fill="#34D399" />
+    <text x="820" y="108" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" fill="#94A3B8">os-learn — bash</text>
+
+    <text x="768" y="160" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#E2E8F0"><tspan fill="#34D399">$</tspan> ./start --free</text>
+    <text x="768" y="188" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#64748B">booting learning environment...</text>
+    <text x="768" y="218" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#CBD5E1"><tspan fill="#38BDF8">✓</tspan> 10 modules · 39 lessons loaded</text>
+    <text x="768" y="244" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#CBD5E1"><tspan fill="#38BDF8">✓</tspan> progress tracking ready</text>
+    <text x="768" y="270" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#CBD5E1"><tspan fill="#38BDF8">✓</tspan> challenges + XP enabled</text>
+    <text x="768" y="302" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#E2E8F0"><tspan fill="#34D399">$</tspan></text>
+    <rect x="790" y="289" width="9" height="16" rx="2" fill="#E2E8F0" fill-opacity="0.9" />
+
+    <rect x="0.5" y="0.5" width="1279" height="419" rx="27.5" stroke="#0F172A" stroke-opacity="0.08" />
+  </g>
+</svg>
