@@ -24,50 +24,9 @@ A free, code-first curriculum that takes you from _what is a kernel?_ to reasoni
 
 ---
 
-## Overview
+## Highlights
 
-Most operating systems courses stop at definitions. OS.learn starts at the mechanism and builds the abstraction on top of it — so page tables, context switches, and file-system writes stop being trivia and start making sense.
-
-The result is a complete learning platform, not just a lesson dump:
-
-- **A guided path** through 10 modules and 39 lessons, from kernel basics to security and isolation.
-- **A distraction-free reader** with diagrams, syntax-highlighted code, and embedded video walkthroughs.
-- **Real progression** with XP, streaks, lesson completion, interactive challenges, and badges.
-- **An operations console** for admins to inspect learners, analytics, and system health.
-
-> [!NOTE]
-> This repository contains the full stack: a React 19 SPA, an Express API with a built-in load balancer and shared rate limiter, and a Supabase Postgres schema protected by row-level security.
-
----
-
-## Features
-
-| | Feature | What it gives you |
-| :-: | --- | --- |
-| 🧭 | **A real learning path** | 10 ordered modules and 39 lessons, with module overviews, level and duration badges, and a guided sequence. |
-| ⚡ | **Instant lessons** | MDX content is bundled into the frontend at build time via `import.meta.glob` — navigation feels local because it is. |
-| 🧪 | **Interactive challenges** | Per-lesson quiz, terminal, and code challenges with server-side evaluation, attempts, XP, and completion tracking. |
-| 📈 | **Progress that sticks** | Dashboard, streaks, XP, completed lessons, challenge progress, and badges backed by Supabase. |
-| 🛠️ | **Admin console** | User management, learning analytics, and live system status behind a strict admin role gate. |
-| 🎨 | **Crafted interface** | Geist typography, OKLCH design tokens, light/dark themes, responsive layouts, and reduced-motion support. |
-
----
-
-## Tech stack
-
-<div align="center">
-
-[![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=0F172A)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![Express](https://img.shields.io/badge/Express-4-000000?style=flat-square&logo=express&logoColor=white)](https://expressjs.com/)
-[![Supabase](https://img.shields.io/badge/Supabase-Auth_%26_Postgres-3FCF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com/)
-[![Node.js](https://img.shields.io/badge/Node.js-22-5FA04E?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
-
-</div>
-
-| Layer | Tools |
+| Feature | Description |
 | --- | --- |
 | **Frontend** | React 19, TypeScript, Vite 6, Tailwind CSS v4, shadcn/ui, React Router 7, Framer Motion, `react-markdown` + `rehype` / `remark` |
 | **Backend** | Node.js 22, Express 4, Zod 4, JWT/JWKS verification, Helmet, `express-rate-limit` |
