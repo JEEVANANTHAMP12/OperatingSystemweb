@@ -1,0 +1,21 @@
+---
+title: "5.1 Deadlock Characterization"
+slug: "deadlock-characterization"
+module: "deadlocks"
+order: 1
+duration: "12 min"
+level: "Intermediate"
+description: "The four Coffman conditions required for a deadlock to occur."
+---
+
+## Four Necessary Conditions
+
+A deadlock can only happen if **all four** hold simultaneously:
+1. **Mutual Exclusion**: At least one resource is non-shareable.
+2. **Hold and Wait**: A process holds one resource while waiting for another.
+3. **No Preemption**: Resources cannot be forcibly taken away.
+4. **Circular Wait**: A closed chain of processes each waiting for a resource held by the next.
+
+## Key Takeaways
+
+- Breaking any single one of the four conditions prevents deadlock.

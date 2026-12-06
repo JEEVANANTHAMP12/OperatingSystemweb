@@ -1,0 +1,24 @@
+---
+title: "6.2 Contiguous Memory Allocation"
+slug: "contiguous-memory-allocation"
+module: "memory-management"
+order: 2
+duration: "14 min"
+level: "Intermediate"
+description: "Fixed vs dynamic partitioning, First/Best/Worst Fit, and fragmentation."
+---
+
+## Partitioning & Fit Strategies
+
+- **First Fit**: Allocate the first hole big enough.
+- **Best Fit**: Allocate the smallest hole big enough.
+- **Worst Fit**: Allocate the largest hole.
+
+## Fragmentation
+
+- **Internal Fragmentation**: Wasted space *inside* an allocated block.
+- **External Fragmentation**: Free memory scattered in small holes that can't satisfy a large request.
+
+## Key Takeaways
+
+- Contiguous allocation suffers from external fragmentation, which paging solves.

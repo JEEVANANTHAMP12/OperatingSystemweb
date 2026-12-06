@@ -1,0 +1,21 @@
+---
+title: "5.3 Banker's Algorithm"
+slug: "bankers-algorithm"
+module: "deadlocks"
+order: 3
+duration: "16 min"
+level: "Advanced"
+description: "Resource Allocation Graph, Safety Algorithm, and Resource Request Algorithm."
+---
+
+## Resource Allocation Graph (RAG)
+
+A directed graph of processes and resources. If each resource has 1 instance, a cycle means deadlock.
+
+## Safety & Resource Request Algorithms
+
+The **Banker's Algorithm** simulates granting a request and checks if there is still a **safe sequence** of processes that can all finish without deadlocking.
+
+## Key Takeaways
+
+- Banker's Algorithm avoids deadlock by never entering an unsafe state.

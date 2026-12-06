@@ -1,0 +1,28 @@
+---
+title: "4.1 Race Conditions & Critical Section"
+slug: "race-conditions-and-critical-section"
+module: "process-synchronization"
+order: 1
+duration: "14 min"
+level: "Intermediate"
+description: "Race conditions, the critical section problem, and the 3 requirements for a valid solution."
+---
+
+## Race Condition
+
+A **race condition** occurs when multiple threads/processes access and modify shared data concurrently, and the final result depends on the exact timing of execution.
+
+## Critical Section Problem
+
+The **critical section** is the code segment where shared resources are accessed. Only one thread should execute in its critical section at a time.
+
+## Three Requirements
+
+1. **Mutual Exclusion**: Only one thread in the critical section at a time.
+2. **Progress**: If no one is in the critical section, someone waiting must be able to enter.
+3. **Bounded Waiting**: No thread waits forever (prevents starvation).
+
+## Key Takeaways
+
+- Race conditions happen when unsynchronized threads mutate shared state.
+- A valid critical section solution satisfies Mutual Exclusion, Progress, and Bounded Waiting.

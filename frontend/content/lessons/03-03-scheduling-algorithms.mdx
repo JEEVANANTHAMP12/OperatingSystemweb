@@ -1,0 +1,31 @@
+---
+title: "3.3 Scheduling Algorithms"
+slug: "scheduling-algorithms"
+module: "cpu-scheduling"
+order: 3
+duration: "18 min"
+level: "Intermediate"
+description: "FCFS, SJF, SRTF, Priority, Round Robin, Multilevel Queue, and MLFQ."
+---
+
+## FCFS & SJF / SRTF
+
+- **FCFS (First Come First Serve)**: Simple queue, but suffers from the *convoy effect* when a long job blocks short ones.
+- **SJF (Shortest Job First)**: Optimal average waiting time, but requires knowing burst lengths.
+- **SRTF**: Preemptive version of SJF.
+
+## Priority & Round Robin
+
+- **Priority Scheduling**: Runs highest-priority process first; can cause *starvation* (solved with *aging*).
+- **Round Robin (RR)**: Gives each process a fixed **time quantum** `q` in a circular queue—great for time-sharing.
+
+## Multilevel & Feedback Queues
+
+- **Multilevel Queue**: Separate queues for foreground (interactive) and background (batch) jobs.
+- **Multilevel Feedback Queue (MLFQ)**: Allows processes to move between queues based on their CPU behavior.
+
+## Key Takeaways
+
+- FCFS is simple but can cause long waiting times.
+- Round Robin guarantees fairness using a time quantum.
+- MLFQ adapts dynamically to both interactive and CPU-bound workloads.

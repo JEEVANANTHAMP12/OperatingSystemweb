@@ -21,6 +21,7 @@ import { SetupNotice } from "@/components/setup-notice";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CurriculumSidebar } from "@/src/components/learn/CurriculumSidebar";
+import { PageTransition } from "@/src/components/ui/PageTransition";
 import { LearnHero } from "@/src/components/learn/LearnHero";
 import { LessonDiagram } from "@/src/components/learn/LessonDiagram";
 import { KeyTakeaways, LessonVideo } from "@/src/components/learn/LessonMedia";
@@ -268,7 +269,7 @@ export function LearnPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-muted/15">
+    <PageTransition className="min-h-dvh bg-muted/15">
       <LearnHero />
 
       <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
@@ -553,6 +554,6 @@ export function LearnPage() {
           </div>
         )}
       </div>
-    </div>
+    </PageTransition>
   );
 }

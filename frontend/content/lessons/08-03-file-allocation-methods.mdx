@@ -1,0 +1,19 @@
+---
+title: "8.3 File Allocation Methods"
+slug: "file-allocation-methods"
+module: "file-systems"
+order: 3
+duration: "14 min"
+level: "Intermediate"
+description: "Contiguous, linked, indexed, and linked indexed allocation."
+---
+
+## Allocation Methods
+
+- **Contiguous**: Fast sequential access, but external fragmentation.
+- **Linked**: Each block points to the next; no external fragmentation, slow random access.
+- **Indexed**: An index block stores pointers to all data blocks (fast random access).
+
+## Key Takeaways
+
+- Indexed allocation (used by Unix inodes) supports fast random and sequential access.

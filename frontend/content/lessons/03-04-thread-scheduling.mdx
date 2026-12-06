@@ -1,0 +1,23 @@
+---
+title: "3.4 Thread Scheduling"
+slug: "thread-scheduling"
+module: "cpu-scheduling"
+order: 4
+duration: "12 min"
+level: "Intermediate"
+description: "Contention scope (PCS vs SCS) and scheduler activations."
+---
+
+## Contention Scope
+
+- **Process-Contention Scope (PCS)**: User-level threads compete for CPU time within the same process.
+- **System-Contention Scope (SCS)**: Kernel-level threads compete across all processes in the entire system.
+
+## Scheduler Activations
+
+A mechanism where the kernel provides virtual processors (LWPs) to a user-space thread library and sends *upcalls* when threads block or unblock.
+
+## Key Takeaways
+
+- Kernel-level threads are scheduled using System-Contention Scope (SCS).
+- Scheduler activations coordinate user-space thread libraries with the kernel.

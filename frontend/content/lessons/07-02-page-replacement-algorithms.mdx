@@ -1,0 +1,20 @@
+---
+title: "7.2 Page Replacement Algorithms"
+slug: "page-replacement-algorithms"
+module: "virtual-memory"
+order: 2
+duration: "16 min"
+level: "Intermediate"
+description: "FIFO, Optimal, LRU, Clock/Second Chance, and counting-based algorithms."
+---
+
+## Algorithms
+
+- **FIFO**: Evicts the oldest page (can suffer from *Belady's Anomaly*).
+- **Optimal**: Evicts the page unused for the longest time in the future (theoretical benchmark).
+- **LRU (Least Recently Used)**: Evicts the page unused for the longest time in the past.
+- **Clock / Second Chance**: Approximates LRU using a reference bit.
+
+## Key Takeaways
+
+- LRU and Clock are widely used in real OS kernels.

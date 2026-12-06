@@ -1,0 +1,32 @@
+---
+title: "1.4 Operating System Structure"
+slug: "operating-system-structure"
+module: "introduction-to-operating-systems"
+order: 4
+duration: "14 min"
+level: "Intermediate"
+description: "Monolithic, microkernel, hybrid, layered, and modular kernel architectures."
+---
+
+## Monolithic Kernel
+
+All core OS services—scheduling, memory, file systems, device drivers—run together in kernel space. **Pros**: Very fast communication. **Cons**: A bug in one driver can crash the entire system. (Example: traditional Unix/Linux).
+
+## Microkernel
+
+Keeps only the bare minimum (IPC, basic scheduling, memory) in kernel space and runs file systems and drivers in user space. **Pros**: High reliability and isolation. **Cons**: More message-passing overhead.
+
+## Hybrid Kernel
+
+Combines both worlds: keeps performance-critical services in kernel space while isolating others. Examples: Windows NT, macOS (XNU).
+
+## Layered & Modular Approaches
+
+- **Layered**: Organizes the OS into strict hierarchical layers where each layer only calls the one below it.
+- **Modular**: Uses loadable kernel modules (LKMs) so drivers and file systems can be added or removed at runtime without rebooting.
+
+## Key Takeaways
+
+- Monolithic kernels trade isolation for speed; microkernels trade speed for isolation.
+- Modern OSs like Linux use loadable modules for flexibility.
+- Hybrid kernels power Windows and macOS.

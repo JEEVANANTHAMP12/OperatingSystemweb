@@ -1,0 +1,42 @@
+---
+title: "2.1 Process Concept"
+slug: "process-concept"
+module: "processes-and-threads"
+order: 1
+duration: "14 min"
+level: "Beginner"
+description: "What a process is, process vs program, PCB, and the 5-state process lifecycle."
+---
+
+## What is a Process?
+
+A **process** is a program in execution. While a program is a passive file sitting on disk, a process is active—it has a program counter, registers, stack, heap, and open files.
+
+## Process vs Program
+
+- **Program**: Passive, static executable on disk.
+- **Process**: Active, dynamic instance in memory with its own state and resources. One program can have many running processes.
+
+## Process Control Block (PCB)
+
+The kernel tracks every process using a **PCB** containing:
+- Process ID (PID)
+- Current state (Ready, Running, etc.)
+- CPU registers & Program Counter
+- Memory limits / page table pointer
+- Open file descriptors
+
+## Process State Diagram
+
+A process moves through five primary states:
+1. **New**: Being created.
+2. **Ready**: Waiting in the ready queue for a CPU core.
+3. **Running**: Actively executing instructions on the CPU.
+4. **Waiting (Blocked)**: Waiting for I/O or an event.
+5. **Terminated**: Finished execution and awaiting cleanup.
+
+## Key Takeaways
+
+- A program is passive; a process is an active execution instance.
+- The PCB is the kernel's data structure for everything about a process.
+- Processes transition between New, Ready, Running, Waiting, and Terminated.

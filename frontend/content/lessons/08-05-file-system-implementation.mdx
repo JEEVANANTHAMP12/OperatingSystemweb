@@ -1,0 +1,21 @@
+---
+title: "8.5 File System Implementation"
+slug: "file-system-implementation"
+module: "file-systems"
+order: 5
+duration: "15 min"
+level: "Intermediate"
+description: "Virtual File System (VFS), Linux inodes, and journaling file systems."
+---
+
+## VFS & Inodes
+
+**VFS** provides a unified interface (`open`, `read`, `write`) across `ext4`, `NTFS`, `FAT32`, and network file systems. **Inodes** store file metadata and block pointers.
+
+## Journaling
+
+Writes metadata changes to a **journal** before applying them, enabling fast crash recovery.
+
+## Key Takeaways
+
+- VFS decouples system calls from specific on-disk file system formats.

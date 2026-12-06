@@ -1,0 +1,31 @@
+---
+title: "2.2 Process Operations"
+slug: "process-operations"
+module: "processes-and-threads"
+order: 2
+duration: "14 min"
+level: "Intermediate"
+description: "Process creation, termination, hierarchies, and context switching."
+---
+
+## Process Creation
+
+A parent process creates a child process (e.g., via `fork()` in Unix/Linux). The child can either run the same program or load a new one using `exec()`.
+
+## Process Termination
+
+A process finishes normally with `exit()`, or can be terminated by its parent (`kill()`). When a child exits, its parent collects its exit status via `wait()`.
+
+## Process Hierarchies
+
+Processes form a tree rooted at `init` / `systemd` (PID 1). Every process has a parent PID (PPID).
+
+## Context Switching
+
+When the OS switches the CPU from Process A to Process B, it saves A's registers and program counter into A's PCB and loads B's saved state from B's PCB. Context switching is pure overhead, so OSs minimize it.
+
+## Key Takeaways
+
+- fork() duplicates a process; exec() replaces its memory image.
+- Context switching saves and restores CPU state via the PCB.
+- Processes form a parent-child tree rooted at PID 1.

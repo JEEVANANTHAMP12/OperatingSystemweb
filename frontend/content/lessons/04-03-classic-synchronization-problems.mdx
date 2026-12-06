@@ -1,0 +1,26 @@
+---
+title: "4.3 Classic Synchronization Problems"
+slug: "classic-synchronization-problems"
+module: "process-synchronization"
+order: 3
+duration: "16 min"
+level: "Intermediate"
+description: "Producer-Consumer, Readers-Writers, Dining Philosophers, and Sleeping Barber."
+---
+
+## Producer-Consumer (Bounded Buffer)
+
+Producers add items to a fixed-size buffer; consumers remove them. Solved using a mutex plus `empty` and `full` counting semaphores.
+
+## Readers-Writers Problem
+
+Multiple readers can read simultaneously, but a writer needs exclusive access.
+
+## Dining Philosophers & Sleeping Barber
+
+- **Dining Philosophers**: 5 philosophers, 5 chopsticks—demonstrates deadlock and starvation.
+- **Sleeping Barber**: Models a bounded waiting room with a single server.
+
+## Key Takeaways
+
+- Classic problems model real-world concurrency patterns like queues, caches, and resource pools.

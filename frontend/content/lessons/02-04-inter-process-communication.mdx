@@ -1,0 +1,32 @@
+---
+title: "2.4 Inter-Process Communication (IPC)"
+slug: "inter-process-communication"
+module: "processes-and-threads"
+order: 4
+duration: "14 min"
+level: "Intermediate"
+description: "Shared memory, message passing, pipes, sockets, and signals."
+---
+
+## Shared Memory vs Message Passing
+
+- **Shared Memory**: Two processes map the same physical memory region. Extremely fast, but requires manual synchronization.
+- **Message Passing**: Processes exchange messages via the kernel (`send`/`recv`). Easier to use and works across networks.
+
+## Pipes
+
+Unidirectional byte streams connecting processes (e.g., `ls | grep txt` in the shell).
+
+## Sockets
+
+Endpoints for two-way communication, either locally (Unix domain sockets) or over a network (TCP/UDP).
+
+## Signals
+
+Asynchronous notifications sent to a process to report events like `SIGINT` (Ctrl+C) or `SIGKILL`.
+
+## Key Takeaways
+
+- Shared memory is fastest; message passing is safer and network-ready.
+- Pipes connect stdout of one process to stdin of another.
+- Sockets enable both local and networked IPC.

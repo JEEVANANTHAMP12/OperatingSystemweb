@@ -1,0 +1,22 @@
+---
+title: "7.4 Thrashing"
+slug: "thrashing"
+module: "virtual-memory"
+order: 4
+duration: "12 min"
+level: "Intermediate"
+description: "What thrashing is, its causes, Working Set Model, and Page Fault Frequency."
+---
+
+## What is Thrashing?
+
+When processes don't have enough frames, they spend more time paging to/from disk than executing instructions.
+
+## Prevention
+
+- **Working Set Model**: Ensure each process has enough frames for its active working set.
+- **Page Fault Frequency (PFF)**: Adjust frame counts based on upper/lower page-fault thresholds.
+
+## Key Takeaways
+
+- Thrashing collapses CPU utilization due to excessive paging.

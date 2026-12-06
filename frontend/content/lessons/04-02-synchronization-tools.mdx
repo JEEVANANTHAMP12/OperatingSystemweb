@@ -1,0 +1,28 @@
+---
+title: "4.2 Synchronization Tools"
+slug: "synchronization-tools"
+module: "process-synchronization"
+order: 2
+duration: "16 min"
+level: "Intermediate"
+description: "Mutex locks, binary & counting semaphores, monitors, and condition variables."
+---
+
+## Mutex Locks
+
+A **mutex** (mutual exclusion lock) has `acquire()` and `release()`. Only the thread that locked it can unlock it.
+
+## Semaphores
+
+An integer variable accessed via atomic `wait()` (`P`) and `signal()` (`V`) operations:
+- **Binary Semaphore**: Values `0` or `1` (acts like a lock).
+- **Counting Semaphore**: Tracks availability of multiple identical resources.
+
+## Monitors & Condition Variables
+
+A **monitor** is a high-level construct that bundles shared data with synchronized methods. **Condition variables** (`wait()`, `signal()`) let threads sleep until a specific condition becomes true.
+
+## Key Takeaways
+
+- Mutexes enforce ownership; semaphores are signaling counters.
+- Monitors and condition variables reduce manual locking bugs.

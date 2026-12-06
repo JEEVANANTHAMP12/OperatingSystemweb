@@ -1,0 +1,26 @@
+---
+title: "6.3 Paging"
+slug: "paging"
+module: "memory-management"
+order: 3
+duration: "16 min"
+level: "Intermediate"
+description: "Pages, frames, page tables, TLB, multi-level paging, and shared pages."
+---
+
+## Basic Paging
+
+Physical memory is divided into fixed-size **frames**, and logical memory into same-size **pages**. No external fragmentation!
+
+## Page Table & TLB
+
+The **Page Table** maps page numbers to frame numbers. A **TLB (Translation Lookaside Buffer)** caches recent translations in fast hardware.
+
+## Multi-Level Paging & Shared Pages
+
+Multi-level page tables avoid allocating huge contiguous page tables. Shared pages allow multiple processes to share read-only code (e.g., `libc`).
+
+## Key Takeaways
+
+- Paging eliminates external fragmentation.
+- The TLB makes virtual-to-physical translation fast.

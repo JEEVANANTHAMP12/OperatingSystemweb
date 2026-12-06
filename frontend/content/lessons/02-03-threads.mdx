@@ -1,0 +1,35 @@
+---
+title: "2.3 Threads"
+slug: "threads"
+module: "processes-and-threads"
+order: 3
+duration: "15 min"
+level: "Intermediate"
+description: "Threads vs processes, user vs kernel threads, and multithreading models."
+---
+
+## What is a Thread?
+
+A **thread** is the smallest unit of CPU execution inside a process. Multiple threads in the same process share code, heap, and open files, but each has its own **stack** and **registers**.
+
+## Process vs Thread
+
+- **Processes** are isolated and expensive to create/switch.
+- **Threads** share memory, making creation and communication much faster—but requiring synchronization.
+
+## User-Level vs Kernel-Level Threads
+
+- **User-level**: Managed by a user-space library; fast to switch, but if one blocks on I/O, the whole process blocks.
+- **Kernel-level**: Managed by the OS kernel; can run in parallel on multiple CPU cores.
+
+## Multithreading Models
+
+- **Many-to-One**: Many user threads mapped to one kernel thread.
+- **One-to-One**: Each user thread maps to a kernel thread (used by Linux/Windows).
+- **Many-to-Many**: Multiplexes many user threads onto a pool of kernel threads.
+
+## Key Takeaways
+
+- Threads share heap and files but have private stacks and registers.
+- One-to-One threading enables true multi-core parallelism.
+- Threads are lighter and faster to switch than full processes.

@@ -1,0 +1,41 @@
+---
+title: "1.5 System Calls"
+slug: "system-calls"
+module: "introduction-to-operating-systems"
+order: 5
+duration: "15 min"
+level: "Intermediate"
+description: "How user programs request kernel services using system calls like fork, exec, open, read, and write."
+---
+
+## What are System Calls?
+
+A **system call** is the controlled gateway through which a user-space program asks the kernel to perform a privileged operation (like reading a file or creating a process).
+
+## Types of System Calls
+
+1. **Process Control**: `fork()`, `exec()`, `exit()`, `wait()`
+2. **File Management**: `open()`, `read()`, `write()`, `close()`
+3. **Device Management**: `ioctl()`, `read()`, `write()`
+4. **Information Maintenance**: `getpid()`, `time()`, `sleep()`
+5. **Communication**: `pipe()`, `socket()`, `send()`, `recv()`
+
+## System Call Implementation
+
+User programs rarely invoke raw trap instructions directly. Instead, they call a standard C library wrapper (like `glibc`), which places the system call number in a CPU register and triggers a software interrupt/syscall instruction to switch from **User Mode** to **Kernel Mode**.
+
+## Linux Examples
+
+```c
+int fd = open("notes.txt", O_RDONLY);
+char buf[128];
+ssize_t n = read(fd, buf, sizeof(buf));
+write(STDOUT_FILENO, buf, n);
+close(fd);
+```
+
+## Key Takeaways
+
+- System calls safely transition the CPU from User Mode to Kernel Mode.
+- Standard libraries (libc) wrap raw system calls for developer convenience.
+- Every file, network, and process operation ultimately uses system calls.

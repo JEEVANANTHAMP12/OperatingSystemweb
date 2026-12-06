@@ -1,0 +1,19 @@
+---
+title: "8.4 Free Space Management"
+slug: "free-space-management"
+module: "file-systems"
+order: 4
+duration: "12 min"
+level: "Intermediate"
+description: "Bit vector, linked list, grouping, and counting."
+---
+
+## Tracking Free Blocks
+
+- **Bit Vector (Bitmap)**: 1 bit per block (`1` = free, `0` = used).
+- **Linked List**: Links all free blocks together.
+- **Grouping & Counting**: Stores addresses or counts of contiguous free blocks.
+
+## Key Takeaways
+
+- Bitmaps make finding contiguous free blocks fast.

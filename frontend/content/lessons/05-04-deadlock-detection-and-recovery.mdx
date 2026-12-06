@@ -1,0 +1,22 @@
+---
+title: "5.4 Deadlock Detection & Recovery"
+slug: "deadlock-detection-and-recovery"
+module: "deadlocks"
+order: 4
+duration: "12 min"
+level: "Intermediate"
+description: "Wait-for graphs, process termination, and resource preemption."
+---
+
+## Detection
+
+For single-instance resources, the OS maintains a **wait-for graph** and checks for cycles.
+
+## Recovery
+
+- **Process Termination**: Abort all deadlocked processes, or abort one at a time until the cycle breaks.
+- **Resource Preemption**: Temporarily take a resource away from one process and roll it back.
+
+## Key Takeaways
+
+- Detection + recovery trades runtime overhead for higher resource utilization.

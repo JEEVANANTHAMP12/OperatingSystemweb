@@ -1,0 +1,20 @@
+---
+title: "5.2 Deadlock Handling Methods"
+slug: "deadlock-handling-methods"
+module: "deadlocks"
+order: 2
+duration: "14 min"
+level: "Intermediate"
+description: "Prevention, avoidance, detection, and recovery."
+---
+
+## Four Strategies
+
+1. **Prevention**: Design the system so at least one of the 4 conditions can never hold (e.g., global lock ordering).
+2. **Avoidance**: Dynamically check every resource request to ensure the system stays in a *safe state*.
+3. **Detection**: Allow deadlocks, detect them periodically, and recover.
+4. **Ostrich Algorithm**: Ignore the problem if deadlocks are extremely rare.
+
+## Key Takeaways
+
+- Lock ordering breaks Circular Wait and is the most practical prevention technique.

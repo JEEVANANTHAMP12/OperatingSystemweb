@@ -1,0 +1,28 @@
+---
+title: "3.1 Introduction to CPU Scheduling"
+slug: "intro-to-cpu-scheduling"
+module: "cpu-scheduling"
+order: 1
+duration: "12 min"
+level: "Beginner"
+description: "Why scheduling is needed, CPU-I/O burst cycles, and preemptive vs non-preemptive scheduling."
+---
+
+## Why Scheduling is Needed
+
+When multiple processes are ready to run, the CPU scheduler decides which one runs next so the CPU stays busy and users get fast responses.
+
+## CPU-I/O Burst Cycle
+
+Programs alternate between **CPU bursts** (computing) and **I/O bursts** (waiting for disk or network). Most processes have many short CPU bursts.
+
+## Preemptive vs Non-Preemptive
+
+- **Non-preemptive**: A process keeps the CPU until it finishes or blocks for I/O.
+- **Preemptive**: The OS can interrupt a running process (e.g., when its time slice expires) to give another process a turn.
+
+## Key Takeaways
+
+- Scheduling keeps the CPU utilized and responsive.
+- Processes alternate between CPU bursts and I/O bursts.
+- Modern OSs use preemptive scheduling to prevent any single app from hogging the CPU.
