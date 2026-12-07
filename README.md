@@ -153,7 +153,7 @@ flowchart LR
 | **Data access** | Row-level security on all Supabase tables |
 | **API hardening** | Helmet, explicit CORS allowlist, shared sliding-window rate limits |
 
-Read the full breakdown in [`ARCHITECTURE.md`](ARCHITECTURE.md) and the design system in [`DESIGN.md`](DESIGN.md).
+Read the full breakdown in [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) and the design system in [`DESIGN.md`](docs/DESIGN.md).
 
 <details>
 <summary><strong>Repository layout</strong></summary>
