@@ -44,6 +44,7 @@ export function ChallengeRunner() {
   } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const challengeId = slug || "";
 
@@ -69,6 +70,7 @@ export function ChallengeRunner() {
           : [];
         if (!active) return;
         setChallenge(nextChallenge);
+        setAnswer(nextChallenge.starter_code ?? "");
         setUserProgress(progressRes);
       } catch (err) {
         if (!active) return;
@@ -88,7 +90,7 @@ export function ChallengeRunner() {
   }, [challengeId, accessToken]);
 
   const challengeCompleted = userProgress.some(
-    (p) => p.challenge_id === challengeId && p.completed,
+    (p) => p.challenge_id === challenge?.id && p.completed,
   );
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -97,11 +99,12 @@ export function ChallengeRunner() {
 
     setSubmitting(true);
     setResult(null);
+    setSubmitError(null);
 
     try {
       const res = await submitChallengeAttempt(
         accessToken,
-        challengeId,
+        challenge.id,
         answer,
       );
       setResult(res);
@@ -111,7 +114,7 @@ export function ChallengeRunner() {
         // Badge checking is handled by the backend when stats are submitted
       }
     } catch (err) {
-      setError(
+      setSubmitError(
         err instanceof Error ? err.message : "Failed to submit challenge attempt.",
       );
     } finally {
@@ -213,10 +216,17 @@ export function ChallengeRunner() {
                   <form onSubmit={handleSubmit} className="space-y-3">
                     <div className="relative">
                       {challenge.type === "terminal" ? (
-                        <div className="bg-[#1e1e1e] p-4 rounded-lg border border-gray-700 font-mono text-sm text-gray-300 max-h-96 overflow-y-auto">
-                          <div className="mb-2 text-[#569cd6]">$</div>
-                          <div className="text-[#d4d4d4]">{answer || "Type your command here..."}</div>
-                        </div>
+                        <label className="block rounded-lg border border-gray-700 bg-[#1e1e1e] p-4 font-mono text-sm text-gray-300">
+                          <span className="mb-2 block text-[#569cd6]">$</span>
+                          <input
+                            aria-label="Your terminal answer"
+                            className="w-full bg-transparent text-[#d4d4d4] outline-none placeholder:text-gray-500 focus-visible:ring-2 focus-visible:ring-sky-500"
+                            value={answer}
+                            onChange={(e) => setAnswer(e.target.value)}
+                            placeholder="Enter your answer"
+                            disabled={submitting}
+                          />
+                        </label>
                       ) : (
                         <textarea
                           className="w-full h-64 bg-[#1e1e1e] border border-gray-700 rounded-lg p-4 font-mono text-sm text-gray-300 focus:ring-2 focus:ring-sky-500 focus:border-transparent outline-none resize-none"
@@ -280,7 +290,7 @@ export function ChallengeRunner() {
                     <div>
                       <p className="text-sm font-medium text-foreground">Attempts</p>
                       <p className="text-xs text-muted-foreground">
-                        {userProgress.find((p) => p.challenge_id === challengeId)?.attempts ?? 0}
+                        {userProgress.find((p) => p.challenge_id === challenge.id)?.attempts ?? 0}
                       </p>
                     </div>
                   </div>
@@ -306,9 +316,9 @@ export function ChallengeRunner() {
                       )}
                     </div>
                   )}
-                  {error && (
+                  {submitError && (
                     <div className="p-3 rounded-lg text-sm bg-destructive/10 border border-destructive/20 text-destructive dark:text-destructive/400">
-                      {error}
+                      {submitError}
                     </div>
                   )}
                   <Button

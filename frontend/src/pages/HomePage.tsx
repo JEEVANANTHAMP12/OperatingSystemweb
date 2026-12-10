@@ -2,6 +2,7 @@ import { Navigate } from "react-router-dom";
 
 import { Cta } from "@/components/landing/cta";
 import { CurriculumPreview } from "@/components/landing/curriculum-preview";
+import { Faq } from "@/components/landing/faq";
 import { Features } from "@/components/landing/features";
 import { Hero } from "@/components/landing/hero";
 import { SiteFooter } from "@/components/site-footer";
@@ -26,6 +27,7 @@ export function HomePage() {
         <Hero />
         <Features />
         <CurriculumPreview />
+        <Faq />
         <Cta />
       </main>
       <SiteFooter />

@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { ArrowLeft, Terminal } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Terminal } from "lucide-react";
 
 function WindowsMark({ className }: { className?: string }) {
   return (

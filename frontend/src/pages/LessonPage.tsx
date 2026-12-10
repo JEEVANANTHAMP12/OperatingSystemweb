@@ -213,7 +213,7 @@ export function LessonPage() {
           Want to practice?
         </span>
         <Link
-          to={`/challenge/lesson-${currentLesson.slug}`}
+          to={`/challenge/${currentLesson.id}`}
           className="text-sm text-sky-600 dark:text-sky-400 hover:underline flex items-center gap-1"
         >
           {currentLesson.title.includes("memory") || currentLesson.title.includes("process") ? (

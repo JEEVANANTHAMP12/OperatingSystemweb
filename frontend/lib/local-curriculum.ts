@@ -142,9 +142,9 @@ const parsedLessons: Array<LessonDetail & { module: ModuleRecord }> = Object.ent
 )
   .map(([filePath, raw], idx) => {
     const { meta, body } = parseFrontmatter(raw);
-    const fileSlug =
-      filePath.split("/").pop()?.replace(/^\d+-/, "").replace(/\.mdx$/, "") ??
-      `lesson-${idx + 1}`;
+    const fileName = filePath.split("/").pop()?.replace(/\.mdx$/, "");
+    const lessonSlug = fileName?.replace(/^\d+-/, "") ?? `lesson-${idx + 1}`;
+    const lessonId = fileName ?? `lesson-${idx + 1}`;
     const order = Number.parseInt(meta.order ?? String(idx + 1), 10) || idx + 1;
     const mod =
       MODULES_META.find(
@@ -154,10 +154,10 @@ const parsedLessons: Array<LessonDetail & { module: ModuleRecord }> = Object.ent
       ) ?? MODULES_META[(order - 1) % MODULES_META.length];
 
     return {
-      id: `lesson-${String(order).padStart(2, "0")}-${meta.slug ?? fileSlug}`,
+      id: `lesson-${lessonId}`,
       module_id: mod.id,
-      title: meta.title ?? fileSlug,
-      slug: meta.slug ?? fileSlug,
+      title: meta.title ?? lessonSlug,
+      slug: meta.slug ?? lessonSlug,
       description: meta.description ?? "",
       content: body,
       duration: meta.duration ?? "15 min",

@@ -53,31 +53,40 @@ export function RegisterForm() {
     setState({});
 
     const { name, email, password } = parsed.data;
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { full_name: name },
-        emailRedirectTo: `${getSiteOrigin()}/auth/callback?next=/dashboard`,
-      },
-    });
-
-    setPending(false);
-
-    if (error) {
-      setState({ error: error.message });
-      return;
-    }
-
-    if (!data.session) {
-      setState({
-        message:
-          "Almost there — check your inbox to confirm your email, then sign in.",
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { full_name: name },
+          emailRedirectTo: `${getSiteOrigin()}/auth/callback?next=/dashboard`,
+        },
       });
-      return;
-    }
 
-    navigate("/dashboard", { replace: true });
+      if (error) {
+        setState({ error: error.message });
+        return;
+      }
+
+      if (!data.session) {
+        setState({
+          message:
+            "Almost there — check your inbox to confirm your email, then sign in.",
+        });
+        return;
+      }
+
+      navigate("/dashboard", { replace: true });
+    } catch (error) {
+      setState({
+        error:
+          error instanceof Error
+            ? error.message
+            : "Unable to create your account. Please check your connection and try again.",
+      });
+    } finally {
+      setPending(false);
+    }
   }
 
   return (

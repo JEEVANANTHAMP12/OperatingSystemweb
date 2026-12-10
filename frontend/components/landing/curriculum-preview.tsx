@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Clock, Layers } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { SectionHeading } from "@/components/landing/section-heading";
 import { getCurriculum } from "@/lib/api-service";
 import type { ModuleWithLessons } from "@/lib/types";
 
@@ -21,72 +21,132 @@ type PreviewModule = {
 // curriculum is seeded, the live modules below come from the database.
 const fallbackModules: PreviewModule[] = [
   {
-    key: "foundations",
-    module: "Foundations",
-    title: "Introduction to Operating Systems",
+    key: "introduction-to-operating-systems",
+    module: "introduction-to-operating-systems",
+    title: "1.1 What is an Operating System?",
     description:
-      "What an operating system actually does, why the kernel exists, and how user space talks to hardware.",
+      "Definition of an OS, its core goals, computer system structure, and real-world examples.",
     duration: "12 min",
     level: "Beginner",
-    slug: "introduction-to-operating-systems",
-    lessonCount: 1,
+    slug: "what-is-an-operating-system",
+    lessonCount: 5,
   },
   {
-    key: "processes",
-    module: "Processes & Scheduling",
-    title: "Processes, Threads, and the Scheduler",
+    key: "processes-and-threads",
+    module: "processes-and-threads",
+    title: "2.1 Process Concept",
     description:
-      "How execution contexts are represented, how context switches work, and the trade-offs between scheduling policies.",
-    duration: "16 min",
+      "What a process is, process vs program, PCB, and the 5-state process lifecycle.",
+    duration: "14 min",
     level: "Beginner",
-    slug: "processes-threads-and-the-scheduler",
-    lessonCount: 1,
+    slug: "process-concept",
+    lessonCount: 4,
   },
   {
-    key: "memory",
-    module: "Memory & Virtual Memory",
-    title: "Memory Management and Paging",
+    key: "cpu-scheduling",
+    module: "cpu-scheduling",
+    title: "3.1 Introduction to CPU Scheduling",
     description:
-      "Virtual addresses, page tables, translation lookaside buffers, and how the kernel keeps processes isolated.",
-    duration: "18 min",
+      "Why scheduling is needed, CPU-I/O burst cycles, and preemptive vs non-preemptive scheduling.",
+    duration: "12 min",
+    level: "Beginner",
+    slug: "intro-to-cpu-scheduling",
+    lessonCount: 4,
+  },
+  {
+    key: "process-synchronization",
+    module: "process-synchronization",
+    title: "4.1 Race Conditions & Critical Section",
+    description:
+      "Race conditions, the critical section problem, and the 3 requirements for a valid solution.",
+    duration: "14 min",
     level: "Intermediate",
-    slug: "memory-management-and-paging",
-    lessonCount: 1,
+    slug: "race-conditions-and-critical-section",
+    lessonCount: 4,
   },
   {
-    key: "storage",
-    module: "Storage & File Systems",
-    title: "File Systems: Inodes, Directories, and Journals",
-    description:
-      "How files map to blocks, what an inode stores, and the durability trade-offs behind every write.",
-    duration: "17 min",
+    key: "deadlocks",
+    module: "deadlocks",
+    title: "5.1 Deadlock Characterization",
+    description: "The four Coffman conditions required for a deadlock to occur.",
+    duration: "12 min",
     level: "Intermediate",
-    slug: "file-systems-inodes-directories-and-journals",
-    lessonCount: 1,
+    slug: "deadlock-characterization",
+    lessonCount: 4,
   },
   {
-    key: "concurrency",
-    module: "Concurrency",
-    title: "Locks, Semaphores, and Deadlocks",
+    key: "memory-management",
+    module: "memory-management",
+    title: "6.1 Introduction to Memory Management",
     description:
-      "Mutual exclusion, condition variables, and how real deadlocks happen.",
-    duration: "16 min",
-    level: "Intermediate",
-    slug: "locks-semaphores-and-deadlocks",
-    lessonCount: 1,
+      "Logical vs physical addresses, memory hierarchy, and address binding.",
+    duration: "14 min",
+    level: "Beginner",
+    slug: "intro-to-memory-management",
+    lessonCount: 4,
   },
   {
-    key: "networking",
-    module: "Networking & Security",
-    title: "The Kernel Network Stack and Isolation",
+    key: "virtual-memory",
+    module: "virtual-memory",
+    title: "7.1 Introduction to Virtual Memory",
+    description: "Virtual memory, demand paging, and how page faults work.",
+    duration: "14 min",
+    level: "Beginner",
+    slug: "intro-to-virtual-memory",
+    lessonCount: 4,
+  },
+  {
+    key: "file-systems",
+    module: "file-systems",
+    title: "8.1 File Concepts",
+    description: "File attributes, operations, types, and structure.",
+    duration: "12 min",
+    level: "Beginner",
+    slug: "file-concepts",
+    lessonCount: 5,
+  },
+  {
+    key: "disk-management-and-io",
+    module: "disk-management-and-io",
+    title: "9.1 Disk Structure",
+    description: "Magnetic disks, SSDs, and disk attachment.",
+    duration: "12 min",
+    level: "Beginner",
+    slug: "disk-structure",
+    lessonCount: 3,
+  },
+  {
+    key: "security-and-protection",
+    module: "security-and-protection",
+    title: "10.1 Protection",
     description:
-      "Sockets, packet flow, and the kernel boundaries that keep systems isolated.",
-    duration: "18 min",
-    level: "Advanced",
-    slug: "kernel-network-stack-and-isolation",
-    lessonCount: 1,
+      "Goals of protection, protection domains, access matrix, and ACLs.",
+    duration: "12 min",
+    level: "Beginner",
+    slug: "protection",
+    lessonCount: 2,
   },
 ];
+
+/** Turns database module names such as `cpu-scheduling` into readable labels. */
+function moduleLabel(value: string) {
+  const smallWords = new Set(["and", "or", "to", "of", "the", "in", "for"]);
+
+  return value
+    .replace(/[-_]+/g, " ")
+    .trim()
+    .split(/\s+/)
+    .map((word, index) => {
+      const lower = word.toLowerCase();
+      if (lower === "and") return "&";
+      if (lower === "cpu") return "CPU";
+      if (lower === "io") return "I/O";
+      if (lower === "os") return "OS";
+      if (index > 0 && smallWords.has(lower)) return lower;
+      return lower.charAt(0).toUpperCase() + lower.slice(1);
+    })
+    .join(" ");
+}
 
 export function CurriculumPreview() {
   const [modules, setModules] = useState<ModuleWithLessons[]>([]);
@@ -123,7 +183,7 @@ export function CurriculumPreview() {
             };
           })
           .filter((module): module is PreviewModule => Boolean(module))
-      : !loaded || modules.length === 0
+      : !loaded
         ? fallbackModules
         : [];
 
@@ -132,76 +192,66 @@ export function CurriculumPreview() {
   }
 
   return (
-    <section id="curriculum" className="border-t border-border/60">
+    <section id="curriculum" className="border-b border-border/60">
       <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
-        <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-600 dark:text-emerald-400">
-              The curriculum
-            </p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-              A path from first principles to real kernels
-            </h2>
-            <p className="mt-4 text-muted-foreground">
-              Six focused modules. Read them in order, or jump straight to the problem
-              you are debugging today.
-            </p>
+        <SectionHeading
+          eyebrow="the curriculum"
+          title="A path from first principles to real kernels"
+          description="From foundations to kernel internals. Read it in order, or jump straight to the problem you are debugging today."
+          accent="text-emerald-600 dark:text-emerald-400"
+          action={
+            <Link
+              to="/curriculum"
+              className="inline-flex items-center gap-2 text-sm font-medium underline-offset-4 hover:underline"
+            >
+              Browse all lessons
+              <ArrowRight className="size-4" />
+            </Link>
+          }
+        />
+
+        <div className="mt-12 overflow-hidden rounded-2xl border border-border/70 bg-background">
+          <div className="flex items-center justify-between border-b border-border/60 bg-muted/30 px-5 py-2.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground sm:px-6">
+            <span>Curriculum index</span>
+            <span>{previews.length} modules</span>
           </div>
-          <Link
-            to="/learn"
-            className="inline-flex items-center gap-2 text-sm font-medium text-foreground underline-offset-4 hover:underline"
-          >
-            Browse all lessons
-            <ArrowRight className="size-4" />
-          </Link>
-        </div>
 
-        <div className="mt-12 grid gap-4 md:grid-cols-2">
-          {previews.map((module, index) => {
-            return (
-              <Link
-                key={module.key}
-                to={`/learn/${module.slug}`}
-                className="group relative overflow-hidden rounded-2xl border border-border/70 bg-background p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-border hover:shadow-lg hover:shadow-black/5 dark:hover:shadow-black/20"
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-center gap-3">
-                    <span className="grid size-9 place-items-center rounded-xl bg-muted font-mono text-xs font-semibold text-muted-foreground">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <div>
-                      <p className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
-                        {module.module}
-                      </p>
-                      <h3 className="mt-0.5 text-sm font-semibold leading-snug">
-                        {module.title}
-                      </h3>
-                    </div>
-                  </div>
-                  <ArrowRight className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
-                </div>
-
-                <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
-                  {module.description}
-                </p>
-
-                <div className="mt-4 flex flex-wrap items-center gap-2">
-                  <Badge variant="secondary" className="gap-1 text-[10px]">
-                    <Clock className="size-3" />
-                    {module.duration}
-                  </Badge>
-                  <Badge variant="outline" className="gap-1 text-[10px]">
-                    <Layers className="size-3" />
-                    {module.level}
-                  </Badge>
-                  <span className="text-[11px] text-muted-foreground">
-                    {module.lessonCount} lesson
-                    {module.lessonCount === 1 ? "" : "s"}
+          <ol className="divide-y divide-border/60">
+            {previews.map((module, index) => (
+              <li key={module.key}>
+                <Link
+                  to={`/learn/${module.slug}`}
+                  className="group flex flex-col gap-3 px-5 py-5 transition-colors duration-200 hover:bg-muted/30 sm:grid sm:grid-cols-[2rem_1fr_auto] sm:items-center sm:gap-6 sm:px-6"
+                >
+                  <span className="hidden font-mono text-[11px] tabular-nums text-muted-foreground/70 sm:block">
+                    {String(index + 1).padStart(2, "0")}
                   </span>
-                </div>
-              </Link>
-            );
-          })}
+
+                  <div className="min-w-0">
+                    <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                      {moduleLabel(module.module)}
+                    </p>
+                    <h3 className="mt-1 text-sm font-semibold tracking-tight sm:text-[15px]">
+                      {module.title}
+                    </h3>
+                    <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+                      {module.description}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] text-muted-foreground sm:flex-col sm:items-end sm:gap-1">
+                    <span>{module.duration}</span>
+                    <span className="hidden sm:inline">{module.level}</span>
+                    <span>
+                      {module.lessonCount} lesson
+                      {module.lessonCount === 1 ? "" : "s"}
+                    </span>
+                    <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-foreground sm:mt-1" />
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ol>
         </div>
       </div>
     </section>

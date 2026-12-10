@@ -32,7 +32,6 @@ import { LearnHero } from "@/src/components/learn/LearnHero";
 import { LessonDiagram } from "@/src/components/learn/LessonDiagram";
 import { KeyTakeaways, LessonVideo } from "@/src/components/learn/LessonMedia";
 import { TakeNotes } from "@/src/components/learn/TakeNotes";
-import { ApiError } from "@/lib/api";
 import {
   getCurriculum,
   getLessonBySlug,
@@ -571,7 +570,7 @@ export function LearnPage() {
                             Want to practice?
                           </span>
                           <Link
-                            to={`/challenge/lesson-${lesson.slug}`}
+                            to={`/challenge/${lesson.id}`}
                             className="flex items-center gap-1 text-sm text-sky-600 hover:underline dark:text-sky-400"
                           >
                             {lesson.title.toLowerCase().includes("memory") ||

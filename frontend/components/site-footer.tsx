@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Cpu } from "lucide-react";
 
+import { GithubIcon } from "@/components/github-icon";
 
 export function SiteFooter() {
   return (
@@ -31,7 +32,15 @@ export function SiteFooter() {
             </li>
             <li>
               <Link
-                to="/learn/processes-threads-and-the-scheduler"
+                to="/curriculum"
+                className="text-muted-foreground hover:text-foreground"
+              >
+                Curriculum
+              </Link>
+            </li>
+            <li>
+              <Link
+                to="/learn/intro-to-cpu-scheduling"
                 className="text-muted-foreground hover:text-foreground"
               >
                 Process scheduling
@@ -39,7 +48,7 @@ export function SiteFooter() {
             </li>
             <li>
               <Link
-                to="/learn/memory-management-and-paging"
+                to="/learn/intro-to-virtual-memory"
                 className="text-muted-foreground hover:text-foreground"
               >
                 Virtual memory
@@ -47,7 +56,7 @@ export function SiteFooter() {
             </li>
             <li>
               <Link
-                to="/learn/file-systems-inodes-directories-and-journals"
+                to="/learn/file-concepts"
                 className="text-muted-foreground hover:text-foreground"
               >
                 File systems
@@ -83,7 +92,20 @@ export function SiteFooter() {
       <div className="border-t border-border/60">
         <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-2 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:px-6 lg:px-8">
           <p>© {new Date().getFullYear()} OS Learn. Free forever.</p>
-          <p>Made for people who ask “but how does it actually work?”</p>
+          <div className="flex items-center gap-4">
+            <a
+              href="https://github.com/JEEVANANTHAMP12/OperatingSystemweb"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
+            >
+              <GithubIcon className="size-3.5" />
+              Source
+            </a>
+            <p className="hidden sm:block">
+              Made for people who ask “but how does it actually work?”
+            </p>
+          </div>
         </div>
       </div>
     </footer>

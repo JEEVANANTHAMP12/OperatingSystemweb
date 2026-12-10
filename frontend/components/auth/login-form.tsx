@@ -62,27 +62,36 @@ export function LoginForm({
     setPending(true);
     setState({});
 
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: parsed.data.email,
-      password: parsed.data.password,
-    });
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: parsed.data.email,
+        password: parsed.data.password,
+      });
 
-    setPending(false);
+      if (error) {
+        setState({ error: error.message });
+        return;
+      }
 
-    if (error) {
-      setState({ error: error.message });
-      return;
+      const isAdmin =
+        data.user?.role === "admin" ||
+        data.user?.app_metadata?.role === "admin" ||
+        (Array.isArray(data.user?.app_metadata?.roles) &&
+          data.user.app_metadata.roles.includes("admin"));
+
+      navigate(callbackUrl ? destination : isAdmin ? "/admin" : destination, {
+        replace: true,
+      });
+    } catch (error) {
+      setState({
+        error:
+          error instanceof Error
+            ? error.message
+            : "Unable to sign in. Please check your connection and try again.",
+      });
+    } finally {
+      setPending(false);
     }
-
-    const isAdmin =
-      data.user?.role === "admin" ||
-      data.user?.app_metadata?.role === "admin" ||
-      (Array.isArray(data.user?.app_metadata?.roles) &&
-        data.user.app_metadata.roles.includes("admin"));
-
-    navigate(callbackUrl ? destination : isAdmin ? "/admin" : destination, {
-      replace: true,
-    });
   }
 
   return (

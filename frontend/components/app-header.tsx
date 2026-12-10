@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   BookOpen,
@@ -6,11 +5,9 @@ import {
   Layers,
   LayoutDashboard,
   LogOut,
-  Menu,
   ShieldCheck,
   User,
   Award,
-  X,
   ChevronDown,
   ChevronRight,
 } from "lucide-react";
@@ -18,7 +15,6 @@ import {
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UserAvatar } from "@/components/user-avatar";
 import { TopBar } from "@/src/components/top-bar";
-import { Button, buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,22 +24,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { topNavLinkClass } from "@/lib/nav";
 import { useAuth } from "@/lib/auth-context";
-import { cn } from "@/lib/utils";
 
 type AppHeaderProps = {
   section: "dashboard" | "learn";
 };
 
 export function AppHeader({ section }: AppHeaderProps) {
-  const { pathname, hash } = useLocation();
+  const { pathname } = useLocation();
   const navigate = useNavigate();
   const { user, profile, initials, isAdmin, signOut } = useAuth();
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname, hash]);
-
   async function handleSignOut() {
     await signOut();
     navigate("/");
