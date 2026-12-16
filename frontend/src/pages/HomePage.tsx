@@ -29,7 +29,7 @@ export function HomePage() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col overflow-x-clip">
+    <div className="landing-page flex min-h-dvh flex-col overflow-x-clip bg-background text-foreground">
       <SiteHeader />
       <main className="flex-1">
         <Hero />
