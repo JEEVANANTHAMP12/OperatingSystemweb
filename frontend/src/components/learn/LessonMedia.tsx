@@ -276,20 +276,18 @@ export function LessonVideo({
 
 export function KeyTakeaways({ takeaways }: { takeaways: string[] }) {
   return (
-    <div className="flex h-full flex-col rounded-2xl border border-indigo-100 bg-[#eef0ff] p-4 dark:border-indigo-400/15 dark:bg-indigo-500/10 sm:p-5">
+    <div className="flex h-full flex-col rounded-2xl border border-primary/15 bg-primary/5 p-4 sm:p-5">
       <div className="flex items-center gap-2.5">
-        <Lightbulb className="size-5 text-slate-900 dark:text-indigo-300" />
-        <h3 className="text-sm font-semibold tracking-tight text-slate-900 dark:text-indigo-100">
-          Key Takeaways
-        </h3>
+        <Lightbulb className="size-5 text-primary" />
+        <h3 className="text-sm font-semibold tracking-tight">Key Takeaways</h3>
       </div>
       <ul className="mt-4 space-y-3.5">
         {takeaways.map((takeaway) => (
           <li key={takeaway} className="flex gap-2.5">
-            <span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full bg-indigo-600 text-white">
+            <span             className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
               <Check className="size-2.5" strokeWidth={3} />
             </span>
-            <span className="text-[13px] leading-relaxed text-slate-700 dark:text-slate-300">
+            <span className="text-[13px] leading-relaxed text-foreground/80">
               {takeaway}
             </span>
           </li>

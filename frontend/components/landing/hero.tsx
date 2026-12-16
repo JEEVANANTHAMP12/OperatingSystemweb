@@ -38,7 +38,7 @@ export function Hero() {
             Get curious
             <br />
             about the{" "}
-            <span className="font-heading font-normal italic text-primary">
+            <span className="font-display font-normal italic text-primary">
               invisible.
             </span>
           </h1>

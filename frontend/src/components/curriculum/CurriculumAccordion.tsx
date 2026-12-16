@@ -55,7 +55,7 @@ export function CurriculumAccordion({
       </div>
       <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted">
         <div
-          className="h-full rounded-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all duration-500"
+          className="h-full rounded-full bg-gradient-to-r from-primary to-primary/65 transition-all duration-500"
           style={{ width: `${overallPercent}%` }}
         />
       </div>
@@ -75,7 +75,7 @@ export function CurriculumAccordion({
                 className={cn(
                   "flex w-full items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium transition-all duration-200",
                   isOpen
-                    ? "bg-zinc-900 text-white shadow-sm dark:bg-zinc-100 dark:text-zinc-900"
+                    ? "bg-primary text-primary-foreground shadow-sm"
                     : "bg-muted/50 text-foreground hover:bg-muted",
                 )}
               >
@@ -83,7 +83,7 @@ export function CurriculumAccordion({
                   <Icon
                     className={cn(
                       "size-4 shrink-0",
-                      isOpen ? "text-sky-400 dark:text-sky-600" : "text-muted-foreground",
+                      isOpen ? "text-primary-foreground" : "text-muted-foreground",
                     )}
                   />
                   <span className="truncate">{mod.title}</span>
@@ -92,7 +92,7 @@ export function CurriculumAccordion({
                   <span
                     className={cn(
                       "font-mono text-xs",
-                      isOpen ? "text-zinc-300 dark:text-zinc-600" : "text-muted-foreground",
+                      isOpen ? "text-primary-foreground" : "text-muted-foreground",
                     )}
                   >
                     {done}/{mod.lessons.length}
@@ -130,7 +130,7 @@ export function CurriculumAccordion({
                                 "grid size-6 shrink-0 place-items-center rounded-full",
                                 completed
                                   ? "bg-emerald-500/15 text-emerald-500"
-                                  : "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900",
+                                  : "bg-primary text-primary-foreground",
                               )}
                             >
                               {completed ? (

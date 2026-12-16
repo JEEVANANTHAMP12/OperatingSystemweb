@@ -8,16 +8,17 @@
 ## 1. Visual Design System
 
 ### Typography & Tokens
-- **Font Family**: `Geist` (sans-serif) & `Geist Mono` (monospace) loaded via Google Fonts in `frontend/index.html` and mapped to `--font-sans`, `--font-mono`, and `--font-heading` in `frontend/src/globals.css`.
-- **Color System**: OKLCH-based light & dark theme tokens (`--background`, `--foreground`, `--primary`, `--muted`, `--border`, `--accent`) managed by `ThemeProvider` (`frontend/components/theme-provider.tsx`) with `localStorage` persistence and `.dark` class toggling.
+- **Font Family**: `DM Sans` for interface text, `Instrument Serif` for display accents, and `JetBrains Mono` for code, loaded via Google Fonts in `frontend/index.html` and mapped to `--font-sans`, `--font-heading`, `--font-display`, and `--font-mono` in `frontend/src/globals.css`.
+- **Color System**: Shared OKLCH light and dark tokens use warm ivory surfaces and forest-green brand accents. The tokens (`--background`, `--foreground`, `--primary`, `--muted`, `--border`, `--accent`, chart colors, and sidebar colors) are managed by `ThemeProvider` (`frontend/components/theme-provider.tsx`) and apply to public, learner, and admin experiences.
 - **Animations**:
   - `animate-os-fade-up`: Smooth cubic-bezier entrance (`0.6s`)
   - `animate-os-fade-in`: Smooth opacity entrance
-  - `animate-os-float`: Subtle floating terminal card badge (`7s infinite`)
-  - `prefers-reduced-motion`: Disables animations automatically for accessibility
+  - `animate-os-float` and `animate-os-parallax-float`: Subtle, decorative movement
+  - `prefers-reduced-motion`: Disables non-essential animations and smooth scrolling; loading indicators remain static.
+  - Theme changes honor `disableTransitionOnChange` to avoid color-transition flashes.
 
 ### Layout & Navigation
-- **Landing Page (`/`)**: Full-viewport (`min-h-dvh`) hero with `SiteHeader` (shows `Learn`, `Curriculum`, `Dashboard`, profile pill, and `Sign out` only when authenticated; `Sign in` / `Get started` when logged out), interactive terminal preview, features grid, curriculum preview, CTA, and `SiteFooter`.
+- **Landing Page (`/`)**: Responsive editorial hero, OS concept bento grid, parallax story section, curriculum preview, FAQ, CTA, and `SiteFooter`, with the same shared theme tokens used throughout the product.
 - **Post-Login Workspace (`/dashboard`, `/learn`, `/curriculum`, `/admin`, `/profile`)**:
   - Wrapped in `ProtectedLayout` (`frontend/src/components/ProtectedLayout.tsx`) with sticky `AppHeader` (`backdrop-blur-xl`), responsive mobile drawer, and **no footer** for a distraction-free learning experience.
 - **Curriculum Page (`/curriculum`)**:

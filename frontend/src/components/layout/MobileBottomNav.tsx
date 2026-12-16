@@ -57,14 +57,12 @@ export function MobileBottomNav() {
               )}
             >
               {active ? (
-                <span
-                  className="absolute top-0 h-0.5 w-8 rounded-full bg-indigo-600 dark:bg-indigo-400"
-                />
+                <span className="absolute top-0 h-0.5 w-8 rounded-full bg-primary" />
               ) : null}
               <Icon
                 className={cn(
                   "size-5 transition-transform",
-                  active && "text-indigo-600 dark:text-indigo-400",
+                  active && "text-primary",
                 )}
               />
               <span>{item.label}</span>
