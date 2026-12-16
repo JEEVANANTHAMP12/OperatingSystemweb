@@ -35,21 +35,7 @@ import { cn } from "@/lib/utils";
 
 const MODULE_ICONS = [Monitor, Settings, Cpu, Folder, Lock, Network];
 
-const MODULE_TONES = [
-  "bg-sky-500/10 text-sky-600 ring-sky-500/20 dark:text-sky-400",
-  "bg-emerald-500/10 text-emerald-600 ring-emerald-500/20 dark:text-emerald-400",
-  "bg-violet-500/10 text-violet-600 ring-violet-500/20 dark:text-violet-400",
-  "bg-orange-500/10 text-orange-600 ring-orange-500/20 dark:text-orange-400",
-  "bg-rose-500/10 text-rose-600 ring-rose-500/20 dark:text-rose-400",
-  "bg-cyan-500/10 text-cyan-600 ring-cyan-500/20 dark:text-cyan-400",
-];
-
-const STAT_TONES = [
-  "bg-violet-500/10 text-violet-600 ring-violet-500/20 dark:text-violet-400",
-  "bg-emerald-500/10 text-emerald-600 ring-emerald-500/20 dark:text-emerald-400",
-  "bg-sky-500/10 text-sky-600 ring-sky-500/20 dark:text-sky-400",
-  "bg-orange-500/10 text-orange-600 ring-orange-500/20 dark:text-orange-400",
-];
+const PRIMARY_TONE = "bg-primary/10 text-primary ring-primary/20";
 
 function firstName(value: string): string {
   return value.trim().split(/\s+/)[0] || "Learner";
@@ -221,18 +207,18 @@ export function DashboardPage() {
 
       <div className="space-y-5">
         <section className="relative animate-os-fade-up overflow-hidden rounded-3xl border border-border/70 bg-gradient-to-br from-card via-card to-muted/40 p-6 sm:p-8 lg:p-10">
-          <div className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-violet-500/10 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-28 left-1/3 size-64 rounded-full bg-sky-500/10 blur-3xl" />
+          <div className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-primary/10 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-28 left-1/3 size-64 rounded-full bg-primary/5 blur-3xl" />
 
           <div className="relative flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-xl">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background/70 px-2.5 py-1 text-[11px] font-medium text-muted-foreground backdrop-blur">
-                <Sparkles className="size-3 text-violet-500" />
+                <Sparkles className="size-3 text-primary" />
                 Your learning space
               </span>
               <h1 className="mt-4 text-balance text-3xl font-semibold tracking-tight sm:text-4xl lg:text-[2.75rem] lg:leading-[1.08]">
                 Welcome back,{" "}
-                <span className="bg-gradient-to-r from-violet-600 via-fuchsia-500 to-sky-500 bg-clip-text text-transparent dark:from-violet-400 dark:via-fuchsia-400 dark:to-sky-400">
+                <span className="bg-gradient-to-r from-primary to-primary/65 bg-clip-text text-transparent">
                   {displayName}
                 </span>
               </h1>
@@ -277,7 +263,7 @@ export function DashboardPage() {
                 <span
                   className={cn(
                     "grid size-11 shrink-0 place-items-center rounded-full ring-1 transition-transform duration-300 group-hover:scale-110",
-                    STAT_TONES[index],
+                    PRIMARY_TONE,
                   )}
                 >
                   <stat.icon className="size-5" />
@@ -298,7 +284,7 @@ export function DashboardPage() {
         <div className="grid gap-5 lg:grid-cols-3">
           <section className="animate-os-fade-up rounded-2xl border border-border/70 bg-card p-5 shadow-sm sm:p-6 lg:col-span-2">
             <div className="flex items-center gap-2">
-              <span className="grid size-8 place-items-center rounded-lg bg-violet-500/10 text-violet-600 ring-1 ring-violet-500/20 dark:text-violet-400">
+              <span className="grid size-8 place-items-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/20">
                 <Play className="size-4" />
               </span>
               <h2 className="text-base font-semibold tracking-tight">
@@ -339,7 +325,7 @@ export function DashboardPage() {
 
                   <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-violet-500 to-sky-500 transition-all duration-700 ease-out"
+                      className="h-full rounded-full bg-gradient-to-r from-primary to-primary/65 transition-all duration-700 ease-out"
                       style={{
                         width: `${data.continueLearning.progressPct}%`,
                       }}
@@ -422,7 +408,7 @@ export function DashboardPage() {
           <section className="animate-os-fade-up rounded-2xl border border-border/70 bg-card p-5 shadow-sm sm:p-6 lg:col-span-2">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <span className="grid size-8 place-items-center rounded-lg bg-sky-500/10 text-sky-600 ring-1 ring-sky-500/20 dark:text-sky-400">
+                <span className="grid size-8 place-items-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/20">
                   <Map className="size-4" />
                 </span>
                 <h2 className="text-base font-semibold tracking-tight">
@@ -451,7 +437,7 @@ export function DashboardPage() {
                       <span
                         className={cn(
                           "grid size-9 shrink-0 place-items-center rounded-lg ring-1 transition-transform duration-200 group-hover:scale-105",
-                          MODULE_TONES[index % MODULE_TONES.length],
+                          PRIMARY_TONE,
                         )}
                       >
                         <Icon className="size-4" />
@@ -463,7 +449,7 @@ export function DashboardPage() {
                         <span className="mt-1.5 flex items-center gap-2">
                           <span className="block h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
                             <span
-                              className="block h-full rounded-full bg-gradient-to-r from-violet-500 to-sky-500 transition-all duration-700 ease-out"
+                              className="block h-full rounded-full bg-gradient-to-r from-primary to-primary/65 transition-all duration-700 ease-out"
                               style={{ width: `${module.progressPct}%` }}
                             />
                           </span>
@@ -490,8 +476,8 @@ export function DashboardPage() {
           <div className="space-y-5">
             <section className="relative animate-os-fade-up flex flex-col justify-center overflow-hidden rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 p-6 text-white shadow-lg">
               <div className="pointer-events-none absolute inset-0 bg-grid opacity-[0.07]" />
-              <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-violet-500/20 blur-3xl" />
-              <div className="pointer-events-none absolute -bottom-10 -left-10 size-40 rounded-full bg-sky-500/10 blur-3xl" />
+              <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-primary/20 blur-3xl" />
+              <div className="pointer-events-none absolute -bottom-10 -left-10 size-40 rounded-full bg-primary/10 blur-3xl" />
 
               <div className="relative max-w-[68%]">
                 <p className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-slate-300">

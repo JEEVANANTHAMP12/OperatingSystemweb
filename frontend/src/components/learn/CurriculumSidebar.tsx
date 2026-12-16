@@ -104,7 +104,7 @@ export function CurriculumSidebar({
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
             <div
-              className="h-full rounded-full bg-slate-900 transition-all duration-500 ease-out dark:bg-slate-100"
+              className="h-full rounded-full bg-primary transition-all duration-500 ease-out"
               style={{ width: `${Math.min(100, Math.max(0, percent))}%` }}
             />
           </div>
@@ -128,7 +128,7 @@ export function CurriculumSidebar({
                   className={cn(
                     "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-all duration-200",
                     isActiveModule
-                      ? "bg-slate-900 text-white shadow-sm dark:bg-slate-100 dark:text-slate-900"
+                      ? "bg-primary text-primary-foreground shadow-sm"
                       : "bg-muted/60 text-foreground hover:bg-muted",
                   )}
                 >
@@ -136,7 +136,7 @@ export function CurriculumSidebar({
                     className={cn(
                       "size-4 shrink-0",
                       isActiveModule
-                        ? "text-white/80 dark:text-slate-700"
+                        ? "text-primary-foreground"
                         : "text-muted-foreground",
                     )}
                   />
@@ -147,7 +147,7 @@ export function CurriculumSidebar({
                     className={cn(
                       "shrink-0 text-xs tabular-nums",
                       isActiveModule
-                        ? "text-white/70 dark:text-slate-500"
+                        ? "text-primary-foreground"
                         : "text-muted-foreground",
                     )}
                   >
@@ -182,9 +182,9 @@ export function CurriculumSidebar({
                               className={cn(
                                 "grid size-5 shrink-0 place-items-center rounded-full border transition-colors",
                                 isCompleted
-                                  ? "border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900"
+                                  ? "border-primary bg-primary text-primary-foreground"
                                   : isActive
-                                    ? "border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900"
+                                    ? "border-primary bg-primary text-primary-foreground"
                                     : "border-border bg-background text-transparent",
                               )}
                             >
