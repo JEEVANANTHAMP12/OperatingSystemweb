@@ -5,7 +5,8 @@ import { Cpu, LogOut, Menu, X } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UserAvatar } from "@/components/user-avatar";
 import { TopBar } from "@/src/components/top-bar";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { useAuth } from "@/lib/auth-context";
 import { topNavLinkClass } from "@/lib/nav";
 import { cn } from "@/lib/utils";
@@ -35,7 +36,7 @@ export function SiteHeader() {
 
   return (
     <TopBar>
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           to="/"
           className="group flex items-center gap-2.5 text-sm font-semibold tracking-tight"
@@ -48,8 +49,24 @@ export function SiteHeader() {
           </span>
         </Link>
 
-        <nav className="hidden items-center md:flex">
-          {isAuthenticated && pathname !== "/" &&
+        <nav className="hidden items-center gap-1 md:flex">
+          {pathname === "/" ? (
+            <>
+              {[
+                { href: "#features", label: "Explore" },
+                { href: "#curriculum", label: "Curriculum" },
+                { href: "#faq", label: "FAQ" },
+              ].map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className={topNavLinkClass(false)}
+                >
+                  {item.label}
+                </a>
+              ))}
+            </>
+          ) : isAuthenticated ? (
             navItems.map((item) => (
               <Link
                 key={item.href}
@@ -61,7 +78,8 @@ export function SiteHeader() {
               >
                 {item.label}
               </Link>
-            ))}
+            ))
+          ) : null}
         </nav>
 
         <div className="flex items-center gap-1.5">
@@ -126,13 +144,34 @@ export function SiteHeader() {
       </div>
 
       {open ? (
-        <div className="animate-os-slide-down border-y border-border/60 bg-background/95 backdrop-blur-md md:hidden">
-          <nav className="mx-auto flex w-full max-w-6xl flex-col gap-1 px-4 py-4">
-            {isAuthenticated && pathname !== "/" &&
+        <div className="animate-os-slide-down border-y border-border/60 bg-background md:hidden">
+          <nav className="mx-auto flex w-full max-w-7xl flex-col gap-1 px-4 py-4">
+            {pathname === "/" ? (
+              <>
+                {[
+                  { href: "#features", label: "Explore" },
+                  { href: "#curriculum", label: "Curriculum" },
+                  { href: "#faq", label: "FAQ" },
+                ].map((item) => (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setOpen(false)}
+                    className={cn(
+                      buttonVariants({ variant: "ghost", size: "sm" }),
+                      "justify-start",
+                    )}
+                  >
+                    {item.label}
+                  </a>
+                ))}
+              </>
+            ) : isAuthenticated ? (
               navItems.map((item) => (
                 <Link
                   key={item.href}
                   to={item.href}
+                  onClick={() => setOpen(false)}
                   className={cn(
                     buttonVariants({ variant: "ghost", size: "sm" }),
                     "justify-start",
@@ -140,7 +179,8 @@ export function SiteHeader() {
                 >
                   {item.label}
                 </Link>
-              ))}
+              ))
+            ) : null}
             {isAuthenticated ? (
               <div className="mt-2 flex items-center justify-between gap-2 border-t border-border/60 pt-3">
                 <Link

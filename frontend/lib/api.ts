@@ -3,6 +3,8 @@ export type ApiFetchOptions = {
   token?: string | null;
   body?: unknown;
   timeoutMs?: number;
+  signal?: AbortSignal;
+  retries?: number;
 };
 
 export class ApiError extends Error {
@@ -31,6 +33,15 @@ function extractMessage(data: unknown, status: number): string {
   }
 
   if (data && typeof data === "object") {
+    const fieldErrors = (data as { fieldErrors?: unknown }).fieldErrors;
+    if (fieldErrors && typeof fieldErrors === "object") {
+      for (const value of Object.values(fieldErrors as Record<string, unknown>)) {
+        if (Array.isArray(value) && typeof value[0] === "string" && value[0].trim()) {
+          return value[0].trim();
+        }
+      }
+    }
+
     const message = (data as { message?: unknown }).message;
     if (Array.isArray(message)) return message.join(", ");
     if (typeof message === "string") return message;
@@ -40,6 +51,46 @@ function extractMessage(data: unknown, status: number): string {
   }
 
   return `API request failed with status ${status}.`;
+}
+
+function createAbortError(): DOMException {
+  return new DOMException("The request was cancelled.", "AbortError");
+}
+
+function composeSignal(
+  timeoutMs: number,
+  external?: AbortSignal,
+): { signal: AbortSignal | undefined; timeoutSignal: AbortSignal | undefined } {
+  const hasTimeout = typeof AbortSignal !== "undefined" && "timeout" in AbortSignal;
+  const timeoutSignal = hasTimeout ? AbortSignal.timeout(timeoutMs) : undefined;
+  if (external && timeoutSignal && "any" in AbortSignal) {
+    return {
+      signal: AbortSignal.any([external, timeoutSignal]),
+      timeoutSignal,
+    };
+  }
+  return {
+    signal: external ?? timeoutSignal,
+    timeoutSignal: external ? undefined : timeoutSignal,
+  };
+}
+
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(createAbortError());
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      window.clearTimeout(timer);
+      reject(createAbortError());
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
 }
 
 export async function apiFetch<T>(
@@ -55,6 +106,7 @@ export async function apiFetch<T>(
     );
   }
 
+  const method = options.method ?? "GET";
   const apiBase = baseUrl.endsWith("/api") ? baseUrl : `${baseUrl}/api`;
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   const headers = new Headers({ Accept: "application/json" });
@@ -66,48 +118,74 @@ export async function apiFetch<T>(
     headers.set("Authorization", `Bearer ${options.token}`);
   }
 
-  const timeoutMs = options.timeoutMs ?? 8000;
-  const signal =
-    typeof AbortSignal !== "undefined" && "timeout" in AbortSignal
-      ? AbortSignal.timeout(timeoutMs)
-      : undefined;
+  const timeoutMs = options.timeoutMs ?? 15_000;
+  const maxRetries = options.retries ?? (method === "GET" ? 1 : 0);
 
-  let response: Response;
-  try {
-    response = await fetch(`${apiBase}${normalizedPath}`, {
-      method: options.method ?? "GET",
-      headers,
-      body:
-        options.body === undefined ? undefined : JSON.stringify(options.body),
-      cache: "no-store",
-      signal,
-    });
-  } catch {
-    throw new ApiError(
-      `Unable to reach the API at ${apiBase}. Make sure the Express backend is running.`,
-      503,
-    );
-  }
-
-  const text = await response.text();
-  let data: unknown = null;
-
-  if (text) {
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    let response: Response;
+    const { signal, timeoutSignal } = composeSignal(timeoutMs, options.signal);
     try {
-      data = JSON.parse(text);
-    } catch {
-      data = text;
+      response = await fetch(`${apiBase}${normalizedPath}`, {
+        method,
+        headers,
+        body:
+          options.body === undefined ? undefined : JSON.stringify(options.body),
+        cache: "no-store",
+        signal,
+      });
+    } catch (error) {
+      if (options.signal?.aborted) {
+        throw createAbortError();
+      }
+
+      const isTimeout =
+        Boolean(timeoutSignal?.aborted) ||
+        (error instanceof Error &&
+          (error.name === "TimeoutError" || error.name === "AbortError"));
+
+      if (attempt < maxRetries) {
+        await sleep(750 * (attempt + 1), options.signal);
+        continue;
+      }
+
+      throw new ApiError(
+        isTimeout
+          ? "The server is taking longer than expected to respond. Please try again."
+          : "Unable to connect right now. Check your internet connection and try again.",
+        503,
+      );
     }
+
+    if (
+      attempt < maxRetries &&
+      (response.status === 502 || response.status === 503 || response.status === 504)
+    ) {
+      await sleep(750 * (attempt + 1), options.signal);
+      continue;
+    }
+
+    const text = await response.text();
+    let data: unknown = null;
+
+    if (text) {
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = text;
+      }
+    }
+
+    if (!response.ok) {
+      const retryAfter = Number(response.headers.get("Retry-After"));
+      throw new ApiError(
+        extractMessage(data, response.status),
+        response.status,
+        Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null,
+      );
+    }
+
+    return data as T;
   }
 
-  if (!response.ok) {
-    const retryAfter = Number(response.headers.get("Retry-After"));
-    throw new ApiError(
-      extractMessage(data, response.status),
-      response.status,
-      Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null,
-    );
-  }
-
-  return data as T;
+  throw new ApiError("Unable to reach the service. Please try again.", 503);
 }

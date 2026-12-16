@@ -34,13 +34,10 @@ export function CurriculumAccordion({
     modules[0]?.id ?? null,
   );
 
-  const activeIndex = Math.max(
-    0,
-    modules.findIndex((m) => m.id === expandedId),
-  );
+  const activeIndex = modules.findIndex((m) => m.id === expandedId);
 
   return (
-    <div className="mx-auto w-full max-w-xl rounded-3xl border border-border/70 bg-background p-6 shadow-sm">
+    <div className="mx-auto w-full max-w-none rounded-3xl border border-border/70 bg-background p-6 shadow-sm">
       <div className="flex items-center gap-3">
         <span className="grid size-9 place-items-center rounded-xl border border-border/70 bg-muted/60 text-muted-foreground">
           <List className="size-4" />
@@ -50,7 +47,9 @@ export function CurriculumAccordion({
 
       <div className="mt-5 flex items-center justify-between text-xs">
         <span className="text-muted-foreground">
-          Module {modules.length > 0 ? activeIndex + 1 : 0} of {modules.length}
+          {expandedId && activeIndex >= 0
+            ? `Module ${activeIndex + 1} of ${modules.length}`
+            : `${modules.length} modules`}
         </span>
         <span className="font-semibold">{overallPercent}% Complete</span>
       </div>
@@ -108,6 +107,8 @@ export function CurriculumAccordion({
               </button>
 
               <div
+                inert={!isOpen || undefined}
+                aria-hidden={!isOpen}
                 className={cn(
                   "grid transition-all duration-300 ease-out",
                   isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",

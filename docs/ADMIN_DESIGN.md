@@ -34,8 +34,6 @@ flowchart LR
 | `/admin/system` | `AdminSystemPage` (`frontend/src/pages/admin/AdminSystemPage.tsx`) | Backend health, Supabase status, and system diagnostics |
 | `/admin/profile` | `ProfilePage` (`frontend/src/pages/ProfilePage.tsx`) | Admin account profile |
 
-*(Legacy/standalone CRUD view is also available in `frontend/src/pages/AdminPage.tsx` for direct module & lesson creation/editing.)*
-
 ---
 
 ## 3. UI & Navigation
@@ -50,9 +48,8 @@ flowchart LR
 
 | Method & Path | Middleware | Purpose |
 | --- | --- | --- |
-| `POST /api/modules` | `authMiddleware`, `adminMiddleware`, `validate(createModuleSchema)` | Create a curriculum module |
-| `PATCH /api/modules/:id` | `authMiddleware`, `adminMiddleware`, `validate(updateModuleSchema)` | Update a module |
-| `DELETE /api/modules/:id` | `authMiddleware`, `adminMiddleware` | Delete a module |
-| `POST /api/lessons` | `authMiddleware`, `adminMiddleware`, `validate(createLessonSchema)` | Create a lesson |
-| `PATCH /api/lessons/:id` | `authMiddleware`, `adminMiddleware`, `validate(updateLessonSchema)` | Update a lesson |
-| `DELETE /api/lessons/:id` | `authMiddleware`, `adminMiddleware` | Delete a lesson |
+| `GET /api/admin/overview` | `authMiddleware`, `adminMiddleware` | API, database, presence, and curriculum overview |
+| `GET /api/admin/users` | `authMiddleware`, `adminMiddleware` | Paginated user list with progress counts |
+| `PATCH /api/admin/users/:id/role` | `authMiddleware`, `adminMiddleware`, `validate(setUserRoleSchema)` | Grant or revoke administrator access |
+| `GET /api/admin/analytics` | `authMiddleware`, `adminMiddleware` | Signups, module completion rates, and activity |
+| `GET /api/admin/system` | `authMiddleware`, `adminMiddleware` | Health checks, build metadata, and request logs |

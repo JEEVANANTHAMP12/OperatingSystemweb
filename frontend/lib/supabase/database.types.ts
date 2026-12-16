@@ -148,6 +148,172 @@ export type Database = {
           },
         ];
       };
+      challenges: {
+        Row: {
+          id: string;
+          slug: string;
+          module_id: string | null;
+          lesson_id: string | null;
+          title: string;
+          description: string;
+          type: "terminal" | "code" | "quiz" | "simulation";
+          instructions: string;
+          starter_code: string | null;
+          solution: string | null;
+          test_cases: Json;
+          order_index: number;
+          xp_points: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          module_id?: string | null;
+          lesson_id?: string | null;
+          title: string;
+          description: string;
+          type: "terminal" | "code" | "quiz" | "simulation";
+          instructions: string;
+          starter_code?: string | null;
+          solution?: string | null;
+          test_cases?: Json;
+          order_index?: number;
+          xp_points?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          slug?: string;
+          module_id?: string | null;
+          lesson_id?: string | null;
+          title?: string;
+          description?: string;
+          type?: "terminal" | "code" | "quiz" | "simulation";
+          instructions?: string;
+          starter_code?: string | null;
+          solution?: string | null;
+          test_cases?: Json;
+          order_index?: number;
+          xp_points?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "challenges_module_id_fkey";
+            columns: ["module_id"];
+            isOneToOne: false;
+            referencedRelation: "modules";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "challenges_lesson_id_fkey";
+            columns: ["lesson_id"];
+            isOneToOne: false;
+            referencedRelation: "lessons";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      user_challenge_progress: {
+        Row: {
+          id: string;
+          user_id: string;
+          challenge_id: string;
+          completed: boolean;
+          attempts: number;
+          time_spent: number;
+          completed_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          challenge_id: string;
+          completed?: boolean;
+          attempts?: number;
+          time_spent?: number;
+          completed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          completed?: boolean;
+          attempts?: number;
+          time_spent?: number;
+          completed_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      certifications: {
+        Row: {
+          id: string;
+          user_id: string;
+          module_id: string;
+          certificate_code: string;
+          issued_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          module_id: string;
+          certificate_code: string;
+          issued_at?: string;
+        };
+        Update: {
+          certificate_code?: string;
+          issued_at?: string;
+        };
+        Relationships: [];
+      };
+      badges: {
+        Row: {
+          id: string;
+          slug: string;
+          name: string;
+          description: string;
+          icon: string;
+          criteria: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          name: string;
+          description: string;
+          icon: string;
+          criteria?: Json;
+          created_at?: string;
+        };
+        Update: {
+          slug?: string;
+          name?: string;
+          description?: string;
+          icon?: string;
+          criteria?: Json;
+        };
+        Relationships: [];
+      };
+      user_badges: {
+        Row: {
+          id: string;
+          user_id: string;
+          badge_id: string;
+          earned_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          badge_id: string;
+          earned_at?: string;
+        };
+        Update: {
+          earned_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: { [_ in never]: never };
     Functions: { [_ in never]: never };

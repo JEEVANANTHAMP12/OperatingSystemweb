@@ -4,14 +4,6 @@ import { cn } from "@/lib/utils";
 
 export type StatusTone = "ok" | "warn" | "error";
 
-export {
-  formatDate,
-  formatDateTime,
-  formatNumber,
-  formatRelative,
-  formatUptime,
-} from "@/lib/format";
-
 export function StatusDot({ tone }: { tone: StatusTone }) {
   return (
     <span className="relative flex size-2.5">

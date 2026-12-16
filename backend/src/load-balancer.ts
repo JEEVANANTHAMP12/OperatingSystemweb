@@ -22,7 +22,9 @@ type WorkerInfo = {
 const agent = new http.Agent({ keepAlive: true, maxSockets: 256 });
 
 function startWorker(): void {
-  const app = createApp();
+  // The load balancer process already applies the shared rate limiter across
+  // all workers, so workers skip per-process rate limiting.
+  const app = createApp({ enableRateLimit: false });
   // The load balancer overwrites X-Forwarded-For with the real client IP.
   app.set("trust proxy", 1);
 
@@ -42,16 +44,36 @@ function startWorker(): void {
   });
 }
 
+function forwardedProto(req: IncomingMessage): "http" | "https" {
+  if (config.trustProxy) {
+    const raw = req.headers["x-forwarded-proto"];
+    const headerValue = Array.isArray(raw) ? raw[0] : raw;
+    const proto = headerValue?.split(",")[0]?.trim().toLowerCase();
+    if (proto === "https" || proto === "http") return proto;
+  }
+  return (req.socket as { encrypted?: boolean }).encrypted ? "https" : "http";
+}
+
 function forwardHeaders(
   req: IncomingMessage,
   worker: WorkerInfo,
 ): IncomingHttpHeaders {
   const headers: IncomingHttpHeaders = { ...req.headers };
   for (const name of HOP_BY_HOP_HEADERS) delete headers[name];
+  // Never trust a client-supplied x-forwarded-host; propagate the actual Host header.
+  if (req.headers.host) {
+    headers["x-forwarded-host"] = req.headers.host;
+  } else {
+    delete headers["x-forwarded-host"];
+  }
   delete headers.host;
   headers.host = `127.0.0.1:${worker.port}`;
-  headers["x-forwarded-for"] = req.socket.remoteAddress ?? "unknown";
-  headers["x-forwarded-proto"] = "http";
+  if (config.trustProxy && req.headers["x-forwarded-for"]) {
+    headers["x-forwarded-for"] = req.headers["x-forwarded-for"];
+  } else {
+    headers["x-forwarded-for"] = req.socket.remoteAddress ?? "unknown";
+  }
+  headers["x-forwarded-proto"] = forwardedProto(req);
   return headers;
 }
 
@@ -95,19 +117,28 @@ function proxyRequest(
         if (HOP_BY_HOP_HEADERS.has(name.toLowerCase())) continue;
         if (value !== undefined) res.setHeader(name, value);
       }
+      upstreamRes.on("error", () => {
+        if (!res.headersSent) {
+          res.statusCode = 502;
+          res.setHeader("Content-Type", "application/json; charset=utf-8");
+          res.end(JSON.stringify({ message: "Upstream service unavailable." }));
+        } else {
+          res.destroy();
+        }
+      });
       upstreamRes.pipe(res);
     },
   );
 
   res.setHeader("x-served-by", `worker-${worker.id}`);
   upstream.setTimeout(60_000, () => upstream.destroy(new Error("Upstream timeout")));
-  upstream.on("error", (error) => {
+  upstream.on("error", () => {
     if (!res.headersSent) {
       res.statusCode = 502;
       res.setHeader("Content-Type", "application/json; charset=utf-8");
       res.end(
         JSON.stringify({
-          message: `Upstream unavailable: ${error.message}`,
+          message: "Upstream service unavailable.",
         }),
       );
     } else {
@@ -118,6 +149,7 @@ function proxyRequest(
   res.on("finish", release);
   res.on("close", release);
   req.on("aborted", () => upstream.destroy());
+  req.on("error", () => upstream.destroy());
 
   req.pipe(upstream);
 }
@@ -132,6 +164,7 @@ function startLoadBalancer(): void {
   });
   const rateLimit = createRateLimiter({
     ...config.rateLimit,
+    trustProxy: config.trustProxy,
     tokenVerifier,
   });
   let shuttingDown = false;
@@ -203,7 +236,9 @@ function startLoadBalancer(): void {
     shuttingDown = true;
     server.close();
     for (const worker of Object.values(cluster.workers ?? {})) {
-      worker?.send("shutdown");
+      if (worker?.isConnected()) {
+        worker.send("shutdown");
+      }
     }
     setTimeout(() => process.exit(0), 2_000).unref();
   };

@@ -14,6 +14,7 @@ type LessonVideoProps = {
   moduleTitle: string;
   duration: string;
   videoId: string | null;
+  localVideoUrl?: string | null;
   onStartReading: () => void;
   onVideoEnded?: () => void;
 };
@@ -47,35 +48,40 @@ function thumbnailUrl(videoId: string, tier: ThumbnailTier) {
   return `https://i.ytimg.com/vi/${videoId}/${tier === "max" ? "maxresdefault" : "hqdefault"}.jpg`;
 }
 
+function siblingAsset(url: string, suffix: string, extension: string): string {
+  return url
+    .split(/[?#]/)[0]
+    .replace(/\.[a-z0-9]+$/i, `${suffix}.${extension}`);
+}
+
 export function LessonVideo({
   title,
   moduleTitle,
   duration,
   videoId,
+  localVideoUrl = null,
   onStartReading,
   onVideoEnded,
 }: LessonVideoProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const playerHostRef = useRef<HTMLDivElement>(null);
-  const maxWatchedRef = useRef(0);
   const [playing, setPlaying] = useState(false);
   const [thumb, setThumb] = useState<ThumbnailTier>("max");
+  const [localPosterVisible, setLocalPosterVisible] = useState(true);
   const minutes = parseDurationMinutes(duration);
+  const hasVideo = Boolean(videoId || localVideoUrl);
 
   useEffect(() => {
     setPlaying(false);
     setThumb("max");
-    maxWatchedRef.current = 0;
-  }, [videoId]);
+    setLocalPosterVisible(true);
+  }, [videoId, localVideoUrl]);
 
   useEffect(() => {
     if (!playing || !videoId || !playerHostRef.current) return;
 
     let cancelled = false;
-    let pollTimer: number | null = null;
     let player: {
-      getCurrentTime?: () => number;
-      seekTo?: (seconds: number, allowSeekAhead: boolean) => void;
       destroy?: () => void;
     } | null = null;
 
@@ -89,7 +95,6 @@ export function LessonVideo({
           rel: 0,
           modestbranding: 1,
           playsinline: 1,
-          disablekb: 1,
         },
         events: {
           onStateChange: (event) => {
@@ -99,16 +104,6 @@ export function LessonVideo({
           },
         },
       });
-
-      pollTimer = window.setInterval(() => {
-        const current = player?.getCurrentTime?.();
-        if (typeof current !== "number" || Number.isNaN(current)) return;
-        if (current > maxWatchedRef.current + 1.5) {
-          player?.seekTo?.(maxWatchedRef.current, true);
-        } else if (current > maxWatchedRef.current) {
-          maxWatchedRef.current = current;
-        }
-      }, 500);
     };
 
     if (window.YT?.Player) {
@@ -129,13 +124,12 @@ export function LessonVideo({
 
     return () => {
       cancelled = true;
-      if (pollTimer !== null) window.clearInterval(pollTimer);
       player?.destroy?.();
     };
   }, [playing, videoId, onVideoEnded]);
 
   function handlePlay() {
-    if (videoId) {
+    if (hasVideo) {
       setPlaying(true);
       return;
     }
@@ -144,6 +138,12 @@ export function LessonVideo({
 
   const watchUrl = videoId
     ? `https://www.youtube.com/watch?v=${videoId}`
+    : null;
+  const localPosterUrl = localVideoUrl
+    ? siblingAsset(localVideoUrl, "-poster", "jpg")
+    : null;
+  const localCaptionsUrl = localVideoUrl
+    ? siblingAsset(localVideoUrl, "", "vtt")
     : null;
 
   return (
@@ -157,6 +157,26 @@ export function LessonVideo({
           title={title}
           className="absolute inset-0 z-30 h-full w-full"
         />
+      ) : playing && localVideoUrl ? (
+        <video
+          controls
+          autoPlay
+          playsInline
+          poster={localPosterUrl ?? undefined}
+          onEnded={() => onVideoEnded?.()}
+          className="absolute inset-0 z-30 h-full w-full bg-black"
+        >
+          <source src={localVideoUrl} type="video/mp4" />
+          {localCaptionsUrl ? (
+            <track
+              kind="captions"
+              src={localCaptionsUrl}
+              srcLang="en"
+              label="English"
+              default
+            />
+          ) : null}
+        </video>
       ) : (
         <>
           {videoId && thumb !== "none" ? (
@@ -170,6 +190,15 @@ export function LessonVideo({
               }
               className="absolute inset-0 h-full w-full object-cover"
             />
+          ) : localPosterUrl && localPosterVisible ? (
+            <img
+              src={localPosterUrl}
+              alt=""
+              aria-hidden="true"
+              loading="eager"
+              onError={() => setLocalPosterVisible(false)}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
           ) : (
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_22%_18%,rgba(79,70,229,0.42),transparent_56%),radial-gradient(circle_at_84%_80%,rgba(14,165,233,0.16),transparent_48%)]" />
           )}
@@ -181,7 +210,7 @@ export function LessonVideo({
             <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] backdrop-blur-md">
               {moduleTitle}
             </span>
-            {videoId ? (
+            {hasVideo ? (
               <span className="inline-flex items-center rounded-full bg-black/40 px-2 py-1 text-[10px] font-semibold tracking-wide backdrop-blur-md">
                 VIDEO
               </span>
@@ -204,7 +233,7 @@ export function LessonVideo({
             type="button"
             onClick={handlePlay}
             aria-label={
-              videoId ? `Play the ${title} walkthrough` : `Start reading ${title}`
+              hasVideo ? `Play the ${title} walkthrough` : `Start reading ${title}`
             }
             className="absolute left-1/2 top-1/2 z-20 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/30 bg-white/15 backdrop-blur-md transition-all duration-200 hover:scale-105 hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
           >
@@ -214,13 +243,13 @@ export function LessonVideo({
           <div className="absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-4 p-4 sm:p-5">
             <div className="min-w-0">
               <p className="text-[10.5px] font-medium uppercase tracking-[0.18em] text-white/55">
-                {videoId ? "Video walkthrough" : "Lesson overview"}
+                {hasVideo ? "Video walkthrough" : "Lesson overview"}
               </p>
               <h3 className="mt-1 max-w-md text-balance text-lg font-bold leading-tight tracking-tight sm:text-xl">
                 {title}
               </h3>
               <p className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-white/70">
-                {videoId ? (
+                {hasVideo ? (
                   <>
                     <Play className="size-3 fill-current" />
                     Watch · {minutes} min
@@ -233,9 +262,11 @@ export function LessonVideo({
                 )}
               </p>
             </div>
-            <span className="hidden shrink-0 rounded-lg bg-white/10 px-2 py-1 text-[10px] font-semibold tracking-wide text-white/70 backdrop-blur-md sm:block">
-              HD
-            </span>
+            {hasVideo ? (
+              <span className="hidden shrink-0 rounded-lg bg-white/10 px-2 py-1 text-[10px] font-semibold tracking-wide text-white/70 backdrop-blur-md sm:block">
+                HD
+              </span>
+            ) : null}
           </div>
         </>
       )}

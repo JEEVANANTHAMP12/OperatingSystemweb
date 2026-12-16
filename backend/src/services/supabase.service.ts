@@ -9,26 +9,48 @@ const CLIENT_OPTIONS = {
   },
 } as const;
 
+export type SupabaseConfig = {
+  supabaseUrl?: string | null;
+  supabaseAnonKey?: string | null;
+  supabaseServiceRoleKey?: string | null;
+};
+
 export class SupabaseService {
   private readonly publicClient: SupabaseClient | null;
   private readonly adminClient: SupabaseClient | null;
+  private readonly url: string | null;
+  private readonly anonKey: string | null;
 
-  constructor() {
+  constructor(overrides: SupabaseConfig = {}) {
+    const url =
+      overrides.supabaseUrl !== undefined
+        ? overrides.supabaseUrl
+        : config.supabaseUrl;
+    const anonKey =
+      overrides.supabaseAnonKey !== undefined
+        ? overrides.supabaseAnonKey
+        : config.supabaseAnonKey;
+    const serviceRoleKey =
+      overrides.supabaseServiceRoleKey !== undefined
+        ? overrides.supabaseServiceRoleKey
+        : config.supabaseServiceRoleKey;
+
+    this.url = url;
+    this.anonKey = anonKey;
+
     this.publicClient =
-      config.supabaseUrl && config.supabaseAnonKey
-        ? createClient(config.supabaseUrl, config.supabaseAnonKey, CLIENT_OPTIONS)
-        : null;
+      url && anonKey ? createClient(url, anonKey, CLIENT_OPTIONS) : null;
     this.adminClient =
-      config.supabaseUrl && config.supabaseServiceRoleKey
-        ? createClient(config.supabaseUrl, config.supabaseServiceRoleKey, CLIENT_OPTIONS)
+      url && serviceRoleKey
+        ? createClient(url, serviceRoleKey, CLIENT_OPTIONS)
         : null;
 
-    if (!this.publicClient) {
+    if (!this.publicClient && overrides.supabaseUrl === undefined) {
       console.warn(
         "Supabase public data access is not configured. Set SUPABASE_URL and SUPABASE_ANON_KEY.",
       );
     }
-    if (!this.adminClient) {
+    if (!this.adminClient && overrides.supabaseServiceRoleKey === undefined) {
       console.warn(
         "Supabase admin access is not configured. Set SUPABASE_SERVICE_ROLE_KEY for curriculum mutations.",
       );
@@ -62,7 +84,7 @@ export class SupabaseService {
   }
 
   getUserClient(accessToken: string): SupabaseClient {
-    if (!this.publicClient || !config.supabaseUrl || !config.supabaseAnonKey) {
+    if (!this.publicClient || !this.url || !this.anonKey) {
       throw new Error(
         "Supabase public access is not configured. Set SUPABASE_URL and SUPABASE_ANON_KEY.",
       );
@@ -72,7 +94,7 @@ export class SupabaseService {
       throw new Error("A Supabase access token is required.");
     }
 
-    return createClient(config.supabaseUrl, config.supabaseAnonKey, {
+    return createClient(this.url, this.anonKey, {
       ...CLIENT_OPTIONS,
       global: {
         headers: {

@@ -21,6 +21,8 @@ export type TokenVerifier = {
 };
 
 const AUDIENCE = "authenticated";
+const HS_ALGORITHMS: jwt.Algorithm[] = ["HS256"];
+const ASYMMETRIC_ALGORITHMS: jwt.Algorithm[] = ["RS256", "ES256"];
 
 export function createTokenVerifier(options: TokenVerifierOptions): TokenVerifier {
   const secret = options.secret ?? null;
@@ -36,25 +38,44 @@ export function createTokenVerifier(options: TokenVerifierOptions): TokenVerifie
     isConfigured: Boolean(secret || jwks),
     async verify(token: string): Promise<TokenPayload> {
       try {
-        if (secret) {
-          return jwt.verify(token, secret, { audience: AUDIENCE }) as TokenPayload;
-        }
-
-        if (!jwks) {
-          throw new Error("No JWT verification method is configured.");
-        }
-
         const decoded = jwt.decode(token, { complete: true });
-        if (!decoded || typeof decoded === "string" || !decoded.header.kid) {
-          throw new Error("Token does not contain a key id.");
+        if (!decoded || typeof decoded === "string") {
+          throw new Error("Invalid token format.");
         }
 
-        const signingKey = await jwks.getSigningKey(decoded.header.kid);
-        return jwt.verify(token, signingKey.getPublicKey(), {
+        const alg = decoded.header.alg;
+        const kid = decoded.header.kid;
+        const verifyOptions: jwt.VerifyOptions = {
           audience: AUDIENCE,
-          issuer: issuer ?? undefined,
-          algorithms: ["RS256", "ES256"],
-        }) as TokenPayload;
+          ...(issuer ? { issuer } : {}),
+        };
+
+        if (alg?.startsWith("HS")) {
+          if (!secret) {
+            throw new Error("Symmetric JWT secret is not configured.");
+          }
+          return jwt.verify(token, secret, {
+            ...verifyOptions,
+            algorithms: HS_ALGORITHMS,
+          }) as TokenPayload;
+        }
+
+        if (jwks && kid) {
+          const signingKey = await jwks.getSigningKey(kid);
+          return jwt.verify(token, signingKey.getPublicKey(), {
+            ...verifyOptions,
+            algorithms: ASYMMETRIC_ALGORITHMS,
+          }) as TokenPayload;
+        }
+
+        if (secret && !alg) {
+          return jwt.verify(token, secret, {
+            ...verifyOptions,
+            algorithms: HS_ALGORITHMS,
+          }) as TokenPayload;
+        }
+
+        throw new Error("Unsupported token algorithm or missing key id.");
       } catch {
         throw new Error("Invalid or expired token.");
       }
@@ -69,5 +90,5 @@ export function hasAdminPayload(payload: TokenPayload): boolean {
   const appRoles = payload.app_metadata?.roles;
   if (Array.isArray(appRoles) && appRoles.includes("admin")) return true;
 
-  return payload.role === "admin";
+  return false;
 }

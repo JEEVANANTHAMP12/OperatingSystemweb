@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   Award,
@@ -15,6 +15,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   Loader2,
+  LogOut,
   ServerCog,
   ShieldCheck,
   Sparkles,
@@ -23,21 +24,34 @@ import {
 } from "lucide-react";
 
 import {
-  getCurriculum,
-  getMyProfile,
-  getUserProgress,
-  getUserChallengeProgress,
-  getUserCertifications,
+  createCertification,
   getBadges,
+  getChallenges,
+  getCurriculum,
+  getDashboard,
+  getMyProfile,
   getUserBadges,
+  getUserCertifications,
+  getUserChallengeProgress,
+  getUserProgress,
   updateMyProfile,
   type MyProfile,
 } from "@/lib/api-service";
 import { getInitials, useAuth } from "@/lib/auth-context";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { formatDate, formatRelative } from "@/lib/format";
+import {
+  calculateLevel,
+  calculateTotalXp,
+  DEFAULT_CHALLENGE_XP,
+  levelProgressPct,
+  xpForNextLevel,
+} from "@/lib/xp";
 import type {
   BadgeRecord,
   CertificationRecord,
+  ChallengeRecord,
+  DashboardModuleSummary,
   ModuleWithLessons,
   ProgressRecord,
   UserBadgeRecord,
@@ -89,14 +103,6 @@ const ADMIN_PERMISSIONS = [
   "Monitor API health, database tables, and request logs",
 ];
 
-function calculateLevel(xp: number): number {
-  return Math.floor(xp / 100) + 1;
-}
-
-function xpForNextLevel(xp: number): number {
-  return calculateLevel(xp) * 100 - xp;
-}
-
 function DetailRow({
   label,
   value,
@@ -121,12 +127,24 @@ function DetailRow({
   );
 }
 
+function localDateKey(value: Date | string): string {
+  const date = typeof value === "string" ? new Date(value) : value;
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 export function ProfilePage() {
-  const { user, profile, accessToken, isAdmin, refreshProfile } = useAuth();
+  const { user, profile, accessToken, isAdmin, loading: authLoading, refreshProfile, signOut } = useAuth();
+  const { hash } = useLocation();
+  const navigate = useNavigate();
 
   const [myProfile, setMyProfile] = useState<MyProfile | null>(null);
   const [modules, setModules] = useState<ModuleWithLessons[]>([]);
+  const [dbModules, setDbModules] = useState<DashboardModuleSummary[]>([]);
   const [progress, setProgress] = useState<ProgressRecord[]>([]);
+  const [challenges, setChallenges] = useState<ChallengeRecord[]>([]);
   const [challengeProgress, setChallengeProgress] = useState<
     UserChallengeProgressRecord[]
   >([]);
@@ -135,6 +153,9 @@ export function ProfilePage() {
   );
   const [badges, setBadges] = useState<BadgeRecord[]>([]);
   const [userBadges, setUserBadges] = useState<UserBadgeRecord[]>([]);
+  const [claimingModuleSlug, setClaimingModuleSlug] = useState<string | null>(
+    null,
+  );
   const [editMode, setEditMode] = useState(false);
   const [editName, setEditName] = useState("");
   const [editAvatar, setEditAvatar] = useState("");
@@ -143,10 +164,28 @@ export function ProfilePage() {
   const [error, setError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (hash === "#edit") {
+      setEditMode(true);
+    } else if (hash === "#certificates") {
+      document
+        .getElementById("certifications-section")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [hash]);
 
   const loadData = useCallback(async () => {
     if (!accessToken) {
-      setLoading(false);
+      if (mountedRef.current) setLoading(false);
       return;
     }
 
@@ -155,6 +194,7 @@ export function ProfilePage() {
 
     try {
       const account = await getMyProfile(accessToken).catch(() => null);
+      if (!mountedRef.current) return;
       if (account) {
         setMyProfile(account);
         setEditName(account.fullName ?? "");
@@ -167,32 +207,40 @@ export function ProfilePage() {
         const [
           curriculumRes,
           progressRes,
+          challengesRes,
           challengeRes,
           certsRes,
           badgesRes,
           userBadgesRes,
+          dashboardRes,
         ] = await Promise.all([
           getCurriculum(),
           getUserProgress(accessToken),
+          getChallenges(),
           getUserChallengeProgress(accessToken),
           getUserCertifications(accessToken),
           getBadges(),
           getUserBadges(accessToken),
+          getDashboard(accessToken).catch(() => null),
         ]);
+        if (!mountedRef.current) return;
 
         setModules(curriculumRes.modules);
+        setDbModules(dashboardRes?.modules ?? []);
         setProgress(progressRes);
+        setChallenges(challengesRes);
         setChallengeProgress(challengeRes);
         setCertifications(certsRes);
         setBadges(badgesRes);
         setUserBadges(userBadgesRes);
       }
     } catch (err) {
+      if (!mountedRef.current) return;
       setError(
         err instanceof Error ? err.message : "Failed to load your profile.",
       );
     } finally {
-      setLoading(false);
+      if (mountedRef.current) setLoading(false);
     }
   }, [accessToken, isAdmin]);
 
@@ -230,30 +278,76 @@ export function ProfilePage() {
   );
   const completedChallenges = challengeProgress.filter(
     (item) => item.completed,
-  ).length;
-  const totalXp = completedLessons * 10 + completedChallenges * 15;
+  );
+  const challengeXpById = new Map(challenges.map((c) => [c.id, c.xp_points]));
+  const challengeXp = completedChallenges.reduce(
+    (sum, item) =>
+      sum + (challengeXpById.get(item.challenge_id) ?? DEFAULT_CHALLENGE_XP),
+    0,
+  );
+  const totalXp = calculateTotalXp(completedLessons, challengeXp);
   const level = calculateLevel(totalXp);
   const streak = (() => {
-    const days = new Set(
-      progress
+    const days = new Set([
+      ...progress
         .filter((row) => row.completed && row.completed_at)
-        .map((row) =>
-          new Date(row.completed_at as string).toISOString().slice(0, 10),
-        ),
-    );
+        .map((row) => localDateKey(row.completed_at as string)),
+      ...completedChallenges
+        .filter((row) => row.completed_at)
+        .map((row) => localDateKey(row.completed_at as string)),
+    ]);
     if (days.size === 0) return 0;
     const cursor = new Date();
-    cursor.setUTCHours(0, 0, 0, 0);
-    if (!days.has(cursor.toISOString().slice(0, 10))) {
-      cursor.setUTCDate(cursor.getUTCDate() - 1);
+    cursor.setHours(0, 0, 0, 0);
+    if (!days.has(localDateKey(cursor))) {
+      cursor.setDate(cursor.getDate() - 1);
     }
     let value = 0;
-    while (days.has(cursor.toISOString().slice(0, 10))) {
+    while (days.has(localDateKey(cursor))) {
       value += 1;
-      cursor.setUTCDate(cursor.getUTCDate() - 1);
+      cursor.setDate(cursor.getDate() - 1);
     }
     return value;
   })();
+
+  const dbModuleById = new Map(dbModules.map((m) => [m.id, m]));
+  const moduleTitleById = new Map<string, string>();
+  for (const mod of modules) {
+    moduleTitleById.set(mod.id, mod.title);
+    moduleTitleById.set(mod.slug, mod.title);
+  }
+  for (const dbMod of dbModules) {
+    moduleTitleById.set(dbMod.id, dbMod.title);
+  }
+
+  const certifiedSlugs = new Set(
+    certifications
+      .map((c) => dbModuleById.get(c.module_id)?.slug ?? c.module_id)
+      .filter(Boolean),
+  );
+  const completedModulesCount = modules.filter(
+    (m) =>
+      m.lessons.length > 0 &&
+      m.lessons.every((l) => completedIds.has(l.id)),
+  ).length;
+  const fallbackUnmappedCerts =
+    dbModules.length === 0 && certifications.length >= completedModulesCount;
+
+  async function handleClaimCertificate(moduleSlug: string) {
+    if (!accessToken) return;
+    setClaimingModuleSlug(moduleSlug);
+    setError(null);
+    try {
+      await createCertification(accessToken, moduleSlug);
+      await loadData();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to claim certificate.",
+      );
+    } finally {
+      setClaimingModuleSlug(null);
+    }
+  }
 
   const earnedBadgeIds = new Set(userBadges.map((item) => item.badge_id));
   const earnedBadges = badges.filter((badge) => earnedBadgeIds.has(badge.id));
@@ -274,20 +368,39 @@ export function ProfilePage() {
     event.preventDefault();
     if (!accessToken) return;
 
+    const trimmedName = editName.trim();
+    const trimmedAvatar = editAvatar.trim();
+    if (trimmedName && (trimmedName.length < 2 || trimmedName.length > 120)) {
+      setError("Full name must be between 2 and 120 characters.");
+      return;
+    }
+    if (trimmedAvatar) {
+      try {
+        const parsed = new URL(trimmedAvatar);
+        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+          setError("Avatar URL must start with http:// or https://.");
+          return;
+        }
+      } catch {
+        setError("Please enter a valid avatar URL.");
+        return;
+      }
+    }
+
     setSaving(true);
     setError(null);
     setSavedAt(null);
 
     try {
       const updated = await updateMyProfile(accessToken, {
-        fullName: editName.trim() || null,
-        avatarUrl: editAvatar.trim() || null,
+        fullName: trimmedName || null,
+        avatarUrl: trimmedAvatar || null,
       });
       setMyProfile(updated);
       setEditName(updated.fullName ?? "");
       setEditAvatar(updated.avatarUrl ?? "");
       setEditMode(false);
-      setSavedAt(new Date().toISOString());
+      setSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
       await refreshProfile();
     } catch (err) {
       setError(
@@ -298,9 +411,9 @@ export function ProfilePage() {
     }
   }
 
-  if (loading) {
+  if (authLoading || loading) {
     return (
-      <div className="flex min-h-dvh items-center justify-center">
+      <div className="flex min-h-[50vh] items-center justify-center">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="size-4 animate-spin" />
           Loading your profile…
@@ -318,7 +431,7 @@ export function ProfilePage() {
       className={cn(
         isAdmin
           ? "animate-os-fade-up"
-          : "mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12",
+          : "mx-auto w-full max-w-none px-4 py-8 sm:px-6 lg:px-8 lg:py-12",
       )}
     >
       <div className="animate-os-fade-up overflow-hidden rounded-2xl border border-border/60 bg-card">
@@ -373,13 +486,14 @@ export function ProfilePage() {
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2 pb-1">
+            <div className="flex flex-wrap shrink-0 items-center gap-2 pb-1">
               {!isAdmin ? (
-                <Link to="/learn">
-                  <Button variant="outline" size="sm">
-                    Continue learning
-                    <ArrowRight className="size-3.5" />
-                  </Button>
+                <Link
+                  to="/learn"
+                  className={buttonVariants({ variant: "outline", size: "sm" })}
+                >
+                  Continue learning
+                  <ArrowRight className="size-3.5" />
                 </Link>
               ) : null}
               <Button
@@ -394,6 +508,17 @@ export function ProfilePage() {
                 <Edit className="size-3.5" />
                 {editMode ? "Close editor" : "Edit profile"}
               </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={async () => {
+                  await signOut();
+                  navigate("/");
+                }}
+              >
+                <LogOut className="size-3.5" />
+                Sign out
+              </Button>
             </div>
           </div>
         </div>
@@ -404,7 +529,7 @@ export function ProfilePage() {
           role="status"
           className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-medium text-emerald-700 dark:text-emerald-300"
         >
-          Profile saved {formatRelative(savedAt)}.
+          Profile saved at {savedAt}.
         </div>
       ) : null}
 
@@ -434,7 +559,7 @@ export function ProfilePage() {
                   value={editName}
                   onChange={(event) => setEditName(event.target.value)}
                   placeholder="Your name"
-                  maxLength={80}
+                  maxLength={120}
                   disabled={saving}
                 />
               </div>
@@ -442,9 +567,11 @@ export function ProfilePage() {
                 <Label htmlFor="avatarUrl">Avatar URL</Label>
                 <Input
                   id="avatarUrl"
+                  type="url"
                   value={editAvatar}
                   onChange={(event) => setEditAvatar(event.target.value)}
                   placeholder="https://…"
+                  maxLength={2048}
                   disabled={saving}
                 />
               </div>
@@ -487,8 +614,13 @@ export function ProfilePage() {
           moduleProgress={moduleProgress}
           completedLessons={completedLessons}
           totalLessons={totalLessons}
-          completedChallenges={completedChallenges}
+          completedChallenges={completedChallenges.length}
           certifications={certifications}
+          moduleTitleById={moduleTitleById}
+          certifiedSlugs={certifiedSlugs}
+          fallbackUnmappedCerts={fallbackUnmappedCerts}
+          claimingModuleSlug={claimingModuleSlug}
+          onClaimCertificate={handleClaimCertificate}
           earnedBadges={earnedBadges}
           unearnedBadges={unearnedBadges}
           completedIds={completedIds}
@@ -624,6 +756,11 @@ function LearnerProfile({
   totalLessons,
   completedChallenges,
   certifications,
+  moduleTitleById,
+  certifiedSlugs,
+  fallbackUnmappedCerts,
+  claimingModuleSlug,
+  onClaimCertificate,
   earnedBadges,
   unearnedBadges,
   completedIds,
@@ -645,6 +782,11 @@ function LearnerProfile({
   totalLessons: number;
   completedChallenges: number;
   certifications: CertificationRecord[];
+  moduleTitleById: Map<string, string>;
+  certifiedSlugs: Set<string>;
+  fallbackUnmappedCerts: boolean;
+  claimingModuleSlug: string | null;
+  onClaimCertificate: (moduleSlug: string) => void;
   earnedBadges: BadgeRecord[];
   unearnedBadges: BadgeRecord[];
   completedIds: Set<string>;
@@ -706,7 +848,7 @@ function LearnerProfile({
             <div
               className="h-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all duration-1000"
               style={{
-                width: `${Math.min(((totalXp % 100) / 100) * 100, 100)}%`,
+                width: `${levelProgressPct(totalXp)}%`,
               }}
             />
           </div>
@@ -824,11 +966,12 @@ function LearnerProfile({
               <Clock className="mx-auto size-8 opacity-50" />
               <p className="mt-2 text-sm">No lessons completed yet</p>
               <p className="text-xs">Start learning to track your progress.</p>
-              <Link to="/learn" className="mt-3 inline-block">
-                <Button size="sm" variant="outline">
-                  Browse curriculum
-                  <ArrowRight className="size-3.5" />
-                </Button>
+              <Link
+                to="/learn"
+                className={buttonVariants({ variant: "outline", size: "sm" }) + " mt-3 inline-flex"}
+              >
+                Browse curriculum
+                <ArrowRight className="size-3.5" />
               </Link>
             </div>
           ) : (
@@ -863,7 +1006,7 @@ function LearnerProfile({
         </CardContent>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div id="certifications-section" className="grid scroll-mt-24 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader className="flex-row items-center justify-between">
             <div>
@@ -880,7 +1023,10 @@ function LearnerProfile({
             </Link>
           </CardHeader>
           <CardContent>
-            {certifications.length === 0 ? (
+            {certifications.length === 0 &&
+            moduleProgress.every(
+              (m) => m.lessons.length === 0 || m.done < m.lessons.length,
+            ) ? (
               <div className="py-6 text-center text-muted-foreground">
                 <AwardIcon className="mx-auto size-8 opacity-50" />
                 <p className="mt-2 text-sm">No certifications yet</p>
@@ -898,7 +1044,8 @@ function LearnerProfile({
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">
-                        Module {cert.module_id.slice(0, 8)}
+                        {moduleTitleById.get(cert.module_id) ??
+                          `Module ${cert.module_id.slice(0, 8)}`}
                       </p>
                       <p className="truncate font-mono text-[10px] text-muted-foreground">
                         {cert.certificate_code}
@@ -907,6 +1054,41 @@ function LearnerProfile({
                     <AwardIcon className="size-4 text-muted-foreground" />
                   </div>
                 ))}
+                {!fallbackUnmappedCerts
+                  ? moduleProgress
+                      .filter(
+                        (m) =>
+                          m.lessons.length > 0 &&
+                          m.done >= m.lessons.length &&
+                          !certifiedSlugs.has(m.slug) &&
+                          !certifiedSlugs.has(m.id),
+                      )
+                      .map((mod) => (
+                    <div
+                      key={mod.id}
+                      className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-emerald-500/40 bg-emerald-500/5 p-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">
+                          {mod.title}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          All lessons completed — ready to claim
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={claimingModuleSlug === mod.slug}
+                        onClick={() => onClaimCertificate(mod.slug)}
+                      >
+                        {claimingModuleSlug === mod.slug
+                          ? "Claiming…"
+                          : "Claim certificate"}
+                      </Button>
+                    </div>
+                  ))
+                  : null}
               </div>
             )}
           </CardContent>

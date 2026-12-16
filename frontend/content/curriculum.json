@@ -1,0 +1,281 @@
+{
+  "modules": [
+    {
+      "id": "mod-01-introduction-to-os",
+      "slug": "introduction-to-operating-systems",
+      "title": "Module 1: Introduction to Operating Systems",
+      "description": "What an operating system is, its core functions, types of OS, kernel architectures, and how system calls bridge user programs and hardware.",
+      "order": 1
+    },
+    {
+      "id": "mod-02-processes-and-threads",
+      "slug": "processes-and-threads",
+      "title": "Module 2: Processes and Threads",
+      "description": "Process concepts, PCBs, state transitions, context switching, multithreading models, and Inter-Process Communication (IPC).",
+      "order": 2
+    },
+    {
+      "id": "mod-03-cpu-scheduling",
+      "slug": "cpu-scheduling",
+      "title": "Module 3: CPU Scheduling",
+      "description": "Scheduling criteria, preemptive vs non-preemptive scheduling, FCFS, SJF, SRTF, Priority, Round Robin, and multilevel queues.",
+      "order": 3
+    },
+    {
+      "id": "mod-04-process-synchronization",
+      "slug": "process-synchronization",
+      "title": "Module 4: Process Synchronization",
+      "description": "Race conditions, critical section problem, mutexes, semaphores, monitors, and classic synchronization problems.",
+      "order": 4
+    },
+    {
+      "id": "mod-05-deadlocks",
+      "slug": "deadlocks",
+      "title": "Module 5: Deadlocks",
+      "description": "Deadlock characterization, prevention, avoidance, Banker's Algorithm, and deadlock detection & recovery.",
+      "order": 5
+    },
+    {
+      "id": "mod-06-memory-management",
+      "slug": "memory-management",
+      "title": "Module 6: Memory Management",
+      "description": "Logical vs physical addresses, contiguous allocation, paging, TLBs, multi-level page tables, and segmentation.",
+      "order": 6
+    },
+    {
+      "id": "mod-07-virtual-memory",
+      "slug": "virtual-memory",
+      "title": "Module 7: Virtual Memory",
+      "description": "Demand paging, page faults, page replacement algorithms (FIFO, Optimal, LRU, Clock), frame allocation, and thrashing.",
+      "order": 7
+    },
+    {
+      "id": "mod-08-file-systems",
+      "slug": "file-systems",
+      "title": "Module 8: File Systems",
+      "description": "File concepts, directory structures, allocation methods, free space management, VFS, inodes, and journaling.",
+      "order": 8
+    },
+    {
+      "id": "mod-09-disk-management-and-io",
+      "slug": "disk-management-and-io",
+      "title": "Module 9: Disk Management & I/O",
+      "description": "Magnetic disks vs SSDs, disk scheduling algorithms (FCFS, SSTF, SCAN, C-SCAN, LOOK), I/O subsystems, and DMA.",
+      "order": 9
+    },
+    {
+      "id": "mod-10-security-and-protection",
+      "slug": "security-and-protection",
+      "title": "Module 10: Security & Protection",
+      "description": "Protection domains, access matrices, ACLs, CIA triad, program/system threats, authentication, firewalls, and cryptography.",
+      "order": 10
+    }
+  ],
+  "challenges": [
+    {
+      "slug": "chal-01-system-calls",
+      "moduleSlug": "introduction-to-operating-systems",
+      "lessonSlug": "system-calls",
+      "title": "User Mode vs Kernel Mode",
+      "description": "Identify the mechanism a user program uses to safely request a privileged OS service.",
+      "type": "quiz",
+      "instructions": "When a user-space program needs to read a file or allocate memory from the OS, what CPU mechanism transitions execution from user mode (mode bit 1) to kernel mode (mode bit 0)? A) Direct jump B) System call trap / software interrupt C) Busy waiting D) Cache flush",
+      "starterCode": null,
+      "solution": "b",
+      "testCases": [{ "accept": ["b", "system call", "trap"] }],
+      "orderIndex": 1,
+      "xpPoints": 10
+    },
+    {
+      "slug": "chal-01-process-list",
+      "moduleSlug": "processes-and-threads",
+      "lessonSlug": "process-concept",
+      "title": "Identify Process PID",
+      "description": "Inspect `ps aux` output to identify a running process by name and report its PID.",
+      "type": "terminal",
+      "instructions": "Review the captured `ps aux` snapshot below and enter the numeric PID of the `scheduler-worker` process:\n\nUSER       PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND\nroot         1  0.0  0.1 169436 13120 ?        Ss   08:00   0:02 /sbin/init\njeeva     1842  0.2  0.4  24512  8192 pts/0    Ss   09:12   0:00 -bash\njeeva     4218  1.4  0.8 112400 18432 ?        Sl   09:15   0:04 /usr/bin/scheduler-worker --threads=4\njeeva     4299  0.0  0.1  10824  3210 pts/0    R+   09:16   0:00 ps aux",
+      "starterCode": null,
+      "solution": "4218",
+      "testCases": [{ "accept": ["4218"] }],
+      "orderIndex": 1,
+      "xpPoints": 15
+    },
+    {
+      "slug": "chal-02-fork-concept",
+      "moduleSlug": "processes-and-threads",
+      "lessonSlug": "process-operations",
+      "title": "Fork System Call Quiz",
+      "description": "Determine the return value of the fork() system call inside the newly created child process.",
+      "type": "quiz",
+      "instructions": "The fork() system call creates a new child process by duplicating the caller. What integer value does fork() return in the child process?",
+      "starterCode": null,
+      "solution": "0",
+      "testCases": [{ "accept": ["0"] }],
+      "orderIndex": 2,
+      "xpPoints": 10
+    },
+    {
+      "slug": "chal-06-socket-create",
+      "moduleSlug": "processes-and-threads",
+      "lessonSlug": "inter-process-communication",
+      "title": "Create a TCP Socket",
+      "description": "Provide the address-family constant used to create an IPv4 TCP socket in C.",
+      "type": "code",
+      "instructions": "In the C snippet below, what macro constant replaces `___` as the first argument (domain) to `socket()` for an IPv4 TCP socket?\n\nint sockfd = socket(___, SOCK_STREAM, 0);",
+      "starterCode": "___",
+      "solution": "AF_INET",
+      "testCases": [{ "accept": ["af_inet"] }],
+      "orderIndex": 3,
+      "xpPoints": 20
+    },
+    {
+      "slug": "chal-03-round-robin",
+      "moduleSlug": "cpu-scheduling",
+      "lessonSlug": "scheduling-algorithms",
+      "title": "Round Robin Scheduling",
+      "description": "Determine how preemptive Round Robin scheduling handles a process whose time quantum expires.",
+      "type": "quiz",
+      "instructions": "In Round Robin CPU scheduling with time quantum q = 4 ms, Process P1 needs 10 ms total CPU time. After running for its first 4 ms slice without blocking for I/O, which queue/state does the scheduler move P1 to? A) Terminated B) Waiting/Blocked queue C) Tail of the Ready queue D) Head of the Ready queue",
+      "starterCode": null,
+      "solution": "c",
+      "testCases": [{ "accept": ["c"] }],
+      "orderIndex": 1,
+      "xpPoints": 15
+    },
+    {
+      "slug": "chal-04-critical-section",
+      "moduleSlug": "process-synchronization",
+      "lessonSlug": "race-conditions-and-critical-section",
+      "title": "Critical Section Requirements",
+      "description": "Identify the three mandatory properties of any valid critical-section solution.",
+      "type": "quiz",
+      "instructions": "Which requirement guarantees that if no process is executing in its critical section and some processes wish to enter, only those not in their remainder sections can participate in deciding who enters next (and selection cannot be postponed indefinitely)? A) Mutual Exclusion B) Progress C) Bounded Waiting D) Starvation",
+      "starterCode": null,
+      "solution": "b",
+      "testCases": [{ "accept": ["b", "progress"] }],
+      "orderIndex": 1,
+      "xpPoints": 15
+    },
+    {
+      "slug": "chal-05-deadlock",
+      "moduleSlug": "deadlocks",
+      "lessonSlug": "deadlock-characterization",
+      "title": "Deadlock Detection",
+      "description": "Identify the Coffman conditions necessary for a deadlock to occur.",
+      "type": "quiz",
+      "instructions": "Which of the following is a necessary condition for deadlock? A) Mutual exclusion B) Hold and wait C) No preemption D) All of the above",
+      "starterCode": null,
+      "solution": "d",
+      "testCases": [{ "accept": ["d"] }],
+      "orderIndex": 1,
+      "xpPoints": 10
+    },
+    {
+      "slug": "chal-03-page-table",
+      "moduleSlug": "memory-management",
+      "lessonSlug": "paging",
+      "title": "Page Table Walk",
+      "description": "Given a virtual address and page size, compute the page number.",
+      "type": "quiz",
+      "instructions": "A virtual address is 0x1234 with a page size of 4 KB (4096 bytes, or 0x1000). What is the page number in decimal?",
+      "starterCode": null,
+      "solution": "1",
+      "testCases": [{ "accept": ["1"] }],
+      "orderIndex": 1,
+      "xpPoints": 15
+    },
+    {
+      "slug": "chal-07-lru-replacement",
+      "moduleSlug": "virtual-memory",
+      "lessonSlug": "page-replacement-algorithms",
+      "title": "Page Replacement Faults",
+      "description": "Count page faults under FIFO or LRU replacement for a short reference string.",
+      "type": "quiz",
+      "instructions": "Starting with 3 empty frames, how many total page faults occur with LRU page replacement on the reference string: 1, 2, 3, 1, 4 ?",
+      "starterCode": null,
+      "solution": "4",
+      "testCases": [{ "accept": ["4"] }],
+      "orderIndex": 1,
+      "xpPoints": 15
+    },
+    {
+      "slug": "chal-04-inode-explore",
+      "moduleSlug": "file-systems",
+      "lessonSlug": "file-system-implementation",
+      "title": "Explore Inodes",
+      "description": "Read `ls -li` output and identify the inode number of a file.",
+      "type": "terminal",
+      "instructions": "Inspect the `ls -li` directory listing below and enter the inode number of `kernel.c`:\n\n1048591 -rw-r--r-- 1 jeeva staff  4120 Jan 10 10:00 boot.asm\n1048592 -rw-r--r-- 1 jeeva staff 18944 Jan 10 10:04 kernel.c\n1048593 -rw-r--r-- 1 jeeva staff  2048 Jan 10 10:05 Makefile",
+      "starterCode": null,
+      "solution": "1048592",
+      "testCases": [{ "accept": ["1048592"] }],
+      "orderIndex": 1,
+      "xpPoints": 15
+    },
+    {
+      "slug": "chal-09-disk-sstf",
+      "moduleSlug": "disk-management-and-io",
+      "lessonSlug": "disk-scheduling-algorithms",
+      "title": "SSTF Seek Distance",
+      "description": "Calculate total head movement under Shortest Seek Time First (SSTF).",
+      "type": "quiz",
+      "instructions": "A disk head starts at cylinder 50. The pending request queue is [82, 43, 140]. Using Shortest Seek Time First (SSTF), which cylinder is serviced first?",
+      "starterCode": null,
+      "solution": "43",
+      "testCases": [{ "accept": ["43"] }],
+      "orderIndex": 1,
+      "xpPoints": 15
+    },
+    {
+      "slug": "chal-10-least-privilege",
+      "moduleSlug": "security-and-protection",
+      "lessonSlug": "protection",
+      "title": "Principle of Least Privilege",
+      "description": "Verify understanding of protection domains and access control design.",
+      "type": "quiz",
+      "instructions": "Which protection principle dictates that a program and user should operate using only the minimum set of privileges needed to complete their task? A) Security through obscurity B) Principle of Least Privilege C) Discretionary caching D) Dual-mode polling",
+      "starterCode": null,
+      "solution": "b",
+      "testCases": [{ "accept": ["b", "principle of least privilege", "least privilege"] }],
+      "orderIndex": 1,
+      "xpPoints": 10
+    }
+  ],
+  "badges": [
+    {
+      "slug": "first-steps",
+      "name": "First Steps",
+      "description": "Complete your first lesson",
+      "icon": "🐣",
+      "criteria": { "lessons_completed": 1 }
+    },
+    {
+      "slug": "week-warrior",
+      "name": "Week Warrior",
+      "description": "Maintain a 7-day learning streak",
+      "icon": "🔥",
+      "criteria": { "streak": 7 }
+    },
+    {
+      "slug": "challenge-accepted",
+      "name": "Challenge Accepted",
+      "description": "Complete your first interactive challenge",
+      "icon": "⚔️",
+      "criteria": { "challenges_completed": 1 }
+    },
+    {
+      "slug": "os-foundations-certified",
+      "name": "OS Module Certified",
+      "description": "Earn your first module certification",
+      "icon": "🏆",
+      "criteria": { "certifications_earned": 1 }
+    },
+    {
+      "slug": "os-master",
+      "name": "OS Master",
+      "description": "Complete all 10 modules (39 lessons)",
+      "icon": "👑",
+      "criteria": { "lessons_completed": 39 }
+    }
+  ]
+}

@@ -6,6 +6,8 @@ const PROGRESS_COLUMNS =
   "id, user_id, lesson_id, completed, completed_at, created_at, updated_at";
 
 const CODE_LESSON_PREFIX = "lesson-";
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export class ProgressService {
   constructor(
@@ -30,22 +32,40 @@ export class ProgressService {
 
     // Progress is stored against the seeded lesson UUID; the app identifies
     // lessons with their code id (`lesson-<slug>`), so translate on the way out.
-    const codeIds = await this.codeLessonIdMap();
-    return ((data ?? []) as ProgressRecord[]).map((row) => ({
-      ...row,
-      lesson_id: codeIds.get(row.lesson_id) ?? row.lesson_id,
-    }));
+    const codeIds = await this.codeLessonIdMap(accessToken);
+    return ((data ?? []) as ProgressRecord[]).map((row) => {
+      const codeId = codeIds.get(row.lesson_id);
+      if (!codeId) {
+        throw new Error(
+          `Unable to map database lesson "${row.lesson_id}" to curriculum.`,
+        );
+      }
+      return {
+        ...row,
+        lesson_id: codeId,
+      };
+    });
   }
 
   async setCompleted(
     userId: string,
     accessToken: string,
-    lessonId: string,
+    lessonIdOrSlug: string,
     completed: boolean,
-  ): Promise<ProgressRecord> {
-    await this.lessons.findOne(lessonId);
+  ): Promise<{ record: ProgressRecord; dbLessonId: string }> {
+    const isUuid = UUID_RE.test(lessonIdOrSlug);
+    const localLesson = isUuid ? null : this.lessons.findOne(lessonIdOrSlug);
+    const canonicalCodeId = localLesson
+      ? localLesson.id
+      : lessonIdOrSlug.startsWith(CODE_LESSON_PREFIX)
+        ? lessonIdOrSlug
+        : lessonIdOrSlug;
 
-    const dbLessonId = await this.resolveDbLessonId(lessonId);
+    const dbLessonId = await this.resolveDbLessonId(
+      accessToken,
+      lessonIdOrSlug,
+      localLesson?.slug ?? lessonIdOrSlug.replace(/^lesson-/, ""),
+    );
 
     const client = this.supabase.getUserClient(accessToken);
     const { data, error } = await client
@@ -67,68 +87,84 @@ export class ProgressService {
     }
 
     const row = data as ProgressRecord;
-    return { ...row, lesson_id: lessonId };
+    return {
+      record: { ...row, lesson_id: isUuid ? row.lesson_id : canonicalCodeId },
+      dbLessonId,
+    };
   }
 
-  /** Map a code lesson id (`lesson-<slug>`) to the seeded lessons row UUID. */
-  private async resolveDbLessonId(lessonId: string): Promise<string> {
-    if (!lessonId.startsWith(CODE_LESSON_PREFIX)) return lessonId;
+  /** Map a code lesson id (`lesson-<slug>`) or bare slug to the seeded lessons row UUID. */
+  private async resolveDbLessonId(
+    accessToken: string,
+    lessonIdOrSlug: string,
+    lessonSlug: string,
+  ): Promise<string> {
+    const reader = this.supabase.isAdminConfigured
+      ? this.supabase.getAdminClient()
+      : this.supabase.getUserClient(accessToken);
 
-    if (!this.supabase.isAdminConfigured) {
-      throw new Error(
-        "Progress writes require the service role key to resolve lesson ids.",
-      );
+    if (UUID_RE.test(lessonIdOrSlug)) {
+      const { data, error } = await reader
+        .from("lessons")
+        .select("id")
+        .eq("id", lessonIdOrSlug)
+        .maybeSingle();
+
+      if (error) {
+        throw new Error(error.message);
+      }
+      if (!data) {
+        throw new Error("Lesson not found.");
+      }
+      return (data as { id: string }).id;
     }
 
-    const slug = lessonId.slice(CODE_LESSON_PREFIX.length);
-    const candidates = [slug, slug.replace(/^\d+-/, "")];
-    const { data, error } = await this.supabase
-      .getAdminClient()
+    const { data, error } = await reader
       .from("lessons")
       .select("id, slug")
-      .in("slug", candidates);
+      .eq("slug", lessonSlug)
+      .maybeSingle();
 
-    if (error || !data || data.length === 0) {
+    if (error) {
+      throw new Error(error.message);
+    }
+    if (!data) {
       throw new Error(
         "This lesson is not available in the database. Run `npm run db:seed`.",
       );
     }
 
-    const resolution =
-      (data as { id: string; slug: string }[]).find(
-        (row) => row.slug === slug,
-      ) ?? (data as { id: string; slug: string }[])[0];
-
-    return resolution.id;
+    return (data as { id: string; slug: string }).id;
   }
 
   /** Map seeded lesson UUIDs back to code lesson ids (`lesson-<slug>`). */
-  private async codeLessonIdMap(): Promise<Map<string, string>> {
+  private async codeLessonIdMap(
+    accessToken: string,
+  ): Promise<Map<string, string>> {
     const map = new Map<string, string>();
-    if (!this.supabase.isAdminConfigured) return map;
-
-    // Code lessons keep the numeric filename prefix (`lesson-01-foo`), while
-    // the seed strips it (`foo`), so key the lookup on the stripped slug.
     const codeIdBySlug = new Map<string, string>();
     for (const lesson of this.lessons.findAll()) {
-      codeIdBySlug.set(lesson.slug.replace(/^\d+-/, ""), lesson.id);
       codeIdBySlug.set(lesson.slug, lesson.id);
     }
 
-    try {
-      const { data, error } = await this.supabase
-        .getAdminClient()
-        .from("lessons")
-        .select("id, slug")
-        .limit(10_000);
+    const reader = this.supabase.isAdminConfigured
+      ? this.supabase.getAdminClient()
+      : this.supabase.getUserClient(accessToken);
 
-      if (error) return map;
+    const { data, error } = await reader
+      .from("lessons")
+      .select("id, slug")
+      .limit(10_000);
 
-      for (const row of (data ?? []) as { id: string; slug: string }[]) {
-        map.set(row.id, codeIdBySlug.get(row.slug) ?? `${CODE_LESSON_PREFIX}${row.slug}`);
-      }
-    } catch {
-      // Fall back to raw ids; the dashboard will simply show fewer matches.
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    for (const row of (data ?? []) as { id: string; slug: string }[]) {
+      map.set(
+        row.id,
+        codeIdBySlug.get(row.slug) ?? `${CODE_LESSON_PREFIX}${row.slug}`,
+      );
     }
 
     return map;

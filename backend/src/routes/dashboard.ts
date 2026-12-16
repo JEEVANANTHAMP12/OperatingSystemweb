@@ -17,8 +17,9 @@ export function dashboardRoutes(dashboard: DashboardService) {
           const data = await dashboard.getForUser(user.id, user.token);
           res.json(data);
         } catch (error) {
-          const msg = error instanceof Error ? error.message : String(error);
-          res.status(500).json({ message: msg });
+          res.locals.errorMessage =
+            error instanceof Error ? error.message : String(error);
+          res.status(500).json({ message: "Failed to load dashboard." });
         }
       },
     },

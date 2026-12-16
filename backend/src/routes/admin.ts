@@ -7,7 +7,14 @@ function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
 }
 
-export function adminRoutes(admin: AdminService) {
+export type AdminRoutesOptions = {
+  onRoleUpdated?: (userId: string) => void;
+};
+
+export function adminRoutes(
+  admin: AdminService,
+  options: AdminRoutesOptions = {},
+) {
   return [
     {
       method: "get" as const,
@@ -67,11 +74,13 @@ export function adminRoutes(admin: AdminService) {
 
           const role = (req.body as { role?: unknown })?.role;
           const makeAdmin = role === "admin";
+          const targetUserId = req.params.id as string;
           const result = await admin.setUserRole(
             actorId,
-            req.params.id as string,
+            targetUserId,
             makeAdmin,
           );
+          options.onRoleUpdated?.(targetUserId);
 
           res.json(result);
         } catch (error) {
@@ -81,9 +90,16 @@ export function adminRoutes(admin: AdminService) {
             : message.includes("not found")
               ? 404
               : 500;
+          if (status === 500) {
+            res.locals.errorMessage = message;
+          }
           res.status(status).json({
             message:
-              status === 404 ? "User not found." : "Failed to update user role.",
+              status === 400
+                ? message
+                : status === 404
+                  ? "User not found."
+                  : "Failed to update user role.",
           });
         }
       },

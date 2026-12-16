@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CircleAlert,
   CircleCheck,
@@ -23,14 +23,16 @@ import {
 } from "@/components/ui/card";
 import {
   AdminPageSkeleton,
-  formatDateTime,
-  formatNumber,
-  formatRelative,
-  formatUptime,
   Metric,
   PageHeading,
   StatusDot,
 } from "@/src/components/admin/AdminUi";
+import {
+  formatDateTime,
+  formatNumber,
+  formatRelative,
+  formatUptime,
+} from "@/lib/format";
 import {
   ADMIN_CACHE_KEYS,
   fetchAdminCached,
@@ -76,9 +78,11 @@ export function AdminSystemPage() {
     readAdminCacheAt(SYSTEM_CACHE_KEY),
   );
 
+  const mountedRef = useRef(true);
+
   const load = useCallback(
     async (initial: boolean) => {
-      if (!accessToken) return;
+      if (!accessToken || !mountedRef.current) return;
       if (initial && readAdminCache(SYSTEM_CACHE_KEY) === null) {
         setLoading(true);
       } else {
@@ -86,33 +90,40 @@ export function AdminSystemPage() {
       }
       setError(null);
       try {
-        setSystem(
-          await fetchAdminCached(
-            SYSTEM_CACHE_KEY,
-            () => getAdminSystem(accessToken),
-            { maxAgeMs: initial ? 5_000 : 0 },
-          ),
+        const result = await fetchAdminCached(
+          SYSTEM_CACHE_KEY,
+          () => getAdminSystem(accessToken),
+          { maxAgeMs: initial ? 15_000 : 0 },
         );
+        if (!mountedRef.current) return;
+        setSystem(result);
         setLastUpdated(new Date());
       } catch (err) {
+        if (!mountedRef.current) return;
         setError(
           err instanceof Error ? err.message : "Failed to load system status.",
         );
       } finally {
-        setLoading(false);
-        setRefreshing(false);
+        if (mountedRef.current) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
     },
     [accessToken],
   );
 
   useEffect(() => {
+    mountedRef.current = true;
     void load(true);
-    const interval = window.setInterval(
-      () => void load(false),
-      REFRESH_INTERVAL_MS,
-    );
-    return () => window.clearInterval(interval);
+    const interval = window.setInterval(() => {
+      if (!mountedRef.current) return;
+      void load(false);
+    }, REFRESH_INTERVAL_MS);
+    return () => {
+      mountedRef.current = false;
+      window.clearInterval(interval);
+    };
   }, [load]);
 
   const logs = useMemo(() => {
@@ -362,7 +373,11 @@ export function AdminSystemPage() {
               <CardContent className="space-y-3">
                 <div className="rounded-lg border border-border/60 p-3">
                   <div className="flex items-center justify-between">
-                    <p className="text-xs font-semibold">Frontend (Vercel)</p>
+                    <p className="text-xs font-semibold">
+                      {__BUILD_ENV__ === "production"
+                        ? "Frontend (Vercel)"
+                        : "Frontend"}
+                    </p>
                     <Badge variant="outline" className="text-[10px]">
                       {__BUILD_ENV__}
                     </Badge>
@@ -383,7 +398,11 @@ export function AdminSystemPage() {
 
                 <div className="rounded-lg border border-border/60 p-3">
                   <div className="flex items-center justify-between">
-                    <p className="text-xs font-semibold">Backend (Render)</p>
+                    <p className="text-xs font-semibold">
+                      {system.build.source === "render"
+                        ? "Backend (Render)"
+                        : "Backend"}
+                    </p>
                     <Badge variant="outline" className="text-[10px]">
                       {system.build.environment}
                     </Badge>
@@ -403,9 +422,23 @@ export function AdminSystemPage() {
                 </div>
 
                 <p className="text-[11px] leading-relaxed text-muted-foreground">
-                  To surface real deployment states, set a Vercel token
-                  (`VERCEL_TOKEN`, `VERCEL_PROJECT_ID`) and a Render API key
-                  (`RENDER_API_KEY`, `RENDER_SERVICE_ID`) on the backend.
+                  To surface live deployment states, set{" "}
+                  <code className="rounded bg-muted px-1 py-0.5 font-mono text-[10px]">
+                    VERCEL_TOKEN
+                  </code>
+                  ,{" "}
+                  <code className="rounded bg-muted px-1 py-0.5 font-mono text-[10px]">
+                    VERCEL_PROJECT_ID
+                  </code>
+                  ,{" "}
+                  <code className="rounded bg-muted px-1 py-0.5 font-mono text-[10px]">
+                    RENDER_API_KEY
+                  </code>
+                  , and{" "}
+                  <code className="rounded bg-muted px-1 py-0.5 font-mono text-[10px]">
+                    RENDER_SERVICE_ID
+                  </code>{" "}
+                  on the backend.
                 </p>
               </CardContent>
             </Card>

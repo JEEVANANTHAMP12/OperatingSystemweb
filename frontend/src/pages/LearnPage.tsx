@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import rehypeHighlight from "rehype-highlight";
 import rehypeSlug from "rehype-slug";
+import { rehypeCHighlight } from "@/lib/rehype-c-highlight";
 import remarkGfm from "remark-gfm";
 import {
+  Award,
   ArrowLeft,
   ArrowRight,
   BarChart3,
@@ -19,7 +20,8 @@ import {
 import { mdxComponents } from "@/components/mdx-content";
 import { SetupNotice } from "@/components/setup-notice";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { CurriculumSidebar } from "@/src/components/learn/CurriculumSidebar";
 import {
   Sheet,
@@ -27,19 +29,20 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { PageTransition } from "@/src/components/ui/PageTransition";
 import { LearnHero } from "@/src/components/learn/LearnHero";
 import { LessonDiagram } from "@/src/components/learn/LessonDiagram";
 import { KeyTakeaways, LessonVideo } from "@/src/components/learn/LessonMedia";
 import { TakeNotes } from "@/src/components/learn/TakeNotes";
 import {
+  getChallengesByLesson,
   getCurriculum,
   getLessonBySlug,
   getUserProgress,
-  markLessonCompleted,
+  updateLessonProgress,
 } from "@/lib/api-service";
 import {
   getLessonDiagramKey,
+  getLessonLocalVideoUrl,
   getLessonTakeaways,
   getLessonVideoId,
   withoutAsciiArt,
@@ -48,6 +51,7 @@ import {
 } from "@/lib/lesson";
 import { useAuth } from "@/lib/auth-context";
 import type {
+  ChallengeRecord,
   LessonDetail,
   LessonSummary,
   ModuleRecord,
@@ -90,57 +94,65 @@ export function LearnPage() {
   const [lessons, setLessons] = useState<LessonSummary[]>([]);
   const [progress, setProgress] = useState<ProgressRecord[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [progressError, setProgressError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [fallbackSlug, setFallbackSlug] = useState<string | null>(null);
 
   const [lesson, setLesson] = useState<FullLesson | null>(null);
+  const [lessonChallenge, setLessonChallenge] = useState<ChallengeRecord | null>(
+    null,
+  );
   const [detailError, setDetailError] = useState<string | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [showContent, setShowContent] = useState(false);
+  const [rewardNotice, setRewardNotice] = useState<string | null>(null);
 
   const previousSlugRef = useRef<string | null>(null);
-
-  const localStorageKey = `os-learn-completed:${user?.id ?? "guest"}`;
 
   useEffect(() => {
     let active = true;
     setLoading(true);
-    Promise.all([getCurriculum(), getUserProgress(accessToken)]).then(
-      ([curriculum, nextProgress]) => {
-        if (!active) return;
-        let localIds: string[] = [];
-        try {
-          const raw = window.localStorage.getItem(localStorageKey);
-          if (raw) localIds = JSON.parse(raw) as string[];
-        } catch {
-          localIds = [];
-        }
-        const merged = [...nextProgress];
-        for (const id of localIds) {
-          if (!merged.some((row) => row.lesson_id === id)) {
-            merged.push({
-              id: `local-${id}`,
-              user_id: user?.id ?? "guest",
-              lesson_id: id,
-              completed: true,
-              completed_at: new Date().toISOString(),
-              created_at: new Date().toISOString(),
-              updated_at: new Date().toISOString(),
-            });
-          }
-        }
-        setModules(curriculum.modules);
-        setLessons(curriculum.lessons);
-        setError(curriculum.error);
-        setProgress(merged);
-        setLoading(false);
-      },
-    );
+
+    getCurriculum().then((curriculum) => {
+      if (!active) return;
+      setModules(curriculum.modules);
+      setLessons(curriculum.lessons);
+      setError(curriculum.error);
+      setLoading(false);
+    });
+
     return () => {
       active = false;
     };
-  }, [accessToken, localStorageKey, user?.id]);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    setProgressError(null);
+
+    if (!accessToken) {
+      setProgress([]);
+      return;
+    }
+
+    getUserProgress(accessToken)
+      .then((nextProgress) => {
+        if (!active) return;
+        setProgress(nextProgress);
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setProgressError(
+          err instanceof Error
+            ? err.message
+            : "Unable to load your saved progress.",
+        );
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [accessToken]);
 
   const completedIds = useMemo(
     () =>
@@ -164,7 +176,11 @@ export function LearnPage() {
       setFallbackSlug(requestedSlug);
       return;
     }
-    if (fallbackSlug || lessons.length === 0) return;
+    if (lessons.length === 0) return;
+    if (fallbackSlug) {
+      navigate(`/learn/${fallbackSlug}`, { replace: true });
+      return;
+    }
     const nextLesson =
       lessons.find((item) => !completedIds.has(item.id)) ?? lessons[0];
     setFallbackSlug(nextLesson.slug);
@@ -185,15 +201,20 @@ export function LearnPage() {
   useEffect(() => {
     if (!activeSlug) return;
     let active = true;
-    setShowContent(false);
+    setRewardNotice(null);
     setDetailLoading(true);
     setDetailError(null);
     setLesson(null);
+    setLessonChallenge(null);
 
-    getLessonBySlug(activeSlug).then((result) => {
+    Promise.all([
+      getLessonBySlug(activeSlug),
+      getChallengesByLesson(activeSlug).catch(() => [] as ChallengeRecord[]),
+    ]).then(([result, challenges]) => {
       if (!active) return;
       setLesson(result.lesson);
       setDetailError(result.error);
+      setLessonChallenge(challenges[0] ?? null);
       setDetailLoading(false);
     });
 
@@ -246,9 +267,10 @@ export function LearnPage() {
     : false;
 
   const videoId = lesson ? getLessonVideoId(lesson.content) : null;
+  const localVideoUrl = lesson ? getLessonLocalVideoUrl(lesson.content) : null;
   const diagramKey = lesson ? getLessonDiagramKey(lesson.slug) : null;
   const displayContent = lesson
-    ? videoId
+    ? videoId || localVideoUrl
       ? withoutVideoWalkthrough(lesson.content)
       : lesson.content
     : "";
@@ -278,9 +300,10 @@ export function LearnPage() {
 
     const nextCompleted = !isCompleted;
     const nowIso = new Date().toISOString();
+    const previousProgress = progress;
     const optimisticRecord: ProgressRecord = {
-      id: `local-${lesson.id}`,
-      user_id: user?.id ?? "guest",
+      id: `optimistic-${lesson.id}`,
+      user_id: user?.id ?? "",
       lesson_id: lesson.id,
       completed: nextCompleted,
       completed_at: nextCompleted ? nowIso : null,
@@ -288,55 +311,63 @@ export function LearnPage() {
       updated_at: nowIso,
     };
 
-    setProgress((current) => {
-      const updatedList = [
-        ...current.filter((row) => row.lesson_id !== lesson.id),
-        optimisticRecord,
-      ];
-      try {
-        const completedList = updatedList
-          .filter((row) => row.completed)
-          .map((row) => row.lesson_id);
-        window.localStorage.setItem(
-          localStorageKey,
-          JSON.stringify(completedList),
-        );
-      } catch {
-        // Ignore storage quota errors
-      }
-      return updatedList;
-    });
-
-    if (!accessToken) {
-      return;
-    }
+    setProgressError(null);
+    setRewardNotice(null);
+    setProgress((current) => [
+      ...current.filter((row) => row.lesson_id !== lesson.id),
+      optimisticRecord,
+    ]);
 
     setSaving(true);
     try {
-      const updated = await markLessonCompleted(
+      const response = await updateLessonProgress(
         accessToken,
         lesson.id,
         nextCompleted,
       );
       setProgress((current) => [
         ...current.filter((row) => row.lesson_id !== lesson.id),
-        updated,
+        response.progress,
       ]);
-    } catch {
-      // Keep optimistic local completion state when backend doesn't have local lesson IDs
+
+      const rewards: string[] = [];
+      if (response.newlyIssuedCertification) {
+        rewards.push(
+          `Module certificate unlocked (${response.newlyIssuedCertification.certificate_code})`,
+        );
+      }
+      const newBadges = (response.newlyAwardedBadges ?? []).filter(
+        (b) => b.isNew,
+      );
+      if (newBadges.length > 0) {
+        rewards.push(
+          `Badge${newBadges.length > 1 ? "s" : ""} unlocked: ${newBadges.map((b) => b.badge.name).join(", ")}`,
+        );
+      }
+      if (rewards.length > 0) {
+        setRewardNotice(rewards.join(" · "));
+      }
+    } catch (err) {
+      setProgress(previousProgress);
+      setProgressError(
+        err instanceof Error
+          ? err.message
+          : "Failed to save lesson progress. Please try again.",
+      );
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <PageTransition className="min-h-dvh bg-muted/15">
+    <div className="bg-muted/15">
       <LearnHero />
 
-      <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-        {error ? (
-          <div className="mb-6">
-            <SetupNotice message={error} />
+      <div className="mx-auto w-full max-w-none px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        {error || progressError ? (
+          <div className="mb-6 space-y-3">
+            {error ? <SetupNotice message={error} /> : null}
+            {progressError ? <SetupNotice message={progressError} /> : null}
           </div>
         ) : null}
 
@@ -442,66 +473,25 @@ export function LearnPage() {
                         moduleTitle={lesson.module.title}
                         duration={lesson.duration}
                         videoId={videoId}
+                        localVideoUrl={localVideoUrl}
                         onStartReading={() => {
-                          setShowContent(true);
-                          window.setTimeout(() => {
-                            document
-                              .getElementById("lesson-content")
-                              ?.scrollIntoView({
-                                behavior: "smooth",
-                                block: "start",
-                              });
-                          }, 50);
+                          document
+                            .getElementById("lesson-content")
+                            ?.scrollIntoView({
+                              behavior: "smooth",
+                              block: "start",
+                            });
                         }}
                       />
                       <KeyTakeaways takeaways={takeaways} />
                     </div>
-
-                    {!showContent ? (
-                      <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        {previous ? (
-                          <Link
-                            to={`/learn/${previous.slug}`}
-                            className={cn(
-                              buttonVariants({ variant: "outline", size: "lg" }),
-                              "h-10 w-full gap-2 rounded-xl px-5 text-sm font-medium sm:w-auto",
-                            )}
-                          >
-                            <ArrowLeft className="size-4 shrink-0" />
-                            Previous
-                          </Link>
-                        ) : (
-                          <span className="hidden sm:inline" />
-                        )}
-                        <Button
-                          size="lg"
-                          onClick={() => {
-                            setShowContent(true);
-                            window.setTimeout(() => {
-                              document
-                                .getElementById("lesson-content")
-                                ?.scrollIntoView({
-                                  behavior: "smooth",
-                                  block: "start",
-                                });
-                            }, 50);
-                          }}
-                          className="h-10 w-full gap-2 rounded-xl px-5 text-sm font-medium sm:w-auto"
-                        >
-                          <span className="truncate">Next: Read Lesson Content</span>
-                          <ArrowRight className="size-4 shrink-0" />
-                        </Button>
-                      </div>
-                    ) : null}
                   </section>
 
-                  {showContent ? (
-                    <>
-                      <LessonDiagram slug={lesson.slug} />
+                  <LessonDiagram slug={lesson.slug} />
 
-                      <section
-                        id="lesson-content"
-                        className="scroll-mt-24 rounded-2xl border border-border/70 bg-card p-4 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.35)] sm:p-6 lg:p-8"
+                  <section
+                    id="lesson-content"
+                    className="scroll-mt-24 rounded-2xl border border-border/70 bg-card p-4 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.35)] sm:p-6 lg:p-8"
                       >
                         <div className="flex flex-col gap-3 border-b border-border/60 pb-4 sm:flex-row sm:items-center sm:justify-between">
                           <div className="flex items-center gap-2.5">
@@ -529,7 +519,7 @@ export function LearnPage() {
                         <div className="lesson-prose prose prose-neutral mt-6 max-w-none dark:prose-invert prose-headings:scroll-mt-24 prose-headings:font-semibold prose-a:text-foreground prose-code:rounded prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:font-mono prose-code:text-[0.85em] prose-code:font-normal prose-code:before:content-none prose-code:after:content-none prose-pre:bg-transparent prose-pre:p-0">
                           <ReactMarkdown
                             remarkPlugins={[remarkGfm]}
-                            rehypePlugins={[rehypeSlug, rehypeHighlight]}
+                            rehypePlugins={[rehypeSlug, rehypeCHighlight]}
                             components={mdxComponents}
                           >
                             {readingContent}
@@ -565,43 +555,51 @@ export function LearnPage() {
                           </Button>
                         </div>
 
-                        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-border/50 bg-muted/20 p-4">
-                          <span className="text-[11px] font-medium text-muted-foreground">
-                            Want to practice?
-                          </span>
-                          <Link
-                            to={`/challenge/${lesson.id}`}
-                            className="flex items-center gap-1 text-sm text-sky-600 hover:underline dark:text-sky-400"
+                        {rewardNotice ? (
+                          <div
+                            role="status"
+                            className="mt-4 flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs font-medium text-amber-800 dark:text-amber-300"
                           >
-                            {lesson.title.toLowerCase().includes("memory") ||
-                              lesson.title.toLowerCase().includes("process") ? (
-                              <Terminal className="size-3" />
-                            ) : (
-                              <Code className="size-3" />
-                            )}
-                            Try the interactive challenge
-                          </Link>
-                        </div>
+                            <Award className="size-4 shrink-0" />
+                            <span>{rewardNotice}</span>
+                          </div>
+                        ) : null}
+
+                        {lessonChallenge ? (
+                          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-border/50 bg-muted/20 p-4">
+                            <span className="text-[11px] font-medium text-muted-foreground">
+                              Want to practice?
+                            </span>
+                            <Link
+                              to={`/challenge/${lessonChallenge.slug}`}
+                              className="flex items-center gap-1 text-sm text-sky-600 hover:underline dark:text-sky-400"
+                            >
+                              {lessonChallenge.type === "terminal" ? (
+                                <Terminal className="size-3" />
+                              ) : (
+                                <Code className="size-3" />
+                              )}
+                              Try the interactive challenge: {lessonChallenge.title}
+                            </Link>
+                          </div>
+                        ) : null}
                       </section>
 
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <Button
-                          variant="outline"
-                          size="lg"
-                          onClick={() => {
-                            setShowContent(false);
-                            document
-                              .getElementById("lesson-panel")
-                              ?.scrollIntoView({
-                                behavior: "smooth",
-                                block: "start",
-                              });
-                          }}
-                          className="h-10 w-full gap-2 rounded-xl px-5 text-sm font-medium sm:w-auto"
-                        >
-                          <ArrowLeft className="size-4 shrink-0" />
-                          <span className="truncate">Previous: Back to Video</span>
-                        </Button>
+                        {previous ? (
+                          <Link
+                            to={`/learn/${previous.slug}`}
+                            className={cn(
+                              buttonVariants({ variant: "outline", size: "lg" }),
+                              "h-10 w-full min-w-0 gap-2 rounded-xl px-5 text-sm font-medium sm:w-auto",
+                            )}
+                          >
+                            <ArrowLeft className="size-4 shrink-0" />
+                            <span className="truncate">Previous: {previous.title}</span>
+                          </Link>
+                        ) : (
+                          <span className="hidden sm:inline" />
+                        )}
 
                         {next ? (
                           <Link
@@ -616,8 +614,6 @@ export function LearnPage() {
                           </Link>
                         ) : null}
                       </div>
-                    </>
-                  ) : null}
                 </>
               ) : null}
 
@@ -658,6 +654,6 @@ export function LearnPage() {
           </div>
         )}
       </div>
-    </PageTransition>
+    </div>
   );
 }

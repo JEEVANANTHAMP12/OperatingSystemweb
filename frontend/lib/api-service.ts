@@ -15,7 +15,6 @@ import type {
   DashboardData,
   LessonDetail,
   LessonResult,
-  LessonSummary,
   ModuleRecord,
   ProgressRecord,
   UserBadgeRecord,
@@ -41,20 +40,24 @@ type ProgressListResponse = {
   progress: ProgressRecord[];
 };
 
-type ProgressItemResponse = {
+export type ProgressUpdateResponse = {
   progress: ProgressRecord;
+  newlyIssuedCertification?: CertificationRecord | null;
+  newlyAwardedBadges?: { badge: BadgeRecord; isNew: boolean }[];
 };
 
 type ProfileResponse = {
   profile: MyProfile;
 };
 
-type ChallengeAttemptResponse = {
+export type ChallengeAttemptResponse = {
   challengeId: string;
   correct: boolean;
   completed: boolean;
+  attempts?: number;
   xpEarned: number;
   isNewCompletion: boolean;
+  newlyAwardedBadges?: { badge: BadgeRecord; isNew: boolean }[];
   message: string;
 };
 
@@ -90,41 +93,8 @@ function errorMessage(error: unknown): string {
 }
 
 // ---------------------------------------------------------------------------
-// Modules
+// Curriculum (bundled MDX + optional API lesson fallback)
 // ---------------------------------------------------------------------------
-
-/** GET /api/modules — all modules in curriculum order. */
-export async function getModules(): Promise<ModuleRecord[]> {
-  const data = await apiFetch<ModuleRecord[]>("/modules");
-  return data ?? [];
-}
-
-/** GET /api/modules/:id — a single module. */
-export async function getModule(moduleId: string): Promise<ModuleRecord> {
-  return apiFetch<ModuleRecord>(
-    `/modules/${encodeURIComponent(moduleId)}`,
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Lessons
-// ---------------------------------------------------------------------------
-
-/** GET /api/lessons — every lesson, optionally filtered by module. */
-export async function getLessons(moduleId?: string): Promise<LessonSummary[]> {
-  const query = moduleId
-    ? `?moduleId=${encodeURIComponent(moduleId)}`
-    : "";
-  const data = await apiFetch<LessonSummary[]>(`/lessons${query}`);
-  return data ?? [];
-}
-
-/** GET /api/lessons?moduleId=:id — lessons that belong to one module. */
-export async function getLessonsByModule(
-  moduleId: string,
-): Promise<LessonSummary[]> {
-  return getLessons(moduleId);
-}
 
 /** GET /api/lessons/:slug — one lesson plus its module (served from bundled content). */
 export async function getLessonBySlug(slug: string): Promise<LessonResult> {
@@ -149,9 +119,7 @@ export async function getLessonBySlug(slug: string): Promise<LessonResult> {
 }
 
 /**
- * Composes /modules and /lessons into the shape the landing, learn, and
- * dashboard pages render. On failure it returns an empty curriculum plus a
- * human-readable error so the UI can show a setup notice instead of crashing.
+ * Returns the bundled 10-module / 39-lesson curriculum synchronously.
  */
 export async function getCurriculum(): Promise<CurriculumResult> {
   const local = getLocalCurriculum();
@@ -179,24 +147,20 @@ export async function getUserProgress(
 ): Promise<ProgressRecord[]> {
   if (!accessToken) return [];
 
-  try {
-    const data = await apiFetch<ProgressListResponse>("/progress", {
-      token: accessToken,
-    });
+  const data = await apiFetch<ProgressListResponse>("/progress", {
+    token: accessToken,
+  });
 
-    return data.progress ?? [];
-  } catch {
-    return [];
-  }
+  return data.progress ?? [];
 }
 
-/** PUT /api/progress/:lessonId — mark a lesson complete or incomplete. */
-export async function markLessonCompleted(
+/** PUT /api/progress/:lessonId — mark a lesson complete/incomplete and return rewards. */
+export async function updateLessonProgress(
   accessToken: string,
   lessonId: string,
   completed = true,
-): Promise<ProgressRecord> {
-  const data = await apiFetch<ProgressItemResponse>(
+): Promise<ProgressUpdateResponse> {
+  const data = await apiFetch<ProgressUpdateResponse>(
     `/progress/${encodeURIComponent(lessonId)}`,
     {
       method: "PUT",
@@ -209,6 +173,16 @@ export async function markLessonCompleted(
     throw new Error("The API did not return the updated progress record.");
   }
 
+  return data;
+}
+
+/** PUT /api/progress/:lessonId — mark a lesson complete or incomplete. */
+export async function markLessonCompleted(
+  accessToken: string,
+  lessonId: string,
+  completed = true,
+): Promise<ProgressRecord> {
+  const data = await updateLessonProgress(accessToken, lessonId, completed);
   return data.progress;
 }
 
@@ -225,17 +199,17 @@ export async function getChallenges(
   return data ?? [];
 }
 
-/** GET /api/challenges/:id — a single challenge. */
+/** GET /api/challenges/:id — a single challenge by UUID or slug. */
 export async function getChallenge(id: string): Promise<ChallengeRecord> {
   return apiFetch<ChallengeRecord>(`/challenges/${encodeURIComponent(id)}`);
 }
 
-/** GET /api/challenges/lesson/:lessonId — challenges for a lesson. */
+/** GET /api/challenges/lesson/:lessonId — challenges for a lesson slug or id. */
 export async function getChallengesByLesson(
-  lessonId: string,
+  lessonIdOrSlug: string,
 ): Promise<ChallengeRecord[]> {
   const data = await apiFetch<ChallengeRecord[]>(
-    `/challenges/lesson/${encodeURIComponent(lessonId)}`,
+    `/challenges/lesson/${encodeURIComponent(lessonIdOrSlug)}`,
   );
   return data ?? [];
 }
@@ -263,15 +237,11 @@ export async function getUserChallengeProgress(
 ): Promise<UserChallengeProgressRecord[]> {
   if (!accessToken) return [];
 
-  try {
-    const data = await apiFetch<UserChallengeProgressResponse>(
-      "/challenges/user/progress",
-      { token: accessToken },
-    );
-    return data.progress ?? [];
-  } catch {
-    return [];
-  }
+  const data = await apiFetch<UserChallengeProgressResponse>(
+    "/challenges/user/progress",
+    { token: accessToken },
+  );
+  return data.progress ?? [];
 }
 
 // ---------------------------------------------------------------------------
@@ -284,15 +254,10 @@ export async function getUserCertifications(
 ): Promise<CertificationRecord[]> {
   if (!accessToken) return [];
 
-  try {
-    const data = await apiFetch<CertificationListResponse>(
-      "/certifications",
-      { token: accessToken },
-    );
-    return data.certifications ?? [];
-  } catch {
-    return [];
-  }
+  const data = await apiFetch<CertificationListResponse>("/certifications", {
+    token: accessToken,
+  });
+  return data.certifications ?? [];
 }
 
 /** GET /api/certifications/verify/:code — verify a certificate publicly. */
@@ -304,21 +269,23 @@ export async function verifyCertificate(
       `/certifications/verify/${encodeURIComponent(certificateCode)}`,
     );
     return data.certification ?? null;
-  } catch {
-    return null;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      return null;
+    }
+    throw error;
   }
 }
 
-/** POST /api/certifications — create a certification. */
+/** POST /api/certifications — create a certification for a module id or slug. */
 export async function createCertification(
   accessToken: string,
   moduleId: string,
-  certificateCode: string,
 ): Promise<CertificationRecord> {
   return apiFetch<CertificationRecord>("/certifications", {
     method: "POST",
     token: accessToken,
-    body: { moduleId, certificateCode },
+    body: { moduleId },
   });
 }
 
@@ -338,31 +305,20 @@ export async function getUserBadges(
 ): Promise<UserBadgeRecord[]> {
   if (!accessToken) return [];
 
-  try {
-    const data = await apiFetch<UserBadgeListResponse>(
-      "/badges/user",
-      { token: accessToken },
-    );
-    return data.badges ?? [];
-  } catch {
-    return [];
-  }
+  const data = await apiFetch<UserBadgeListResponse>("/badges/user", {
+    token: accessToken,
+  });
+  return data.badges ?? [];
 }
 
-/** POST /api/badges/check-and-award — check and award badges based on stats. */
+/** POST /api/badges/check-and-award — the API derives eligibility from verified records. */
 export async function checkAndAwardBadges(
   accessToken: string,
-  stats: {
-    lessonsCompleted?: number;
-    challengesCompleted?: number;
-    streak?: number;
-    certificationsEarned?: number;
-  },
 ): Promise<{ badge: BadgeRecord; isNew: boolean }[]> {
   const data = await apiFetch<BadgeAwardResponse>("/badges/check-and-award", {
     method: "POST",
     token: accessToken,
-    body: stats,
+    body: {},
   });
   return data.awarded ?? [];
 }
@@ -403,10 +359,11 @@ export async function updateMyProfile(
 /** GET /api/admin/overview — API, database, and user health for the admin console. */
 export async function getAdminOverview(
   accessToken: string,
+  signal?: AbortSignal,
 ): Promise<AdminOverview> {
   return apiFetch<AdminOverview>("/admin/overview", {
     token: accessToken,
-    timeoutMs: 8000,
+    signal,
   });
 }
 
@@ -417,14 +374,14 @@ export async function sendPresenceHeartbeat(
   await apiFetch("/presence/heartbeat", {
     method: "POST",
     token: accessToken,
-    timeoutMs: 6000,
+    timeoutMs: 8000,
   });
 }
 
 /** GET /api/admin/users — paginated account list with progress counts. */
 export async function getAdminUsers(
   accessToken: string,
-  options: { search?: string; page?: number; perPage?: number } = {},
+  options: { search?: string; page?: number; perPage?: number; signal?: AbortSignal } = {},
 ): Promise<AdminUsersResult> {
   const params = new URLSearchParams();
   if (options.search) params.set("search", options.search);
@@ -434,7 +391,7 @@ export async function getAdminUsers(
 
   return apiFetch<AdminUsersResult>(`/admin/users${suffix}`, {
     token: accessToken,
-    timeoutMs: 8000,
+    signal: options.signal,
   });
 }
 
@@ -448,26 +405,27 @@ export async function setAdminUserRole(
     method: "PATCH",
     token: accessToken,
     body: { role },
-    timeoutMs: 8000,
   });
 }
 
 /** GET /api/admin/analytics — signups, activity, and learning progress. */
 export async function getAdminAnalytics(
   accessToken: string,
+  signal?: AbortSignal,
 ): Promise<AdminAnalytics> {
   return apiFetch<AdminAnalytics>("/admin/analytics", {
     token: accessToken,
-    timeoutMs: 8000,
+    signal,
   });
 }
 
 /** GET /api/admin/system — health, build info, and recent API logs. */
 export async function getAdminSystem(
   accessToken: string,
+  signal?: AbortSignal,
 ): Promise<AdminSystem> {
   return apiFetch<AdminSystem>("/admin/system", {
     token: accessToken,
-    timeoutMs: 8000,
+    signal,
   });
 }

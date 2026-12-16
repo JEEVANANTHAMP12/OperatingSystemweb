@@ -70,7 +70,7 @@ npm run dev
 | Health check | [http://localhost:3001/api/health](http://localhost:3001/api/health) |
 
 > [!NOTE]
-> In your Supabase project, add `http://localhost:3000/auth/callback` (plus your production domain) to the allowed redirect URLs so email confirmation links can complete.
+> Signup verification uses a one-time email code. In Supabase **Authentication → Email Templates → Confirm signup**, include `{{ .Token }}` in the message body; the registration page accepts the default 6-digit code. OTP signup does not use the `/auth/callback` redirect. Add that redirect URL if you enable a separate link-based auth flow.
 
 > [!TIP]
 > The frontend reads `VITE_*` variables. The legacy `NEXT_PUBLIC_*` names still work as fallbacks, but new local config should use `VITE_*` only.
@@ -175,8 +175,7 @@ Read the full breakdown in [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) and the des
 │       ├── routes/             # health, auth, users, modules, lessons, progress…
 │       └── services/           # Business logic & Supabase integration
 ├── supabase/schema.sql         # Tables, policies, and RLS setup
-├── render.yaml                 # Render blueprint for the API
-└── railway.toml                # Railway build/deploy config
+└── render.yaml                 # Render blueprint for the API
 ```
 
 </details>
@@ -193,7 +192,8 @@ Read the full breakdown in [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) and the des
 | `npm run build:all` | Root | Build frontend and backend in sequence |
 | `npm run typecheck` | All | Run `tsc --noEmit` across every workspace |
 | `npm run lint` | Frontend | Run ESLint |
-| `npm run db:seed` | Root | Sync bundled modules and lessons into Supabase |
+| `npm test` | Backend | Run backend unit & integration tests |
+| `npm run db:seed` | Root | Sync bundled modules, lessons, challenges, and badges into Supabase |
 
 ---
 
@@ -239,9 +239,9 @@ VITE_SUPABASE_ANON_KEY=your-anon-key
 VITE_API_URL=https://your-api.example.com
 ```
 
-### API — Render or Railway
+### API — Render
 
-Blueprint configs are included in [`render.yaml`](render.yaml) and [`railway.toml`](railway.toml).
+A blueprint config is included in [`render.yaml`](render.yaml).
 
 | Setting | Value |
 | --- | --- |

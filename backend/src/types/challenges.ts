@@ -1,10 +1,15 @@
+export type ChallengeType = "terminal" | "code" | "quiz" | "simulation";
+
 export type ChallengeRecord = {
   id: string;
-  module_id: string;
+  slug: string;
+  module_id: string | null;
   lesson_id: string | null;
+  module_slug?: string | null;
+  lesson_slug?: string | null;
   title: string;
   description: string;
-  type: "terminal" | "code" | "quiz" | "simulation";
+  type: ChallengeType;
   instructions: string;
   starter_code: string | null;
   solution: string | null;
@@ -21,6 +26,7 @@ export type UserChallengeProgressRecord = {
   challenge_id: string;
   completed: boolean;
   attempts: number;
+  time_spent: number;
   completed_at: string | null;
   created_at: string;
   updated_at: string;
@@ -36,6 +42,7 @@ export type CertificationRecord = {
 
 export type BadgeRecord = {
   id: string;
+  slug: string;
   name: string;
   description: string;
   icon: string;

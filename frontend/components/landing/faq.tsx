@@ -16,7 +16,7 @@ const faqs = [
   {
     question: "How is the curriculum structured?",
     answer:
-      "Ten modules and 39 lessons, ordered from the big picture down to the mechanism: processes and threads, CPU scheduling, synchronization, deadlocks, memory management, virtual memory, file systems, disks and I/O, then protection and security.",
+      "The path covers 10 modules and 39 lessons, from OS foundations through processes, scheduling, memory, files, concurrency, networking, and security. Quiz, terminal, and code challenges help you check your understanding.",
   },
   {
     question: "Can I use it for university or interview prep?",
@@ -33,9 +33,8 @@ const faqs = [
 export function Faq() {
   return (
     <section id="faq" className="border-b border-border/60">
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16 lg:px-8 lg:py-24">
+      <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16 lg:px-8 lg:py-24">
         <SectionHeading
-          eyebrow="faq"
           title="Questions, answered."
           description="Everything you need to know before the first lesson."
           className="md:flex-col md:items-start"

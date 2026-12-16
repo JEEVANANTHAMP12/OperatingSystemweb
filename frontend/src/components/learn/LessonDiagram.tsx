@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Maximize2, X } from "lucide-react";
 
 import {
@@ -534,12 +534,37 @@ const DIAGRAMS: Record<
 export function LessonDiagram({ slug }: { slug: string }) {
   const key = getLessonDiagramKey(slug);
   const [expanded, setExpanded] = useState(false);
+  const expandButtonRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const diagram = key ? DIAGRAMS[key] : null;
 
   useEffect(() => {
     if (!expanded) return;
+    const returnFocusTo = expandButtonRef.current;
+    closeButtonRef.current?.focus();
+
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setExpanded(false);
+      if (event.key === "Escape") {
+        setExpanded(false);
+        return;
+      }
+      if (event.key !== "Tab" || !dialogRef.current) return;
+      const focusable = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     }
     document.addEventListener("keydown", onKey);
     const previous = document.body.style.overflow;
@@ -547,6 +572,7 @@ export function LessonDiagram({ slug }: { slug: string }) {
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = previous;
+      returnFocusTo?.focus();
     };
   }, [expanded]);
 
@@ -570,6 +596,7 @@ export function LessonDiagram({ slug }: { slug: string }) {
           </p>
         </div>
         <button
+          ref={expandButtonRef}
           type="button"
           onClick={() => setExpanded(true)}
           className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border/70 bg-background px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -598,6 +625,7 @@ export function LessonDiagram({ slug }: { slug: string }) {
           onClick={() => setExpanded(false)}
         >
           <div
+            ref={dialogRef}
             className="flex max-h-[92dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-card shadow-2xl"
             onClick={(event) => event.stopPropagation()}
           >
@@ -611,6 +639,7 @@ export function LessonDiagram({ slug }: { slug: string }) {
                 </h3>
               </div>
               <button
+                ref={closeButtonRef}
                 type="button"
                 onClick={() => setExpanded(false)}
                 aria-label="Close diagram"

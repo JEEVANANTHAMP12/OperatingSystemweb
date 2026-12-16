@@ -9,7 +9,6 @@ import {
   User,
   Award,
   ChevronDown,
-  ChevronRight,
 } from "lucide-react";
 
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -18,7 +17,9 @@ import { TopBar } from "@/src/components/top-bar";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -58,7 +59,9 @@ export function AppHeader({ section }: AppHeaderProps) {
         href: "/dashboard",
         label: "Dashboard",
         icon: LayoutDashboard,
-        active: section === "dashboard" && !pathname.startsWith("/admin"),
+        active:
+          section === "dashboard" &&
+          pathname === "/dashboard",
       },
       {
         href: "/learn",
@@ -76,7 +79,7 @@ export function AppHeader({ section }: AppHeaderProps) {
 
   return (
     <TopBar>
-      <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] lg:px-8">
+      <div className="mx-auto flex h-14 w-full max-w-none items-center justify-between gap-4 px-4 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] lg:px-8">
         <Link
           to={isAdmin ? "/admin" : "/dashboard"}
           className="group flex items-center justify-self-start gap-2.5 text-sm font-semibold tracking-tight"
@@ -125,123 +128,51 @@ export function AppHeader({ section }: AppHeaderProps) {
               </span>
               <ChevronDown className="size-3.5 text-muted-foreground transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-aria-expanded/account:rotate-180" />
             </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              sideOffset={10}
-              className="min-w-72 p-1.5"
-            >
-              <div className="relative animate-os-fade-in overflow-hidden rounded-xl border border-border/50 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-3">
-                <div className="pointer-events-none absolute -right-6 -top-8 size-20 rounded-full bg-primary/10 blur-2xl" />
-                <div className="relative flex items-center gap-3">
-                  <span className="relative shrink-0">
+            <DropdownMenuContent align="end" sideOffset={8} className="w-56">
+              <DropdownMenuGroup>
+                <DropdownMenuLabel className="px-2 py-1.5 font-normal">
+                  <div className="flex items-center gap-2.5">
                     <UserAvatar
                       src={profile.avatarUrl}
                       initials={initials}
-                      className="size-10 shadow-md ring-2 ring-background/80"
-                      fallbackClassName="text-sm"
+                      className="size-8 ring-1 ring-border/70"
+                      fallbackClassName="text-xs"
                     />
-                    <span className="absolute -bottom-0.5 -right-0.5 size-3 animate-os-status-pulse rounded-full border-2 border-popover bg-emerald-500" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold leading-tight">
-                      {profile.fullName}
-                    </p>
-                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                      {user?.email}
-                    </p>
-                    <span className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
-                      {isAdmin ? (
-                        <>
-                          <ShieldCheck className="size-2.5" />
-                          Administrator
-                        </>
-                      ) : (
-                        <>
-                          <Award className="size-2.5" />
-                          Learner
-                        </>
-                      )}
-                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium leading-tight text-foreground">
+                        {profile.fullName}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                        {user?.email}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              </div>
-              <DropdownMenuSeparator className="my-1.5" />
-              <DropdownMenuItem
-                onClick={() => navigate("/profile")}
-                className="animate-os-menu-item-in px-2 py-2"
-                style={{ animationDelay: "50ms" }}
-              >
-                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted/80 text-muted-foreground shadow-sm transition-all duration-200 group-data-[highlighted]/dropdown-menu-item:scale-105 group-data-[highlighted]/dropdown-menu-item:bg-background group-data-[highlighted]/dropdown-menu-item:text-foreground">
-                  <User className="size-4" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium leading-tight">
-                    Profile
-                  </span>
-                  <span className="mt-0.5 block truncate text-[11px] font-normal text-muted-foreground">
-                    Account, progress & settings
-                  </span>
-                </span>
-                <ChevronRight className="size-3.5 -translate-x-1 text-muted-foreground opacity-0 transition-all duration-200 group-data-[highlighted]/dropdown-menu-item:translate-x-0 group-data-[highlighted]/dropdown-menu-item:opacity-100" />
-              </DropdownMenuItem>
-              {isAdmin ? (
-                <DropdownMenuItem
-                  onClick={() => navigate("/admin")}
-                  className="animate-os-menu-item-in px-2 py-2"
-                  style={{ animationDelay: "90ms" }}
-                >
-                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted/80 text-muted-foreground shadow-sm transition-all duration-200 group-data-[highlighted]/dropdown-menu-item:scale-105 group-data-[highlighted]/dropdown-menu-item:bg-background group-data-[highlighted]/dropdown-menu-item:text-foreground">
-                    <ShieldCheck className="size-4" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium leading-tight">
-                      Admin console
-                    </span>
-                    <span className="mt-0.5 block truncate text-[11px] font-normal text-muted-foreground">
-                      Operations & user management
-                    </span>
-                  </span>
-                  <ChevronRight className="size-3.5 -translate-x-1 text-muted-foreground opacity-0 transition-all duration-200 group-data-[highlighted]/dropdown-menu-item:translate-x-0 group-data-[highlighted]/dropdown-menu-item:opacity-100" />
+                </DropdownMenuLabel>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuItem onClick={() => navigate("/profile")}>
+                  <User />
+                  <span>Profile</span>
                 </DropdownMenuItem>
-              ) : (
-                <DropdownMenuItem
-                  onClick={() => navigate("/profile")}
-                  className="animate-os-menu-item-in px-2 py-2"
-                  style={{ animationDelay: "90ms" }}
-                >
-                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted/80 text-muted-foreground shadow-sm transition-all duration-200 group-data-[highlighted]/dropdown-menu-item:scale-105 group-data-[highlighted]/dropdown-menu-item:bg-background group-data-[highlighted]/dropdown-menu-item:text-foreground">
-                    <Award className="size-4" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium leading-tight">
-                      Certificates
-                    </span>
-                    <span className="mt-0.5 block truncate text-[11px] font-normal text-muted-foreground">
-                      Credentials & earned badges
-                    </span>
-                  </span>
-                  <ChevronRight className="size-3.5 -translate-x-1 text-muted-foreground opacity-0 transition-all duration-200 group-data-[highlighted]/dropdown-menu-item:translate-x-0 group-data-[highlighted]/dropdown-menu-item:opacity-100" />
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuSeparator className="my-1.5" />
-              <DropdownMenuItem
-                variant="destructive"
-                onClick={handleSignOut}
-                className="animate-os-menu-item-in px-2 py-2"
-                style={{ animationDelay: "130ms" }}
-              >
-                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-destructive/10 text-destructive shadow-sm transition-all duration-200 group-data-[highlighted]/dropdown-menu-item:scale-105 group-data-[highlighted]/dropdown-menu-item:bg-destructive/15">
-                  <LogOut className="size-4" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium leading-tight">
-                    Sign out
-                  </span>
-                  <span className="mt-0.5 block truncate text-[11px] font-normal text-destructive/70">
-                    End this session
-                  </span>
-                </span>
-                <ChevronRight className="size-3.5 -translate-x-1 text-destructive/70 opacity-0 transition-all duration-200 group-data-[highlighted]/dropdown-menu-item:translate-x-0 group-data-[highlighted]/dropdown-menu-item:opacity-100" />
+                {isAdmin ? (
+                  <DropdownMenuItem onClick={() => navigate("/admin")}>
+                    <ShieldCheck />
+                    <span>Admin console</span>
+                  </DropdownMenuItem>
+                ) : (
+                  <DropdownMenuItem
+                    onClick={() => navigate("/profile#certificates")}
+                  >
+                    <Award />
+                    <span>Certificates</span>
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onClick={handleSignOut}>
+                <LogOut />
+                <span>Sign out</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

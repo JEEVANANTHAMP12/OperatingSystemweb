@@ -1,125 +1,99 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { animate, useReducedMotion } from "framer-motion";
-import { ArrowRight, Check, Terminal } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowRight,
+  Check,
+  CircleDot,
+  FileCode2,
+  HardDrive,
+  LockKeyhole,
+} from "lucide-react";
 
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
 
-const proofPoints = ["Code-first explanations", "No paywalls, ever"];
-
-const stats = [
-  { value: 10, suffix: "", label: "core modules" },
-  { value: 39, suffix: "", label: "deep-dive lessons" },
-  { value: 100, suffix: "%", label: "free forever" },
-  { value: 0, suffix: "", label: "paywalls or ads" },
+const requestSteps = [
+  {
+    icon: FileCode2,
+    title: "A program asks to read a file",
+    code: "read(fd, buffer, size)",
+    detail: "The request starts in user space.",
+  },
+  {
+    icon: ArrowDown,
+    title: "The CPU crosses the system-call boundary",
+    code: "user mode  ->  kernel mode",
+    detail: "The processor transfers control to the kernel.",
+  },
+  {
+    icon: LockKeyhole,
+    title: "The kernel checks access and finds the data",
+    code: "file descriptor  ->  page cache",
+    detail: "If needed, the storage device supplies the missing block.",
+  },
+  {
+    icon: HardDrive,
+    title: "The bytes return to the program",
+    code: "kernel  ->  user buffer",
+    detail: "The system call returns a result the program can use.",
+  },
 ];
 
-function AnimatedStatValue({ value, suffix }: { value: number; suffix: string }) {
-  const reduceMotion = useReducedMotion();
-  const [display, setDisplay] = useState(0);
+const facts = [
+  { value: "10", label: "modules" },
+  { value: "39", label: "lessons" },
+  { value: "Free", label: "to learn" },
+];
 
-  useEffect(() => {
-    if (reduceMotion) {
-      setDisplay(value);
-      return;
-    }
-
-    const controls = animate(0, value, {
-      duration: 1.2,
-      ease: "easeOut",
-      onUpdate: (latest) => setDisplay(Math.round(latest)),
-    });
-    return () => controls.stop();
-  }, [value, reduceMotion]);
-
+function RequestTrace() {
   return (
-    <>
-      {display}
-      {suffix}
-    </>
-  );
-}
-
-function TerminalWindow() {
-  return (
-    <div className="relative mx-auto w-full max-w-lg lg:max-w-none">
-      <div className="absolute -inset-6 rounded-[2rem] bg-gradient-to-tr from-sky-500/15 via-violet-500/10 to-emerald-500/15 blur-3xl" />
-      <div className="relative rounded-2xl border border-border/80 bg-background/80 p-1 shadow-2xl shadow-black/5 backdrop-blur dark:shadow-black/40">
-        <div className="overflow-hidden rounded-[0.8rem] bg-zinc-950 text-zinc-100 ring-1 ring-white/10">
-          <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
-            <span className="size-2.5 rounded-full bg-red-400/90" />
-            <span className="size-2.5 rounded-full bg-amber-400/90" />
-            <span className="size-2.5 rounded-full bg-emerald-400/90" />
-            <span className="ml-3 flex items-center gap-2 font-mono text-[11px] text-zinc-400">
-              <Terminal className="size-3" />
-              os.learn — zsh
+    <figure className="relative mx-auto w-full max-w-2xl lg:ml-auto lg:max-w-none">
+      <div className="rounded-2xl border border-border bg-card shadow-sm">
+        <figcaption className="flex items-center justify-between border-b border-border px-5 py-4">
+          <span>
+            <span className="block text-sm font-semibold">One file read</span>
+            <span className="mt-1 block text-xs text-muted-foreground">
+              A request, from application to kernel and back
             </span>
-            <span className="ml-auto hidden font-mono text-[10px] text-zinc-600 sm:inline">
-              80×24
-            </span>
-          </div>
+          </span>
+          <span className="hidden rounded-md bg-muted px-2 py-1 font-mono text-[10px] text-muted-foreground sm:inline">
+            EXAMPLE 01
+          </span>
+        </figcaption>
 
-          <div className="space-y-1.5 p-5 font-mono text-[12px] leading-relaxed sm:text-[12.5px]">
-            <p>
-              <span className="text-emerald-400">➜</span>{" "}
-              <span className="text-sky-400">~</span>{" "}
-              <span className="text-zinc-300">cat os-learn.conf</span>
-            </p>
-            <p className="text-zinc-500">
-              modules <span className="text-zinc-600">=</span>{" "}
-              <span className="text-zinc-200">10</span>
-            </p>
-            <p className="text-zinc-500">
-              lessons <span className="text-zinc-600">=</span>{" "}
-              <span className="text-zinc-200">39</span>
-            </p>
-            <p className="text-zinc-500">
-              price <span className="text-zinc-600">=</span>{" "}
-              <span className="text-emerald-400">$0</span>
-            </p>
+        <ol className="divide-y divide-border">
+          {requestSteps.map(({ icon: Icon, title, code, detail }, index) => (
+            <li key={title} className="landing-hero__step grid grid-cols-[2rem_1fr] gap-3 px-5 py-4">
+              <span className="mt-0.5 grid size-8 place-items-center rounded-lg bg-primary/8 text-primary">
+                <Icon className="size-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-medium leading-5">
+                  <span className="mr-2 font-mono text-[10px] text-muted-foreground">
+                    0{index + 1}
+                  </span>
+                  {title}
+                </p>
+                <code className="mt-2 inline-block max-w-full truncate rounded-md bg-muted px-2 py-1 font-mono text-[10px] text-primary">
+                  {code}
+                </code>
+                <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                  {detail}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ol>
 
-            <p className="pt-3">
-              <span className="text-emerald-400">➜</span>{" "}
-              <span className="text-sky-400">~</span>{" "}
-              <span className="text-zinc-300">./learn --start</span>
-            </p>
-            <p className="text-zinc-400">
-              <span className="text-zinc-600">[</span>{" "}
-              <span className="text-emerald-400">ok</span>{" "}
-              <span className="text-zinc-600">]</span> curriculum mounted
-            </p>
-            <p className="text-zinc-400">
-              <span className="text-zinc-600">[</span>{" "}
-              <span className="text-emerald-400">ok</span>{" "}
-              <span className="text-zinc-600">]</span> progress tracking ready
-            </p>
-            <p className="text-zinc-400">
-              <span className="text-zinc-600">[</span>{" "}
-              <span className="text-emerald-400">ok</span>{" "}
-              <span className="text-zinc-600">]</span> no paywall detected
-            </p>
-
-            <p className="pt-3">
-              <span className="text-emerald-400">➜</span>{" "}
-              <span className="text-sky-400">~</span>{" "}
-              <span className="inline-block h-3.5 w-2 animate-pulse bg-zinc-300 align-middle motion-reduce:animate-none" />
-            </p>
-          </div>
+        <div className="border-t border-border bg-muted/35 px-5 py-3">
+          <p className="flex items-center gap-2 text-xs text-muted-foreground">
+            <CircleDot className="size-3.5 shrink-0 text-primary" />
+            One request connects processes, protection, memory, and I/O.
+          </p>
         </div>
       </div>
-
-      <div className="animate-os-float absolute -bottom-5 -left-4 hidden rounded-xl border border-border bg-background/95 px-3.5 py-2.5 shadow-lg backdrop-blur sm:block">
-        <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted-foreground">
-          Now exploring
-        </p>
-        <p className="mt-0.5 text-xs font-semibold">Processes &amp; Scheduling</p>
-        <div className="mt-2 h-1 w-32 overflow-hidden rounded-full bg-muted">
-          <div className="h-full w-1/3 rounded-full bg-sky-500" />
-        </div>
-      </div>
-    </div>
+    </figure>
   );
 }
 
@@ -127,33 +101,21 @@ export function Hero() {
   const { user } = useAuth();
 
   return (
-    <section className="relative overflow-hidden border-b border-border/60">
-      <div className="pointer-events-none absolute inset-0 bg-grid [mask-image:radial-gradient(ellipse_at_center,black_12%,transparent_70%)]" />
-      <div className="pointer-events-none absolute -top-40 left-1/2 size-[40rem] -translate-x-1/2 rounded-full bg-sky-500/10 blur-3xl dark:bg-sky-500/15" />
-      <div className="pointer-events-none absolute -right-40 top-32 size-[28rem] rounded-full bg-violet-500/10 blur-3xl dark:bg-violet-500/10" />
-
-      <div className="relative mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="grid items-center gap-12 py-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:py-24">
-          <div className="animate-os-fade-up">
-            <span className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-background/60 px-3 py-1 font-mono text-[11px] text-muted-foreground backdrop-blur">
-              <span className="relative flex size-1.5">
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60 motion-reduce:hidden" />
-                <span className="relative inline-flex size-1.5 rounded-full bg-emerald-500" />
-              </span>
-              Open curriculum · 100% free
-            </span>
-
-            <h1 className="mt-6 text-balance text-4xl font-semibold leading-[1.04] tracking-tight sm:text-5xl lg:text-6xl">
-              Operating systems,{" "}
-              <span className="bg-gradient-to-r from-sky-500 via-violet-500 to-emerald-500 bg-clip-text text-transparent">
-                from first principles.
-              </span>
+    <section className="flex flex-col border-b border-border/70 lg:min-h-[calc(100svh-3.5rem)]">
+      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-4 sm:px-6 lg:px-8">
+        <div className="landing-hero__grid grid items-center gap-12 py-14 sm:py-18 lg:grid-cols-[1fr_0.9fr] lg:gap-16 lg:py-10 xl:py-14">
+          <div className="max-w-2xl">
+            <p className="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/[0.06] px-3 py-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-primary">
+              <span className="size-1.5 rounded-full bg-primary" />
+              A free, practical operating-systems course
+            </p>
+            <h1 className="mt-5 text-balance text-4xl font-semibold leading-[1.08] tracking-[-0.035em] sm:text-5xl lg:text-6xl">
+              Understand the software beneath the software.
             </h1>
-
-            <p className="mt-6 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Go from “what is a kernel?” to reasoning about schedulers, page tables,
-              file systems, and concurrency. Clear explanations, real code, and
-              nothing behind a paywall.
+            <p className="mt-6 max-w-xl text-pretty text-base leading-7 text-muted-foreground sm:text-lg">
+              Follow a real request from a program into the kernel and back. Learn
+              how processes, memory, files, and devices fit together—with clear
+              explanations and code you can reason about.
             </p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -161,45 +123,42 @@ export function Hero() {
                 to={user ? "/learn" : "/register"}
                 className={cn(buttonVariants({ size: "lg" }), "h-11 px-5 text-sm")}
               >
-                Start learning
+                Start learning for free
                 <ArrowRight className="size-4" />
               </Link>
-              <Link
-                to="/curriculum"
+              <a
+                href="#curriculum"
                 className={cn(
                   buttonVariants({ variant: "outline", size: "lg" }),
                   "h-11 px-5 text-sm",
                 )}
               >
-                Browse curriculum
-              </Link>
+                View the curriculum
+              </a>
             </div>
 
-            <ul className="mt-8 flex flex-col gap-2.5 text-sm text-muted-foreground sm:flex-row sm:flex-wrap sm:gap-x-5">
-              {proofPoints.map((point) => (
-                <li key={point} className="flex items-center gap-2">
-                  <Check className="size-4 text-emerald-500" />
-                  {point}
-                </li>
-              ))}
+            <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
+              {["Code-first lessons", "No paywall", "Learn at your pace"].map(
+                (item) => (
+                  <li key={item} className="flex items-center gap-2">
+                    <Check className="size-3.5 text-primary" aria-hidden="true" />
+                    {item}
+                  </li>
+                ),
+              )}
             </ul>
           </div>
 
-          <TerminalWindow />
+          <RequestTrace />
         </div>
 
-        <dl className="grid grid-cols-2 gap-y-8 border-t border-border/60 py-8 sm:grid-cols-4 lg:py-10">
-          {stats.map((stat) => (
-            <div
-              key={stat.label}
-              className="px-4 first:pl-0 sm:border-l sm:border-border/60 sm:first:border-l-0 sm:first:pl-0"
-            >
-              <dt className="font-mono text-2xl font-semibold tabular-nums tracking-tight sm:text-3xl">
-                <AnimatedStatValue value={stat.value} suffix={stat.suffix} />
+        <dl className="grid w-full grid-cols-3 border-t border-border/70 py-5">
+          {facts.map(({ value, label }) => (
+            <div key={label} className="px-3 first:pl-0 sm:px-5">
+              <dt className="font-mono text-xl font-semibold tabular-nums tracking-tight sm:text-2xl">
+                {value}
               </dt>
-              <dd className="mt-1 text-xs text-muted-foreground sm:text-sm">
-                {stat.label}
-              </dd>
+              <dd className="mt-1 text-xs text-muted-foreground">{label}</dd>
             </div>
           ))}
         </dl>

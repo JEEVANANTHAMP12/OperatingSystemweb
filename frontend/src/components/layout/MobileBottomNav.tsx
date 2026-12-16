@@ -1,5 +1,4 @@
 import { BookOpen, Layers, LayoutDashboard, User } from "lucide-react";
-import { motion } from "framer-motion";
 import { Link, useLocation } from "react-router-dom";
 
 import { cn } from "@/lib/utils";
@@ -15,7 +14,8 @@ const NAV_ITEMS = [
     to: "/learn",
     label: "Learn",
     icon: BookOpen,
-    match: (pathname: string) => pathname.startsWith("/learn"),
+    match: (pathname: string) =>
+      pathname.startsWith("/learn") || pathname.startsWith("/challenge"),
   },
   {
     to: "/curriculum",
@@ -38,7 +38,7 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-background/85 backdrop-blur-lg md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-background md:hidden"
     >
       <div className="mx-auto grid h-16 max-w-md grid-cols-4 items-center px-2">
         {NAV_ITEMS.map((item) => {
@@ -57,9 +57,7 @@ export function MobileBottomNav() {
               )}
             >
               {active ? (
-                <motion.span
-                  layoutId="mobile-nav-indicator"
-                  transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                <span
                   className="absolute top-0 h-0.5 w-8 rounded-full bg-indigo-600 dark:bg-indigo-400"
                 />
               ) : null}

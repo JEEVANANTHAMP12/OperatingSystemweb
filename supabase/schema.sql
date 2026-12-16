@@ -225,6 +225,7 @@ create policy "Users can delete their own progress"
 
 create table if not exists public.challenges (
   id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
   module_id uuid references public.modules (id) on delete cascade,
   lesson_id uuid references public.lessons (id) on delete cascade,
   title text not null,
@@ -246,6 +247,7 @@ create table if not exists public.user_challenge_progress (
   challenge_id uuid not null references public.challenges (id) on delete cascade,
   completed boolean not null default false,
   attempts integer not null default 0,
+  time_spent integer not null default 0,
   completed_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -257,11 +259,13 @@ create table if not exists public.certifications (
   user_id uuid not null references public.profiles (id) on delete cascade,
   module_id uuid not null references public.modules (id) on delete cascade,
   certificate_code text unique not null,
-  issued_at timestamptz not null default now()
+  issued_at timestamptz not null default now(),
+  constraint certifications_user_id_module_id_key unique (user_id, module_id)
 );
 
 create table if not exists public.badges (
   id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
   name text not null,
   description text not null,
   icon text not null,

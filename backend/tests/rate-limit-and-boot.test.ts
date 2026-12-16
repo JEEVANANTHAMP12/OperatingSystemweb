@@ -1,0 +1,88 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import type { IncomingMessage } from "node:http";
+import type { AddressInfo } from "node:net";
+
+import { createApp } from "../src/app";
+import { SupabaseService } from "../src/services/supabase.service";
+import { classify, type RateLimitOptions } from "../src/services/rate-limit.service";
+
+const RATE_OPTIONS: RateLimitOptions = {
+  enabled: true,
+  windowMs: 60_000,
+  globalMax: 300,
+  authMax: 30,
+  writeMax: 60,
+  healthMax: 120,
+};
+
+describe("Boot without Supabase & rate-limit classification", () => {
+  it("boots createApp() without Supabase credentials and serves health + curriculum", async () => {
+    const offlineSupabase = new SupabaseService({
+      supabaseUrl: null,
+      supabaseAnonKey: null,
+      supabaseServiceRoleKey: null,
+    });
+    const app = createApp({
+      enableRateLimit: true,
+      supabase: offlineSupabase,
+      warmAdmin: false,
+    });
+    const server = app.listen(0);
+    try {
+      const { port } = server.address() as AddressInfo;
+
+      const healthRes = await fetch(`http://127.0.0.1:${port}/api/health`);
+      assert.equal(healthRes.status, 200);
+      assert.equal(healthRes.headers.get("ratelimit-limit"), "120");
+      const healthBody = (await healthRes.json()) as { status: string };
+      assert.equal(healthBody.status, "ok");
+
+      const modulesRes = await fetch(`http://127.0.0.1:${port}/api/modules`);
+      assert.equal(modulesRes.status, 200);
+      assert.equal(modulesRes.headers.get("ratelimit-limit"), "300");
+      const modules = (await modulesRes.json()) as unknown[];
+      assert.equal(modules.length, 10);
+
+      const adminRes = await fetch(`http://127.0.0.1:${port}/api/admin/overview`);
+      assert.equal(adminRes.headers.get("ratelimit-limit"), "30");
+
+      const lessonsRes = await fetch(`http://127.0.0.1:${port}/api/lessons`);
+      assert.equal(lessonsRes.status, 200);
+      const lessons = (await lessonsRes.json()) as unknown[];
+      assert.equal(lessons.length, 39);
+    } finally {
+      server.close();
+    }
+  });
+
+  it("rate-limits unauthenticated /api/admin/* in auth bucket and keeps GET /api/progress in global bucket", () => {
+    const adminReq = {
+      url: "/overview",
+      originalUrl: "/api/admin/overview",
+      method: "GET",
+    } as unknown as IncomingMessage;
+    assert.deepEqual(classify(adminReq, RATE_OPTIONS), {
+      name: "auth",
+      max: 30,
+    });
+
+    const progressGet = {
+      url: "/api/progress",
+      method: "GET",
+    } as IncomingMessage;
+    assert.deepEqual(classify(progressGet, RATE_OPTIONS), {
+      name: "global",
+      max: 300,
+    });
+
+    const progressPut = {
+      url: "/api/progress/lesson-process-concept",
+      method: "PUT",
+    } as IncomingMessage;
+    assert.deepEqual(classify(progressPut, RATE_OPTIONS), {
+      name: "write",
+      max: 60,
+    });
+  });
+});

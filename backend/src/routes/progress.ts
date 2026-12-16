@@ -1,9 +1,15 @@
-import { type Request, type Response } from "express";
+import { type Response } from "express";
 
 import type { AuthenticatedRequest, AuthenticatedUser } from "../types/entities";
 import { ProgressService } from "../services/progress.service";
+import type { CertificationsService } from "../services/certifications.service";
+import type { BadgesService } from "../services/badges.service";
 
-export function progressRoutes(progress: ProgressService) {
+export function progressRoutes(
+  progress: ProgressService,
+  certifications?: CertificationsService,
+  badges?: BadgesService,
+) {
   return [
     {
       method: "get" as const,
@@ -16,7 +22,9 @@ export function progressRoutes(progress: ProgressService) {
         try {
           const records = await progress.list(user.id, user.token);
           res.json({ progress: records });
-        } catch {
+        } catch (error) {
+          res.locals.errorMessage =
+            error instanceof Error ? error.message : "Failed to load progress.";
           res.status(500).json({ message: "Failed to load progress." });
         }
       },
@@ -38,18 +46,40 @@ export function progressRoutes(progress: ProgressService) {
         }
 
         try {
-          const record = await progress.setCompleted(
+          const { record, dbLessonId } = await progress.setCompleted(
             user.id,
             user.token,
             lessonId,
             completed,
           );
-          res.json({ progress: record });
+
+          let newlyIssuedCertification = null;
+          let newlyAwardedBadges: unknown[] = [];
+
+          if (completed) {
+            if (certifications) {
+              newlyIssuedCertification = await certifications
+                .issueIfEligibleForLesson(user.id, user.token, dbLessonId)
+                .catch(() => null);
+            }
+            if (badges) {
+              newlyAwardedBadges = await badges
+                .checkAndAwardForUser(user.id, user.token)
+                .catch(() => []);
+            }
+          }
+
+          res.json({
+            progress: record,
+            newlyIssuedCertification,
+            newlyAwardedBadges,
+          });
         } catch (error) {
           const message = error instanceof Error ? error.message : "";
           if (message === "Lesson not found.") {
             res.status(404).json({ message: "Lesson not found." });
           } else {
+            res.locals.errorMessage = message || "Failed to update progress.";
             res.status(500).json({ message: "Failed to update progress." });
           }
         }

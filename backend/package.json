@@ -9,6 +9,7 @@
     "start:backend": "node dist/index.js",
     "start:dev": "tsx watch src/index.ts",
     "start:prod": "node dist/index.js",
+    "test": "node --import tsx --test tests/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

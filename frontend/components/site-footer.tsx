@@ -6,7 +6,7 @@ import { GithubIcon } from "@/components/github-icon";
 export function SiteFooter() {
   return (
     <footer className="border-t border-border/60 bg-muted/20">
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr] lg:px-8">
+      <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr] lg:px-8">
         <div>
           <Link to="/" className="flex items-center gap-2.5 text-sm font-semibold">
             <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground">
@@ -90,7 +90,7 @@ export function SiteFooter() {
       </div>
 
       <div className="border-t border-border/60">
-        <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-2 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:px-6 lg:px-8">
+        <div className="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-2 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:px-6 lg:px-8">
           <p>© {new Date().getFullYear()} OS Learn. Free forever.</p>
           <div className="flex items-center gap-4">
             <a

@@ -377,11 +377,28 @@ export class AdminService {
     const okTables = tables.items.filter((t) => t.status === "ok").length;
 
     let host: string | null = null;
-    try {
-      host = new URL(config.supabaseUrl).host;
-    } catch {
-      host = null;
+    if (config.supabaseUrl) {
+      try {
+        host = new URL(config.supabaseUrl).host;
+      } catch {
+        host = null;
+      }
     }
+
+    const modulesTable = tables.items.find((t) => t.name === "modules");
+    const lessonsTable = tables.items.find((t) => t.name === "lessons");
+    const moduleCount =
+      modulesTable?.status === "ok" &&
+      typeof modulesTable.count === "number" &&
+      modulesTable.count > 0
+        ? modulesTable.count
+        : this.modules.findAll().length;
+    const lessonCount =
+      lessonsTable?.status === "ok" &&
+      typeof lessonsTable.count === "number" &&
+      lessonsTable.count > 0
+        ? lessonsTable.count
+        : this.lessons.findAll().length;
 
     return {
       generatedAt: new Date().toISOString(),
@@ -425,8 +442,8 @@ export class AdminService {
         .sort((a, b) => (toMs(b.createdAt) ?? 0) - (toMs(a.createdAt) ?? 0))
         .slice(0, 6),
       curriculum: {
-        modules: this.modules.findAll().length,
-        lessons: this.lessons.findAll().length,
+        modules: moduleCount,
+        lessons: lessonCount,
       },
       build: buildInfo(),
     };
@@ -485,12 +502,13 @@ export class AdminService {
 
     const total = allUsers.length;
     const totalPages = Math.max(1, Math.ceil(total / perPage));
-    const start = (page - 1) * perPage;
+    const clampedPage = Math.min(page, totalPages);
+    const start = (clampedPage - 1) * perPage;
 
     return {
       users: allUsers.slice(start, start + perPage),
       total,
-      page: Math.min(page, totalPages),
+      page: clampedPage,
       perPage,
       totalPages,
       admins: allUsers.filter((user) => user.isAdmin).length,
@@ -686,10 +704,12 @@ export class AdminService {
     ]);
 
     let host: string | null = null;
-    try {
-      host = new URL(config.supabaseUrl).host;
-    } catch {
-      host = null;
+    if (config.supabaseUrl) {
+      try {
+        host = new URL(config.supabaseUrl).host;
+      } catch {
+        host = null;
+      }
     }
 
     const okTables = tables.items.filter((t) => t.status === "ok").length;

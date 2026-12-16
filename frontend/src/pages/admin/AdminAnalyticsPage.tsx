@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Activity,
   Award,
@@ -21,12 +21,10 @@ import {
 } from "@/components/ui/card";
 import {
   AdminPageSkeleton,
-  formatDate,
-  formatNumber,
-  formatRelative,
   Metric,
   PageHeading,
 } from "@/src/components/admin/AdminUi";
+import { formatDate, formatNumber, formatRelative } from "@/lib/format";
 import {
   ADMIN_CACHE_KEYS,
   fetchAdminCached,
@@ -49,29 +47,43 @@ export function AdminAnalyticsPage() {
   );
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async (force = false) => {
-    if (!accessToken) return;
-    setLoading(readAdminCache(ANALYTICS_CACHE_KEY) === null);
-    setError(null);
-    try {
-      setData(
-        await fetchAdminCached(
+  const mountedRef = useRef(true);
+  const requestIdRef = useRef(0);
+
+  const load = useCallback(
+    async (force = false) => {
+      if (!accessToken) return;
+      const reqId = ++requestIdRef.current;
+      setLoading(readAdminCache(ANALYTICS_CACHE_KEY) === null);
+      setError(null);
+      try {
+        const result = await fetchAdminCached(
           ANALYTICS_CACHE_KEY,
           () => getAdminAnalytics(accessToken),
-          { maxAgeMs: force ? 0 : 5_000 },
-        ),
-      );
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to load analytics.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [accessToken]);
+          { maxAgeMs: force ? 0 : 15_000 },
+        );
+        if (!mountedRef.current || reqId !== requestIdRef.current) return;
+        setData(result);
+      } catch (err) {
+        if (!mountedRef.current || reqId !== requestIdRef.current) return;
+        setError(
+          err instanceof Error ? err.message : "Failed to load analytics.",
+        );
+      } finally {
+        if (mountedRef.current && reqId === requestIdRef.current) {
+          setLoading(false);
+        }
+      }
+    },
+    [accessToken],
+  );
 
   useEffect(() => {
-    void load();
+    mountedRef.current = true;
+    void load(false);
+    return () => {
+      mountedRef.current = false;
+    };
   }, [load]);
 
   const peak = data
@@ -205,29 +217,33 @@ export function AdminAnalyticsPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="flex h-32 items-end gap-1">
+              <ul className="flex h-32 items-end gap-1" aria-label="Daily signups for the last 30 days">
                 {data.signupsByDay.map((day) => {
                   const height =
                     day.count === 0 ? 3 : Math.max(6, (day.count / peak) * 100);
+                  const summary = `${day.date}: ${day.count} signup${day.count === 1 ? "" : "s"}`;
                   return (
-                    <div
+                    <li
                       key={day.date}
-                      className="group relative flex h-full flex-1 flex-col items-center justify-end"
-                      title={`${day.date}: ${day.count} signup${day.count === 1 ? "" : "s"}`}
+                      tabIndex={0}
+                      aria-label={summary}
+                      className="group relative flex h-full flex-1 flex-col items-center justify-end rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      title={summary}
                     >
+                      <span className="sr-only">{summary}</span>
                       <div
                         className={cn(
                           "w-full rounded-sm transition-colors",
                           day.count === 0
                             ? "bg-border"
-                            : "bg-primary/70 group-hover:bg-primary",
+                            : "bg-primary/70 group-hover:bg-primary group-focus-visible:bg-primary",
                         )}
                         style={{ height: `${height}%` }}
                       />
-                    </div>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
               <div className="mt-2 flex justify-between text-[10px] text-muted-foreground">
                 <span>{formatDate(data.signupsByDay[0]?.date ?? null)}</span>
                 <span>

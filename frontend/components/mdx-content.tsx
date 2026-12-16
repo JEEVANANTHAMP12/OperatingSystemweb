@@ -1,22 +1,24 @@
 import type { Components } from "react-markdown";
 import { Link } from "react-router-dom";
 
+const YOUTUBE_ID_RE = /^[A-Za-z0-9_-]{6,32}$/;
+
 function extractYouTubeId(url: string): string | null {
   try {
     const parsed = new URL(url);
+    let candidate: string | null = null;
     if (
       parsed.hostname === "www.youtube.com" ||
       parsed.hostname === "youtube.com"
     ) {
-      return parsed.searchParams.get("v");
+      candidate = parsed.searchParams.get("v");
+    } else if (parsed.hostname === "youtu.be") {
+      candidate = parsed.pathname.slice(1) || null;
     }
-    if (parsed.hostname === "youtu.be") {
-      return parsed.pathname.slice(1) || null;
-    }
+    return candidate && YOUTUBE_ID_RE.test(candidate) ? candidate : null;
   } catch {
     return null;
   }
-  return null;
 }
 
 function isLocalVideo(url: string): boolean {

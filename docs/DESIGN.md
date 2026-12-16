@@ -54,8 +54,9 @@ flowchart LR
 | `/login`, `/register` | Public (redirects if signed in) | `AuthLayout` (`LoginPage`, `RegisterPage`) |
 | `/auth/callback` | Public | `AuthCallbackPage` |
 | `/dashboard` | Authenticated Learner | `DashboardPage` |
-| `/learn`, `/learn/:slug` | Authenticated Learner | `LearnPage`, `LessonPage` |
+| `/learn`, `/learn/:slug` | Authenticated Learner | `LearnPage` |
 | `/curriculum` | Authenticated Learner | `CurriculumPage` |
+| `/challenge/:slug` | Authenticated Learner | `ChallengeRunner` |
 | `/profile` | Authenticated | `ProfilePage` |
 | `/admin/*` | Admin (`app_metadata.role === "admin"`) | `AdminOnlyLayout` |
 
@@ -63,5 +64,5 @@ flowchart LR
 
 ## 4. Bundled Content & API Layer
 
-- **Zero-Latency Lessons**: `frontend/lib/local-curriculum.ts` bundles all 6 modules and `frontend/content/lessons/*.mdx` directly into the frontend build via Vite's `import.meta.glob(..., { eager: true, query: "?raw" })`.
-- **Backend API (`backend/src/`)**: Express REST API handling `/api/health`, `/api/auth/me`, `/api/users/me`, `/api/progress`, `/api/challenges`, `/api/badges`, and admin-protected `/api/modules` & `/api/lessons` mutations, with Zod validation and normalized `CORS_ORIGINS`.
+- **Zero-Latency Lessons**: `frontend/lib/local-curriculum.ts` bundles all 10 modules (defined in `frontend/content/curriculum.json`) and 39 lessons (`frontend/content/lessons/*.mdx`) directly into the frontend build via Vite's `import.meta.glob(..., { eager: true, query: "?raw" })`.
+- **Backend API (`backend/src/`)**: Express REST API handling `/api/health`, `/api/auth/me`, `/api/users/me`, `/api/modules`, `/api/lessons`, `/api/progress`, `/api/dashboard`, `/api/challenges`, `/api/certifications`, `/api/badges`, `/api/presence/heartbeat`, and `/api/admin/*`, with Zod validation, Supabase persistence, and normalized `CORS_ORIGINS`.

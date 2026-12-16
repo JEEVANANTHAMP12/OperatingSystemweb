@@ -6,16 +6,18 @@ import {
 import type { AuthenticatedRequest, AuthenticatedUser } from "../types/entities";
 import {
   createTokenVerifier,
+  type TokenVerifier,
   type TokenVerifierOptions,
 } from "../services/token-verifier";
 
 export interface AuthMiddlewareOptions extends TokenVerifierOptions {
+  verifier?: TokenVerifier;
   /** Called after a token is verified, e.g. to record presence. */
   onAuthenticated?: (user: AuthenticatedUser) => void;
 }
 
 export function createAuthMiddleware(options: AuthMiddlewareOptions = {}) {
-  const verifier = createTokenVerifier(options);
+  const verifier = options.verifier ?? createTokenVerifier(options);
 
   if (!verifier.isConfigured) {
     console.warn(
@@ -27,8 +29,11 @@ export function createAuthMiddleware(options: AuthMiddlewareOptions = {}) {
     const header = req.headers.authorization;
     if (!header) return null;
 
-    const [scheme, value] = header.split(" ");
-    return scheme?.toLowerCase() === "bearer" && value ? value : null;
+    const spaceIdx = header.indexOf(" ");
+    if (spaceIdx <= 0) return null;
+    const scheme = header.slice(0, spaceIdx);
+    const value = header.slice(spaceIdx + 1).trim();
+    return scheme.toLowerCase() === "bearer" && value ? value : null;
   }
 
   return async function authMiddleware(

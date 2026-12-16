@@ -5,6 +5,7 @@ import { CurriculumPreview } from "@/components/landing/curriculum-preview";
 import { Faq } from "@/components/landing/faq";
 import { Features } from "@/components/landing/features";
 import { Hero } from "@/components/landing/hero";
+import { LearningMethod } from "@/components/landing/learning-method";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { useAuth } from "@/lib/auth-context";
@@ -13,7 +14,14 @@ export function HomePage() {
   const { user, isAdmin, loading } = useAuth();
 
   if (loading) {
-    return null;
+    return (
+      <main
+        className="grid min-h-dvh place-items-center bg-background px-6 text-sm text-muted-foreground"
+        role="status"
+      >
+        Loading OS Learn...
+      </main>
+    );
   }
 
   if (user) {
@@ -26,6 +34,7 @@ export function HomePage() {
       <main className="flex-1">
         <Hero />
         <Features />
+        <LearningMethod />
         <CurriculumPreview />
         <Faq />
         <Cta />

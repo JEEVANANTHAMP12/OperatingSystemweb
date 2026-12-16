@@ -108,7 +108,15 @@ export function parseDurationMinutes(duration: string): number {
 /** Finds the first YouTube URL in a lesson and returns its video id. */
 export function getLessonVideoId(content: string): string | null {
   const match = content.match(
-    /https?:\/\/(?:www\.)?(?:youtube\.com\/watch\?[^\s)]*?v=|youtu\.be\/)([A-Za-z0-9_-]{6,})/,
+    /https?:\/\/(?:www\.)?(?:youtube\.com\/watch\?[^\s)]*?v=|youtu\.be\/)([A-Za-z0-9_-]{6,32})/,
+  );
+  return match?.[1] ?? null;
+}
+
+/** Finds a local lesson video path (e.g. `/videos/module-1.1-....mp4`) in Markdown. */
+export function getLessonLocalVideoUrl(content: string): string | null {
+  const match = content.match(
+    /\((\/videos\/[^\s)]+\.(?:mp4|webm|ogg|mov)(?:[?#][^\s)]*)?)\)/i,
   );
   return match?.[1] ?? null;
 }
@@ -138,13 +146,48 @@ export type LessonDiagramKey =
 
 /** Picks the hand-drawn diagram that belongs to a lesson slug. */
 export function getLessonDiagramKey(slug: string): LessonDiagramKey | null {
-  if (/introduction-to-operating|os-foundations/i.test(slug)) return "system";
-  if (/processes-threads|scheduler/i.test(slug)) return "process";
-  if (/memory-management|paging|virtual-memory/i.test(slug)) return "memory";
-  if (/file-systems|inode|storage/i.test(slug)) return "filesystem";
-  if (/locks-semaphores|deadlock|concurrency/i.test(slug)) return "deadlock";
-  if (/kernel-network|network-stack|isolation|networking/i.test(slug))
+  if (
+    /what-is-an-operating-system|functions-of-operating-system|types-of-operating-systems|operating-system-structure|system-calls|introduction-to-operating|os-foundations/i.test(
+      slug,
+    )
+  ) {
+    return "system";
+  }
+  if (
+    /inter-process-communication|protection|security|kernel-network|network-stack|isolation|networking/i.test(
+      slug,
+    )
+  ) {
     return "network";
+  }
+  if (
+    /process-concept|process-operations|^threads$|cpu-scheduling|scheduling-criteria|scheduling-algorithms|thread-scheduling|processes-threads|scheduler/i.test(
+      slug,
+    )
+  ) {
+    return "process";
+  }
+  if (
+    /memory-management|contiguous-memory-allocation|^paging$|^segmentation$|virtual-memory|page-replacement|frame-allocation|^thrashing$/i.test(
+      slug,
+    )
+  ) {
+    return "memory";
+  }
+  if (
+    /file-concepts|directory-structure|file-allocation|free-space-management|file-system|disk-structure|disk-scheduling|io-systems|inode|storage/i.test(
+      slug,
+    )
+  ) {
+    return "filesystem";
+  }
+  if (
+    /race-conditions|synchronization|deadlock|bankers-algorithm|locks-semaphores|concurrency/i.test(
+      slug,
+    )
+  ) {
+    return "deadlock";
+  }
   return null;
 }
 

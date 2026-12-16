@@ -25,9 +25,11 @@ import {
 
 import { DashboardHeroArt } from "@/src/components/dashboard/DashboardHeroArt";
 import { SetupNotice } from "@/components/setup-notice";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { getDashboard } from "@/lib/api-service";
 import { useAuth } from "@/lib/auth-context";
+import { formatRelative } from "@/lib/format";
 import type { DashboardData, DashboardModuleSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -118,7 +120,7 @@ export function DashboardPage() {
 
   if (loading && !data) {
     return (
-      <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <div className="mx-auto w-full max-w-none px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <DashboardSkeleton />
       </div>
     );
@@ -126,7 +128,7 @@ export function DashboardPage() {
 
   if (error && !data) {
     return (
-      <div className="mx-auto flex w-full max-w-7xl flex-col items-center px-4 py-16 text-center sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-none flex-col items-center px-4 py-16 text-center sm:px-6 lg:px-8">
         <span className="grid size-12 place-items-center rounded-2xl bg-destructive/10 text-destructive">
           <RotateCw className="size-5" />
         </span>
@@ -186,31 +188,31 @@ export function DashboardPage() {
     {
       label: "Browse Curriculum",
       description: "All modules and lessons",
-      href: "/learn",
+      href: "/curriculum",
       icon: BookOpen,
     },
     {
       label: "View Progress",
-      description: "XP, badges, and activity",
+      description: "XP, badges, and certificates",
       href: "/profile",
       icon: BarChart3,
     },
     {
-      label: "Take a Quiz",
-      description: "Test what you know",
-      href: "/learn",
+      label: "Continue Course",
+      description: "Pick up your next lesson",
+      href: nextLessonHref,
       icon: Trophy,
     },
     {
       label: "Settings",
       description: "Profile and account",
-      href: "/profile",
+      href: "/profile#edit",
       icon: Settings,
     },
   ];
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+    <div className="mx-auto w-full max-w-none px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       {error ? (
         <div className="mb-5">
           <SetupNotice message={error} />
@@ -485,38 +487,78 @@ export function DashboardPage() {
             )}
           </section>
 
-          <section className="relative flex animate-os-fade-up flex-col justify-center overflow-hidden rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 p-6 text-white shadow-lg">
-            <div className="pointer-events-none absolute inset-0 bg-grid opacity-[0.07]" />
-            <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-violet-500/20 blur-3xl" />
-            <div className="pointer-events-none absolute -bottom-10 -left-10 size-40 rounded-full bg-sky-500/10 blur-3xl" />
+          <div className="space-y-5">
+            <section className="relative animate-os-fade-up flex flex-col justify-center overflow-hidden rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 p-6 text-white shadow-lg">
+              <div className="pointer-events-none absolute inset-0 bg-grid opacity-[0.07]" />
+              <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-violet-500/20 blur-3xl" />
+              <div className="pointer-events-none absolute -bottom-10 -left-10 size-40 rounded-full bg-sky-500/10 blur-3xl" />
 
-            <div className="relative max-w-[68%]">
-              <p className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-slate-300">
-                <Flame className="size-3 text-orange-400" />
-                Keep the momentum
-              </p>
-              <h2 className="mt-3 text-xl font-semibold tracking-tight">
-                Keep going <span className="align-middle">🚀</span>
-              </h2>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-300 sm:text-sm">
-                A great OS engineer never stops learning.
-              </p>
-              <Link
-                to={nextLessonHref}
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "sm" }),
-                  "group mt-5 h-9 rounded-full border-white/25 bg-white/5 px-4 text-white hover:bg-white/15 hover:text-white",
-                )}
-              >
-                Continue Learning
-                <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
-              </Link>
-            </div>
+              <div className="relative max-w-[68%]">
+                <p className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-slate-300">
+                  <Flame className="size-3 text-orange-400" />
+                  Keep the momentum
+                </p>
+                <h2 className="mt-3 text-xl font-semibold tracking-tight">
+                  Keep going <span className="align-middle">🚀</span>
+                </h2>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-300 sm:text-sm">
+                  A great OS engineer never stops learning.
+                </p>
+                <Link
+                  to={nextLessonHref}
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "sm" }),
+                    "group mt-5 h-9 rounded-full border-white/25 bg-white/5 px-4 text-white hover:bg-white/15 hover:text-white",
+                  )}
+                >
+                  Continue Learning
+                  <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                </Link>
+              </div>
 
-            <span className="pointer-events-none absolute -bottom-6 right-1 select-none text-8xl opacity-95 drop-shadow-2xl sm:right-4 sm:text-9xl">
-              🐧
-            </span>
-          </section>
+              <span className="pointer-events-none absolute -bottom-6 right-1 select-none text-8xl opacity-95 drop-shadow-2xl sm:right-4 sm:text-9xl">
+                🐧
+              </span>
+            </section>
+
+            <section className="animate-os-fade-up rounded-2xl border border-border/70 bg-card p-5 shadow-sm sm:p-6">
+              <div className="flex items-center gap-2">
+                <span className="grid size-8 place-items-center rounded-lg bg-emerald-500/10 text-emerald-600 ring-1 ring-emerald-500/20 dark:text-emerald-400">
+                  <Clock className="size-4" />
+                </span>
+                <h2 className="text-base font-semibold tracking-tight">
+                  Recent Activity
+                </h2>
+              </div>
+
+              {data.recentActivity.length > 0 ? (
+                <ul className="mt-4 space-y-2.5">
+                  {data.recentActivity.slice(0, 5).map((item) => (
+                    <li
+                      key={item.id}
+                      className="flex items-start justify-between gap-3 rounded-xl border border-border/60 bg-background/60 px-3 py-2.5"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-medium">{item.title}</p>
+                        {item.moduleTitle ? (
+                          <p className="truncate text-[11px] text-muted-foreground">
+                            {item.moduleTitle}
+                          </p>
+                        ) : null}
+                      </div>
+                      <span className="shrink-0 text-[10px] text-muted-foreground">
+                        {formatRelative(item.completedAt)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-4 rounded-xl border border-dashed border-border/80 bg-muted/20 px-4 py-5 text-center text-xs text-muted-foreground">
+                  Complete a lesson or challenge to see your recent activity.
+                </p>
+              )}
+            </section>
+          </div>
         </div>
       </div>
     </div>

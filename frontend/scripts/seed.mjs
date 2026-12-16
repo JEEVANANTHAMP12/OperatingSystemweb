@@ -14,39 +14,27 @@ if (!url || !serviceRoleKey) {
   process.exit(1);
 }
 
-const lessonsDirectory = path.join(process.cwd(), "content", "lessons");
+const contentDirectory = path.join(process.cwd(), "content");
+const lessonsDirectory = path.join(contentDirectory, "lessons");
+const manifestPath = path.join(contentDirectory, "curriculum.json");
 
 if (!fs.existsSync(lessonsDirectory)) {
   console.error(`Lessons directory not found: ${lessonsDirectory}`);
   process.exit(1);
 }
 
-const moduleDescriptions = {
-  Foundations:
-    "What an operating system is, why the kernel exists, and how programs talk to hardware.",
-  "Processes & Scheduling":
-    "Execution contexts, context switches, and the policies that decide who runs next.",
-  "Memory & Virtual Memory":
-    "Virtual addresses, page tables, TLBs, and how the kernel keeps processes isolated.",
-  "Storage & File Systems":
-    "Inodes, directories, journals, and the durability trade-offs behind every write.",
-  Concurrency:
-    "Locks, semaphores, condition variables, and how deadlocks really happen.",
-  "Networking & Security":
-    "The kernel network stack, sockets, and the isolation boundaries that keep systems safe.",
-};
-
-function slugify(value) {
-  return value
-    .toLowerCase()
-    .trim()
-    .replace(/&/g, "and")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+if (!fs.existsSync(manifestPath)) {
+  console.error(`Curriculum manifest not found: ${manifestPath}`);
+  process.exit(1);
 }
 
+const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+
 function lessonSlug(fileName) {
-  return fileName.replace(/^\d+-/, "").replace(/\.mdx?$/, "");
+  return fileName
+    .replace(/^\d+-\d+-/, "")
+    .replace(/^\d+-/, "")
+    .replace(/\.mdx?$/, "");
 }
 
 function readLesson(fileName) {
@@ -57,7 +45,7 @@ function readLesson(fileName) {
     slug: typeof data.slug === "string" ? data.slug : lessonSlug(fileName),
     title: data.title ?? "Untitled lesson",
     description: data.description ?? "",
-    module: data.module ?? "Foundations",
+    moduleSlug: data.moduleSlug ?? data.module ?? "introduction-to-operating-systems",
     order: typeof data.order === "number" ? data.order : 0,
     duration: data.duration ?? "10 min",
     level: data.level ?? "Beginner",
@@ -69,8 +57,7 @@ const lessons = fs
   .readdirSync(lessonsDirectory)
   .filter((file) => /\.mdx?$/.test(file))
   .sort()
-  .map(readLesson)
-  .sort((a, b) => a.order - b.order);
+  .map(readLesson);
 
 if (lessons.length === 0) {
   console.error(`No MDX lessons found in ${lessonsDirectory}`);
@@ -81,25 +68,17 @@ const supabase = createClient(url, serviceRoleKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
-const moduleIds = new Map();
-let moduleOrder = 0;
+const moduleIdsBySlug = new Map();
 
-for (const lesson of lessons) {
-  if (moduleIds.has(lesson.module)) continue;
-
-  moduleOrder += 1;
-  const moduleSlug = slugify(lesson.module);
-
+for (const mod of manifest.modules) {
   const { data, error } = await supabase
     .from("modules")
     .upsert(
       {
-        slug: moduleSlug,
-        title: lesson.module,
-        description:
-          moduleDescriptions[lesson.module] ??
-          `Lessons covering ${lesson.module.toLowerCase()}.`,
-        order: moduleOrder,
+        slug: mod.slug,
+        title: mod.title,
+        description: mod.description,
+        order: mod.order,
       },
       { onConflict: "slug" },
     )
@@ -107,41 +86,121 @@ for (const lesson of lessons) {
     .single();
 
   if (error) {
-    console.error(`Failed to seed module "${lesson.module}":`, error.message);
+    console.error(`Failed to seed module "${mod.slug}":`, error.message);
     process.exit(1);
   }
 
-  moduleIds.set(lesson.module, data.id);
+  moduleIdsBySlug.set(mod.slug, data.id);
 }
 
+const lessonIdsBySlug = new Map();
+
 for (const lesson of lessons) {
-  const moduleId = moduleIds.get(lesson.module);
+  const moduleId = moduleIdsBySlug.get(lesson.moduleSlug);
 
   if (!moduleId) {
-    console.error(`Missing module id for "${lesson.module}"`);
+    console.error(
+      `Missing module for slug "${lesson.moduleSlug}" (lesson "${lesson.slug}")`,
+    );
     process.exit(1);
   }
 
-  const { error } = await supabase.from("lessons").upsert(
-    {
-      module_id: moduleId,
-      slug: lesson.slug,
-      title: lesson.title,
-      description: lesson.description,
-      content: lesson.content,
-      duration: lesson.duration,
-      level: lesson.level,
-      order: lesson.order,
-    },
-    { onConflict: "slug" },
-  );
+  const { data, error } = await supabase
+    .from("lessons")
+    .upsert(
+      {
+        module_id: moduleId,
+        slug: lesson.slug,
+        title: lesson.title,
+        description: lesson.description,
+        content: lesson.content,
+        duration: lesson.duration,
+        level: lesson.level,
+        order: lesson.order,
+      },
+      { onConflict: "slug" },
+    )
+    .select("id")
+    .single();
 
   if (error) {
     console.error(`Failed to seed lesson "${lesson.slug}":`, error.message);
     process.exit(1);
   }
+
+  lessonIdsBySlug.set(lesson.slug, data.id);
+}
+
+let seededChallenges = 0;
+for (const challenge of manifest.challenges ?? []) {
+  const moduleId = moduleIdsBySlug.get(challenge.moduleSlug) ?? null;
+  const lessonId = challenge.lessonSlug
+    ? lessonIdsBySlug.get(challenge.lessonSlug) ?? null
+    : null;
+
+  if (!moduleId) {
+    console.error(
+      `Missing module "${challenge.moduleSlug}" for challenge "${challenge.slug}"`,
+    );
+    process.exit(1);
+  }
+  if (challenge.lessonSlug && !lessonId) {
+    console.error(
+      `Missing lesson "${challenge.lessonSlug}" for challenge "${challenge.slug}"`,
+    );
+    process.exit(1);
+  }
+
+  const { error } = await supabase.from("challenges").upsert(
+    {
+      slug: challenge.slug,
+      module_id: moduleId,
+      lesson_id: lessonId,
+      title: challenge.title,
+      description: challenge.description,
+      type: challenge.type,
+      instructions: challenge.instructions,
+      starter_code: challenge.starterCode ?? null,
+      solution: challenge.solution ?? null,
+      test_cases: challenge.testCases ?? [],
+      order_index: challenge.orderIndex ?? 0,
+      xp_points: challenge.xpPoints ?? 10,
+    },
+    { onConflict: "slug" },
+  );
+
+  if (error) {
+    console.error(
+      `Failed to seed challenge "${challenge.slug}":`,
+      error.message,
+    );
+    process.exit(1);
+  }
+
+  seededChallenges += 1;
+}
+
+let seededBadges = 0;
+for (const badge of manifest.badges ?? []) {
+  const { error } = await supabase.from("badges").upsert(
+    {
+      slug: badge.slug,
+      name: badge.name,
+      description: badge.description,
+      icon: badge.icon,
+      criteria: badge.criteria ?? {},
+    },
+    { onConflict: "slug" },
+  );
+
+  if (error) {
+    console.error(`Failed to seed badge "${badge.slug}":`, error.message);
+    process.exit(1);
+  }
+
+  seededBadges += 1;
 }
 
 console.log(
-  `Seeded ${moduleIds.size} modules and ${lessons.length} lessons from ${lessonsDirectory}.`,
+  `Seeded ${moduleIdsBySlug.size} modules, ${lessons.length} lessons, ${seededChallenges} challenges, and ${seededBadges} badges from ${contentDirectory}.`,
 );

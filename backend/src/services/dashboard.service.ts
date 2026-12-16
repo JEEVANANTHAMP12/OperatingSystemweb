@@ -298,18 +298,19 @@ export class DashboardService {
         (module) => module.completedLessons < module.totalLessons,
       ) ?? null;
 
+    const moduleById = new Map(modules.map((module) => [module.id, module]));
+    const lessonById = new Map(lessons.map((lesson) => [lesson.id, lesson]));
+
     const recentActivity: DashboardActivity[] = [
       ...progress
         .filter((row) => row.completed && row.completed_at)
         .map((row) => {
-          const lesson = lessons.find((item) => item.id === row.lesson_id);
+          const lesson = lessonById.get(row.lesson_id);
           return {
             id: `lesson-${row.lesson_id}`,
             type: "lesson" as const,
             title: lesson?.title ?? "Lesson completed",
-            moduleTitle:
-              modules.find((module) => module.id === lesson?.module_id)?.title ??
-              null,
+            moduleTitle: lesson ? (moduleById.get(lesson.module_id)?.title ?? null) : null,
             completedAt: row.completed_at as string,
           };
         }),
@@ -322,8 +323,9 @@ export class DashboardService {
             type: "challenge" as const,
             title: challenge?.title ?? "Challenge completed",
             moduleTitle:
-              modules.find((module) => module.id === challenge?.module_id)
-                ?.title ?? null,
+              challenge?.module_id
+                ? (moduleById.get(challenge.module_id)?.title ?? null)
+                : null,
             completedAt: row.completed_at as string,
           };
         }),

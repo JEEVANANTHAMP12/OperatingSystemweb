@@ -31,11 +31,11 @@ flowchart LR
 ├── frontend/
 │   ├── src/
 │   │   ├── App.tsx                 # React Router routes & protected layouts
-│   │   ├── pages/                  # Home, Curriculum, Learn, Lesson, Dashboard, Admin, Profile
-│   │   └── components/             # CurriculumAccordion, CurriculumMap, ChallengeRunner
+│   │   ├── pages/                  # Home, Curriculum, Learn, Dashboard, Admin, Profile
+│   │   └── components/             # CurriculumAccordion, ChallengeRunner, Learn, Admin
 │   ├── components/                 # Shared UI (SiteHeader, AppHeader, Auth forms, shadcn/ui)
-│   ├── content/lessons/            # 6 core OS lesson Markdown files
-│   └── lib/                        # api.ts, api-service.ts, auth-context.tsx, supabase/
+│   ├── content/                    # curriculum.json + 39 OS lesson Markdown files (10 modules)
+│   └── lib/                        # api.ts, api-service.ts, auth-context.tsx, xp.ts, supabase/
 └── backend/
     └── src/
         ├── app.ts                  # Express app, CORS, route mounting
@@ -68,6 +68,11 @@ flowchart LR
 | `GET /api/modules` | Public | List ordered curriculum modules |
 | `GET /api/lessons` | Public | List lessons (`GET /api/lessons/:slug` for full content) |
 | `GET /api/progress` | User | Fetch user's completed lessons |
-| `PUT /api/progress/:lessonId` | User | Mark a lesson complete or incomplete |
+| `PUT /api/progress/:lessonId` | User | Mark a lesson complete or incomplete (auto-checks badges/certs) |
+| `GET /api/dashboard` | User | Fetch aggregated learner stats, modules, and activity |
+| `GET /api/challenges` | Public | List challenges (`GET /api/challenges/lesson/:lessonId` by lesson) |
+| `POST /api/challenges/:id/attempt` | User | Submit and score a challenge attempt |
+| `GET /api/certifications` | User | List earned certifications (`POST` to claim, `GET /verify/:code` public) |
+| `GET /api/badges` | Public | List badges (`GET /api/badges/user` for earned badges) |
 | `GET /api/users/me` | User | Fetch or update current user's profile |
-| `POST / PATCH / DELETE /api/modules\|lessons` | Admin | Manage curriculum content |
+| `GET / PATCH /api/admin/*` | Admin | Operations overview, users/roles, analytics, and system logs |

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { Loader2 } from "lucide-react";
+import { AlertCircle, ArrowRight, Loader2, Lock, Mail } from "lucide-react";
 
 import { PasswordInput } from "@/components/auth/password-input";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,9 @@ function safeCallbackUrl(value?: string): string {
     value &&
     value.startsWith("/") &&
     !value.startsWith("//") &&
-    !value.includes("..")
+    !value.includes("\\") &&
+    !value.includes("..") &&
+    !/[^\x20-\x7E]/.test(value)
   ) {
     return value;
   }
@@ -25,14 +27,20 @@ function safeCallbackUrl(value?: string): string {
 export function LoginForm({
   callbackUrl,
   initialError,
+  email: controlledEmail,
+  onEmailChange,
 }: {
   callbackUrl?: string;
   initialError?: string;
+  email?: string;
+  onEmailChange?: (email: string) => void;
 }) {
   const navigate = useNavigate();
+  const [internalEmail, setInternalEmail] = useState(controlledEmail ?? "");
   const [state, setState] = useState<AuthFormState>({ error: initialError });
   const [pending, setPending] = useState(false);
 
+  const emailValue = controlledEmail ?? internalEmail;
   const emailError = state.fieldErrors?.email?.[0];
   const passwordError = state.fieldErrors?.password?.[0];
   const destination = safeCallbackUrl(callbackUrl);
@@ -41,7 +49,7 @@ export function LoginForm({
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     const parsed = loginSchema.safeParse({
-      email: formData.get("email"),
+      email: emailValue,
       password: formData.get("password"),
     });
 
@@ -95,43 +103,72 @@ export function LoginForm({
   }
 
   return (
-    <div className="space-y-6">
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
-          <Input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            placeholder="you@example.com"
-            required
-            className="h-10"
-            aria-invalid={Boolean(emailError)}
-            aria-describedby={emailError ? "email-error" : undefined}
-            disabled={pending}
-          />
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className="flex h-full grow flex-col justify-between gap-4"
+    >
+      <div className="space-y-3.5">
+        <div className="space-y-1.5">
+          <Label htmlFor="login-email" className="text-xs font-medium text-foreground/90">
+            Email address
+          </Label>
+          <div className="group relative">
+            <Mail
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground transition-colors duration-200 group-focus-within:text-primary"
+            />
+            <Input
+              id="login-email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              required
+              value={emailValue}
+              onChange={(event) => {
+                setInternalEmail(event.target.value);
+                onEmailChange?.(event.target.value);
+              }}
+              className="h-10 rounded-xl pl-10 transition-all duration-200"
+              aria-invalid={Boolean(emailError)}
+              aria-describedby={emailError ? "login-email-error" : undefined}
+              disabled={pending}
+            />
+          </div>
           {emailError ? (
-            <p id="email-error" className="text-xs text-destructive">
+            <p
+              id="login-email-error"
+              className="animate-os-slide-down flex items-center gap-1.5 text-xs text-destructive"
+            >
+              <AlertCircle className="size-3.5 shrink-0" />
               {emailError}
             </p>
           ) : null}
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="password">Password</Label>
+        <div className="space-y-1.5">
+          <Label htmlFor="login-password" className="text-xs font-medium text-foreground/90">
+            Password
+          </Label>
           <PasswordInput
-            id="password"
+            id="login-password"
             name="password"
             autoComplete="current-password"
-            placeholder="Your password"
+            placeholder="Enter your password"
+            leadingIcon={<Lock className="size-4" />}
+            className="h-10"
             required
             aria-invalid={Boolean(passwordError)}
-            aria-describedby={passwordError ? "password-error" : undefined}
+            aria-describedby={passwordError ? "login-password-error" : undefined}
             disabled={pending}
           />
           {passwordError ? (
-            <p id="password-error" className="text-xs text-destructive">
+            <p
+              id="login-password-error"
+              className="animate-os-slide-down flex items-center gap-1.5 text-xs text-destructive"
+            >
+              <AlertCircle className="size-3.5 shrink-0" />
               {passwordError}
             </p>
           ) : null}
@@ -140,23 +177,37 @@ export function LoginForm({
         {state.error ? (
           <div
             role="alert"
-            className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+            className="animate-os-slide-down flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs leading-relaxed text-destructive"
           >
-            {state.error}
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            <span>{state.error}</span>
           </div>
         ) : null}
+      </div>
 
-        <Button type="submit" className="h-10 w-full" disabled={pending}>
+      <div className="space-y-3">
+        <p className="rounded-xl border border-border/60 bg-muted/30 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
+          Your lesson progress, streaks, and certificates stay synced across devices.
+        </p>
+
+        <Button
+          type="submit"
+          className="h-10 w-full rounded-xl text-sm font-medium shadow-sm shadow-primary/20 transition-all duration-200"
+          disabled={pending}
+        >
           {pending ? (
             <>
               <Loader2 className="size-4 animate-spin" />
               Signing in...
             </>
           ) : (
-            "Sign in"
+            <>
+              Sign in
+              <ArrowRight className="size-4 transition-transform duration-200 group-hover/button:translate-x-0.5" />
+            </>
           )}
         </Button>
-      </form>
-    </div>
+      </div>
+    </form>
   );
 }

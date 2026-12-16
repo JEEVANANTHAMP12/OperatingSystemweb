@@ -1,6 +1,5 @@
 import express, { type Application, type Router } from "express";
 import cors from "cors";
-import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 
 import { config } from "./config";
@@ -16,28 +15,20 @@ import { BadgesService } from "./services/badges.service";
 import { PresenceService } from "./services/presence.service";
 import { AdminService } from "./services/admin.service";
 import { RequestLogService } from "./services/request-log.service";
+import { createRateLimiter } from "./services/rate-limit.service";
+import { createTokenVerifier } from "./services/token-verifier";
 import { requestLogger } from "./middleware/request-log";
+import { enforceHttps } from "./middleware/https";
 import { setUserRoleSchema } from "./schemas/admin.schema";
 import { createAuthMiddleware } from "./middleware/auth";
-import { adminMiddleware } from "./middleware/admin";
+import { createAdminMiddleware } from "./middleware/admin";
 import { validate } from "./middleware/validate";
-import {
-  createModuleSchema,
-  updateModuleSchema,
-} from "./schemas/modules.schema";
-import {
-  createLessonSchema,
-  updateLessonSchema,
-} from "./schemas/lessons.schema";
 import {
   setProgressSchema,
   updateProfileSchema,
 } from "./schemas/progress.schema";
 import {
-  createChallengeSchema,
-  updateChallengeSchema,
   submitChallengeSchema,
-  createBadgeSchema,
   checkAndAwardBadgesSchema,
   createCertificationSchema,
 } from "./schemas/challenges.schema";
@@ -48,8 +39,7 @@ import { moduleRoutes } from "./routes/modules";
 import { lessonRoutes } from "./routes/lessons";
 import { progressRoutes } from "./routes/progress";
 import { dashboardRoutes } from "./routes/dashboard";
-import { challengeRoutes } from "./routes/challenges";
-import { certificationRoutes } from "./routes/challenges";
+import { challengeRoutes, certificationRoutes } from "./routes/challenges";
 import { badgeRoutes } from "./routes/badges";
 import { adminRoutes } from "./routes/admin";
 import { presenceRoutes } from "./routes/presence";
@@ -73,47 +63,46 @@ function mountRoutes(
   }
 }
 
-export function createApp(): Application {
-  const app = express();
+export type CreateAppOptions = {
+  enableRateLimit?: boolean;
+  forceHttps?: boolean;
+  allowedHosts?: string[];
+  trustProxy?: boolean;
+  supabase?: SupabaseService;
+  warmAdmin?: boolean;
+};
 
-  app.set("trust proxy", 1);
+export function createApp(options: CreateAppOptions = {}): Application {
+  const app = express();
+  const trustProxy = options.trustProxy ?? config.trustProxy;
+
+  app.set("trust proxy", trustProxy ? 1 : false);
   app.disable("x-powered-by");
 
-  if (config.rateLimit.enabled) {
-    const rateLimitMessage = {
-      message: "Too many requests, please try again shortly.",
-    };
-    app.use(
-      "/api",
-      rateLimit({
-        windowMs: config.rateLimit.windowMs,
-        limit: config.rateLimit.globalMax,
-        standardHeaders: "draft-7",
-        legacyHeaders: false,
-        message: rateLimitMessage,
-      }),
-    );
-    app.use(
-      "/api/auth",
-      rateLimit({
-        windowMs: config.rateLimit.windowMs,
-        limit: config.rateLimit.authMax,
-        standardHeaders: "draft-7",
-        legacyHeaders: false,
-        message: rateLimitMessage,
-      }),
-    );
-    app.use(
-      ["/api/progress", "/api/users", "/api/admin"],
-      rateLimit({
-        windowMs: config.rateLimit.windowMs,
-        limit: config.rateLimit.writeMax,
-        standardHeaders: "draft-7",
-        legacyHeaders: false,
-        message: rateLimitMessage,
-      }),
-    );
+  const sharedVerifier = createTokenVerifier({
+    issuer: config.supabaseUrl
+      ? `${config.supabaseUrl.replace(/\/$/, "")}/auth/v1`
+      : null,
+    secret: config.supabaseJwtSecret ?? null,
+  });
+
+  const enableRateLimit = options.enableRateLimit ?? config.rateLimit.enabled;
+  if (enableRateLimit) {
+    const limiter = createRateLimiter({
+      ...config.rateLimit,
+      enabled: true,
+      trustProxy,
+      tokenVerifier: sharedVerifier,
+    });
+    app.use("/api", (req, res, next) => {
+      void limiter(req, res)
+        .then((allowed) => {
+          if (allowed) next();
+        })
+        .catch(next);
+    });
   }
+
   app.use(
     helmet({
       // The API only serves JSON; default helmet headers (HSTS, nosniff, frame
@@ -122,13 +111,23 @@ export function createApp(): Application {
       crossOriginResourcePolicy: { policy: "cross-origin" },
     }),
   );
-  app.use(express.json({ limit: "256kb" }));
   app.use(
     cors({
       origin: config.corsOrigins,
       credentials: true,
     }),
   );
+
+  if (options.forceHttps ?? config.forceHttps) {
+    app.use(
+      enforceHttps({
+        allowedHosts: options.allowedHosts ?? config.allowedHosts,
+        trustProxy,
+      }),
+    );
+  }
+
+  app.use(express.json({ limit: "256kb" }));
 
   const requestLogs = new RequestLogService();
   app.use(requestLogger(requestLogs));
@@ -143,15 +142,15 @@ export function createApp(): Application {
     next();
   });
 
-  const supabase = new SupabaseService();
+  const supabase = options.supabase ?? new SupabaseService();
   const modules = new ModulesService();
   const lessons = new LessonsService();
   const users = new UsersService(supabase);
   const progress = new ProgressService(supabase, lessons);
   const dashboard = new DashboardService(supabase);
-  const challenges = new ChallengesService();
-  const certifications = new CertificationsService();
-  const badges = new BadgesService();
+  const challenges = new ChallengesService(supabase);
+  const certifications = new CertificationsService(supabase, lessons);
+  const badges = new BadgesService(supabase);
   const presence = new PresenceService();
   const admin = new AdminService(
     supabase,
@@ -161,24 +160,19 @@ export function createApp(): Application {
     requestLogs,
   );
 
-  // Load initial badges
-  badges.loadInitialBadges();
-
   // Prime the admin health snapshot in the background so the first dashboard
   // visit is instant.
-  if (process.env.NODE_ENV !== "test") {
+  if (options.warmAdmin ?? process.env.NODE_ENV !== "test") {
     admin.warm();
   }
 
   const authMiddleware = createAuthMiddleware({
-    issuer: config.supabaseUrl
-      ? `${config.supabaseUrl.replace(/\/$/, "")}/auth/v1`
-      : null,
-    secret: config.supabaseJwtSecret ?? undefined,
+    verifier: sharedVerifier,
     onAuthenticated: (user) => {
       presence.touch(user);
     },
   });
+  const adminGuard = createAdminMiddleware(supabase);
 
   // Health (public) — /health and /api/health
   mountRoutes(app, "", healthRoutes(supabase));
@@ -204,37 +198,23 @@ export function createApp(): Application {
   }
   app.use("/api/users", userRouter);
 
-  // Modules (public GET, admin mutations) — /api/modules
+  // Modules (public GET) — /api/modules
   const moduleRouter = express.Router();
   for (const route of moduleRoutes(modules)) {
-    const isMutation = route.method !== "get";
-    const mw: express.RequestHandler[] = [];
-    if (isMutation) {
-      mw.push(authMiddleware, adminMiddleware);
-      if (route.method === "post") mw.push(validate(createModuleSchema));
-      if (route.method === "patch") mw.push(validate(updateModuleSchema));
-    }
-    (moduleRouter as any)[route.method](route.path, ...mw, route.handler);
+    (moduleRouter as any)[route.method](route.path, route.handler);
   }
   app.use("/api/modules", moduleRouter);
 
-  // Lessons (public GET, admin mutations) — /api/lessons
+  // Lessons (public GET) — /api/lessons
   const lessonRouter = express.Router();
   for (const route of lessonRoutes(lessons)) {
-    const isMutation = route.method !== "get";
-    const mw: express.RequestHandler[] = [];
-    if (isMutation) {
-      mw.push(authMiddleware, adminMiddleware);
-      if (route.method === "post") mw.push(validate(createLessonSchema));
-      if (route.method === "patch") mw.push(validate(updateLessonSchema));
-    }
-    (lessonRouter as any)[route.method](route.path, ...mw, route.handler);
+    (lessonRouter as any)[route.method](route.path, route.handler);
   }
   app.use("/api/lessons", lessonRouter);
 
   // Progress (protected) — /api/progress
   const progressRouter = express.Router();
-  for (const route of progressRoutes(progress)) {
+  for (const route of progressRoutes(progress, certifications, badges)) {
     const handler = route.handler as express.RequestHandler;
     const mw: express.RequestHandler[] = [authMiddleware];
     if (route.method === "put") {
@@ -252,28 +232,26 @@ export function createApp(): Application {
   }
   app.use("/api/dashboard", dashboardRouter);
 
-  // Challenges (public GET, authenticated for attempts, admin for mutations) — /api/challenges
+  // Challenges (public GET, authenticated for user progress & attempts) — /api/challenges
   const challengeRouter = express.Router();
-  for (const route of challengeRoutes(challenges, certifications)) {
+  for (const route of challengeRoutes(challenges, badges)) {
     const handler = route.handler as express.RequestHandler;
-    const isMutation = route.method !== "get";
     const isAttempt = route.path.includes("/attempt");
+    const isUserProgress = route.path === "/user/progress";
     const mw: express.RequestHandler[] = [];
 
     if (isAttempt) {
       mw.push(authMiddleware, validate(submitChallengeSchema));
-    } else if (isMutation) {
-      mw.push(authMiddleware, adminMiddleware);
-      if (route.method === "post") mw.push(validate(createChallengeSchema));
-      if (route.method === "put") mw.push(validate(updateChallengeSchema));
+    } else if (isUserProgress) {
+      mw.push(authMiddleware);
     }
     (challengeRouter as any)[route.method](route.path, ...mw, handler);
   }
   app.use("/api/challenges", challengeRouter);
 
-  // Certifications (authenticated) — /api/certifications
+  // Certifications (authenticated, except public verify) — /api/certifications
   const certRouter = express.Router();
-  for (const route of certificationRoutes(certifications)) {
+  for (const route of certificationRoutes(certifications, badges)) {
     const handler = route.handler as express.RequestHandler;
     const isPublicVerify = route.path.includes("/verify/");
     const mw: express.RequestHandler[] = [];
@@ -291,16 +269,13 @@ export function createApp(): Application {
   const badgeRouter = express.Router();
   for (const route of badgeRoutes(badges)) {
     const handler = route.handler as express.RequestHandler;
-    const isUserRoute = route.path.includes("/user") || route.path.includes("/check-and-award");
+    const isUserRoute =
+      route.path.includes("/user") || route.path.includes("/check-and-award");
     const mw: express.RequestHandler[] = [];
     if (route.path === "/check-and-award") {
       mw.push(authMiddleware, validate(checkAndAwardBadgesSchema));
     } else if (isUserRoute) {
       mw.push(authMiddleware);
-    }
-    // Only admins may create badges; users may only check/award their own.
-    if (route.method === "post" && route.path === "/") {
-      mw.push(authMiddleware, adminMiddleware, validate(createBadgeSchema));
     }
     (badgeRouter as any)[route.method](route.path, ...mw, handler);
   }
@@ -316,9 +291,11 @@ export function createApp(): Application {
 
   // Admin operations console (protected + admin only) — /api/admin/*
   const adminRouter = express.Router();
-  for (const route of adminRoutes(admin)) {
+  for (const route of adminRoutes(admin, {
+    onRoleUpdated: (userId) => adminGuard.invalidateUser(userId),
+  })) {
     const handler = route.handler as express.RequestHandler;
-    const mw: express.RequestHandler[] = [authMiddleware, adminMiddleware];
+    const mw: express.RequestHandler[] = [authMiddleware, adminGuard.middleware];
     if (route.method === "patch" && route.path.includes("/role")) {
       mw.push(validate(setUserRoleSchema));
     }
@@ -356,7 +333,11 @@ export function createApp(): Application {
       if (isServerError) {
         console.error("[API_ERROR]", err);
       }
-      res.locals.errorMessage = isServerError ? err instanceof Error ? err.message : undefined : undefined;
+      res.locals.errorMessage = isServerError
+        ? err instanceof Error
+          ? err.message
+          : undefined
+        : undefined;
       res.status(isServerError ? 500 : status).json({ message });
     },
   );

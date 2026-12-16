@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 
-import { hasAdminPayload, type TokenVerifier } from "./token-verifier";
+import { hasAdminPayload, type TokenPayload, type TokenVerifier } from "./token-verifier";
 
 export type RateLimitOptions = {
   enabled: boolean;
@@ -9,6 +9,7 @@ export type RateLimitOptions = {
   authMax: number;
   writeMax: number;
   healthMax: number;
+  trustProxy?: boolean;
   tokenVerifier?: TokenVerifier | null;
 };
 
@@ -16,6 +17,8 @@ type Rule = {
   name: string;
   max: number;
 };
+
+const MAX_TRACKED_KEYS = 10_000;
 
 const HOP_BY_HOP_HEADERS = new Set([
   "connection",
@@ -28,57 +31,60 @@ const HOP_BY_HOP_HEADERS = new Set([
 ]);
 
 function pathnameOf(req: IncomingMessage): string {
+  const rawUrl = (req as { originalUrl?: string }).originalUrl ?? req.url ?? "/";
   try {
-    return new URL(req.url ?? "/", "http://localhost").pathname;
+    return new URL(rawUrl, "http://localhost").pathname;
   } catch {
-    return (req.url ?? "/").split("?")[0];
+    return rawUrl.split("?")[0];
   }
 }
 
-function clientIp(req: IncomingMessage): string {
-  const forwarded = req.headers["x-forwarded-for"];
-  const first = Array.isArray(forwarded)
-    ? forwarded[0]
-    : forwarded?.split(",")[0];
-  return first?.trim() || req.socket.remoteAddress || "unknown";
+function clientIp(req: IncomingMessage, trustProxy: boolean): string {
+  if (trustProxy) {
+    const forwarded = req.headers["x-forwarded-for"];
+    const raw = Array.isArray(forwarded)
+      ? forwarded[forwarded.length - 1]
+      : forwarded;
+    const parts = raw
+      ?.split(",")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    const rightmost = parts && parts.length > 0 ? parts[parts.length - 1] : null;
+    if (rightmost) return rightmost;
+  }
+  return req.socket.remoteAddress || "unknown";
 }
 
 function bearerToken(req: IncomingMessage): string | null {
   const header = req.headers.authorization;
-  return header?.startsWith("Bearer ") ? header.slice(7) : null;
+  if (!header) return null;
+  const spaceIdx = header.indexOf(" ");
+  if (spaceIdx <= 0) return null;
+  const scheme = header.slice(0, spaceIdx);
+  const token = header.slice(spaceIdx + 1).trim();
+  return scheme.toLowerCase() === "bearer" && token ? token : null;
 }
 
-/** Identify the caller without verifying the JWT — this is only a rate-limit key. */
-function subjectOf(req: IncomingMessage): string {
-  const token = bearerToken(req);
-  if (token) {
-    const parts = token.split(".");
-    if (parts.length >= 2) {
-      try {
-        const payload = JSON.parse(
-          Buffer.from(parts[1], "base64url").toString("utf8"),
-        ) as { sub?: unknown };
-        if (typeof payload.sub === "string" && payload.sub.length > 0) {
-          return `user:${payload.sub}`;
-        }
-      } catch {
-        // Fall through to IP-based limiting for malformed tokens.
-      }
-    }
-  }
-  return `ip:${clientIp(req)}`;
+function subjectOf(
+  req: IncomingMessage,
+  verifiedUserId: string | null,
+  trustProxy: boolean,
+): string {
+  return verifiedUserId ? `user:${verifiedUserId}` : `ip:${clientIp(req, trustProxy)}`;
 }
 
-function classify(req: IncomingMessage, options: RateLimitOptions): Rule | null {
+export function classify(req: IncomingMessage, options: RateLimitOptions): Rule | null {
   const path = pathnameOf(req);
   const method = (req.method ?? "GET").toUpperCase();
 
-  // Admin operations are intentionally unlimited.
-  if (path.startsWith("/api/admin/")) return null;
-  if (path.startsWith("/api/health")) {
+  if (path.startsWith("/api/health") || path === "/health") {
     return { name: "health", max: options.healthMax };
   }
-  if (path.startsWith("/api/auth/") || path.startsWith("/api/presence/")) {
+  if (
+    path.startsWith("/api/auth/") ||
+    path.startsWith("/api/presence/") ||
+    path.startsWith("/api/admin/")
+  ) {
     return { name: "auth", max: options.authMax };
   }
   if (
@@ -100,16 +106,21 @@ function classify(req: IncomingMessage, options: RateLimitOptions): Rule | null 
  */
 export function createRateLimiter(options: RateLimitOptions) {
   const hits = new Map<string, number[]>();
+  const trustProxy = options.trustProxy ?? false;
   let lastCleanup = Date.now();
 
-  function cleanup(now: number): void {
-    if (now - lastCleanup < Math.max(options.windowMs, 60_000)) return;
+  function pruneExpired(now: number): void {
     lastCleanup = now;
     for (const [key, timestamps] of hits) {
       const fresh = timestamps.filter((time) => time > now - options.windowMs);
       if (fresh.length === 0) hits.delete(key);
       else hits.set(key, fresh);
     }
+  }
+
+  function cleanup(now: number): void {
+    if (now - lastCleanup < Math.max(options.windowMs, 60_000)) return;
+    pruneExpired(now);
   }
 
   /** Returns true when the request may continue; otherwise sends a 429. */
@@ -119,12 +130,16 @@ export function createRateLimiter(options: RateLimitOptions) {
   ): Promise<boolean> {
     if (!options.enabled) return true;
 
-    // Verified admins bypass all rate limits.
+    let verifiedUserId: string | null = null;
     const token = bearerToken(req);
     if (token && options.tokenVerifier?.isConfigured) {
       try {
-        if (hasAdminPayload(await options.tokenVerifier.verify(token))) {
+        const payload = await options.tokenVerifier.verify(token);
+        if (hasAdminPayload(payload)) {
           return true;
+        }
+        if (typeof payload.sub === "string" && payload.sub.length > 0) {
+          verifiedUserId = payload.sub;
         }
       } catch {
         // Invalid tokens fall through to normal (stricter) limits.
@@ -136,7 +151,15 @@ export function createRateLimiter(options: RateLimitOptions) {
     const rule = classify(req, options);
     if (!rule) return true;
 
-    const key = `${rule.name}:${subjectOf(req)}`;
+    const key = `${rule.name}:${subjectOf(req, verifiedUserId, trustProxy)}`;
+    if (!hits.has(key) && hits.size >= MAX_TRACKED_KEYS) {
+      pruneExpired(now);
+      if (hits.size >= MAX_TRACKED_KEYS) {
+        const oldestKey = hits.keys().next().value;
+        if (oldestKey !== undefined) hits.delete(oldestKey);
+      }
+    }
+
     const windowStart = now - options.windowMs;
     const timestamps = (hits.get(key) ?? []).filter((time) => time > windowStart);
     const allowed = timestamps.length < rule.max;
@@ -165,5 +188,7 @@ export function createRateLimiter(options: RateLimitOptions) {
     return false;
   };
 }
+
+export type VerifiedRequestCache = WeakMap<IncomingMessage, Promise<TokenPayload>>;
 
 export { HOP_BY_HOP_HEADERS };

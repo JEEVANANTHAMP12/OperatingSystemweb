@@ -30,32 +30,51 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
+      onwarn(warning, warn) {
+        if (
+          warning.code === "INVALID_ANNOTATION" &&
+          warning.id?.replace(/\\/g, "/").includes("/node_modules/zod/")
+        ) {
+          return;
+        }
+        warn(warning);
+      },
       output: {
         manualChunks: (id) => {
-          // Split heavy vendor libraries into separate chunks
-          if (id.includes("node_modules")) {
-            if (
-              id.includes("react") ||
-              id.includes("react-dom") ||
-              id.includes("react-router")
-            ) {
-              return "vendor-react";
-            }
-            if (
-              id.includes("lucide-react") ||
-              id.includes("@radix-ui") ||
-              id.includes("clsx") ||
-              id.includes("tailwind-merge")
-            ) {
-              return "vendor-ui";
-            }
-            if (
-              id.includes("zod") ||
-              id.includes("@supabase") ||
-              id.includes("@tanstack")
-            ) {
-              return "vendor-utils";
-            }
+          const normalizedId = id.replace(/\\/g, "/");
+          const packagePath = normalizedId.split("/node_modules/").pop();
+          if (!packagePath || packagePath === normalizedId) return;
+
+          const parts = packagePath.split("/");
+          const packageName = parts[0].startsWith("@")
+            ? `${parts[0]}/${parts[1]}`
+            : parts[0];
+
+          if (
+            ["react", "react-dom", "react-router", "react-router-dom", "scheduler"].includes(
+              packageName,
+            )
+          ) {
+            return "vendor-react";
+          }
+          if (
+            [
+              "@base-ui/react",
+              "class-variance-authority",
+              "clsx",
+              "lucide-react",
+              "tailwind-merge",
+            ].includes(packageName) ||
+            packageName.startsWith("@radix-ui/")
+          ) {
+            return "vendor-ui";
+          }
+          if (
+            packageName === "zod" ||
+            packageName.startsWith("@supabase/") ||
+            packageName.startsWith("@tanstack/")
+          ) {
+            return "vendor-utils";
           }
         },
       },

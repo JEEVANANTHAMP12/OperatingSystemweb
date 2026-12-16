@@ -1,10 +1,8 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 
 import { SectionHeading } from "@/components/landing/section-heading";
-import { getCurriculum } from "@/lib/api-service";
-import type { ModuleWithLessons } from "@/lib/types";
+import curriculumManifest from "@/content/curriculum.json";
 
 type PreviewModule = {
   key: string;
@@ -17,8 +15,8 @@ type PreviewModule = {
   lessonCount: number;
 };
 
-// Static preview used only while the API or database is unavailable. Once the
-// curriculum is seeded, the live modules below come from the database.
+// Initial fallback modules while the bundled MDX curriculum resolves.
+// `getCurriculum()` returns the canonical 10-module curriculum from bundled MDX.
 const fallbackModules: PreviewModule[] = [
   {
     key: "introduction-to-operating-systems",
@@ -149,43 +147,22 @@ function moduleLabel(value: string) {
 }
 
 export function CurriculumPreview() {
-  const [modules, setModules] = useState<ModuleWithLessons[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  const firstLessonByModuleSlug = new Map(
+    fallbackModules.map((item) => [item.module, item]),
+  );
 
-  useEffect(() => {
-    let active = true;
-    getCurriculum().then(({ modules: nextModules }) => {
-      if (!active) return;
-      setModules(nextModules);
-      setLoaded(true);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const previews: PreviewModule[] =
-    modules.length > 0
-      ? modules
-          .map((module) => {
-            const lesson = module.lessons[0];
-            if (!lesson) return null;
-
-            return {
-              key: module.id,
-              module: module.title,
-              title: lesson.title,
-              description: lesson.description,
-              duration: lesson.duration,
-              level: lesson.level,
-              slug: lesson.slug,
-              lessonCount: module.lessons.length,
-            };
-          })
-          .filter((module): module is PreviewModule => Boolean(module))
-      : !loaded
-        ? fallbackModules
-        : [];
+  const previews: PreviewModule[] = curriculumManifest.modules
+    .map((module) => {
+      const meta = firstLessonByModuleSlug.get(module.slug);
+      if (!meta) return null;
+      return {
+        ...meta,
+        key: module.id,
+        module: module.title,
+        description: module.description,
+      };
+    })
+    .filter((module): module is PreviewModule => Boolean(module));
 
   if (previews.length === 0) {
     return null;
@@ -193,66 +170,55 @@ export function CurriculumPreview() {
 
   return (
     <section id="curriculum" className="border-b border-border/60">
-      <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+      <div className="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
         <SectionHeading
-          eyebrow="the curriculum"
-          title="A path from first principles to real kernels"
-          description="From foundations to kernel internals. Read it in order, or jump straight to the problem you are debugging today."
-          accent="text-emerald-600 dark:text-emerald-400"
+          title="A clear path from foundations to kernel concepts"
+          description="Browse the modules, see what each one covers, and start with its first lesson."
           action={
             <Link
-              to="/curriculum"
+              to="/register"
               className="inline-flex items-center gap-2 text-sm font-medium underline-offset-4 hover:underline"
             >
-              Browse all lessons
+              Create a free account
               <ArrowRight className="size-4" />
             </Link>
           }
         />
 
-        <div className="mt-12 overflow-hidden rounded-2xl border border-border/70 bg-background">
-          <div className="flex items-center justify-between border-b border-border/60 bg-muted/30 px-5 py-2.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground sm:px-6">
-            <span>Curriculum index</span>
-            <span>{previews.length} modules</span>
-          </div>
-
-          <ol className="divide-y divide-border/60">
-            {previews.map((module, index) => (
-              <li key={module.key}>
-                <Link
-                  to={`/learn/${module.slug}`}
-                  className="group flex flex-col gap-3 px-5 py-5 transition-colors duration-200 hover:bg-muted/30 sm:grid sm:grid-cols-[2rem_1fr_auto] sm:items-center sm:gap-6 sm:px-6"
-                >
-                  <span className="hidden font-mono text-[11px] tabular-nums text-muted-foreground/70 sm:block">
+        <ol className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          {previews.map((module, index) => (
+            <li key={module.key} className="min-w-0">
+              <Link
+                to={`/learn/${module.slug}`}
+                className="group flex h-full flex-col rounded-2xl border border-border/70 bg-background p-5 transition-colors duration-200 hover:border-primary/30 hover:bg-muted/30 sm:p-6"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                    {moduleLabel(module.module)}
+                  </p>
+                  <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
                     {String(index + 1).padStart(2, "0")}
                   </span>
-
-                  <div className="min-w-0">
-                    <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                      {moduleLabel(module.module)}
-                    </p>
-                    <h3 className="mt-1 text-sm font-semibold tracking-tight sm:text-[15px]">
-                      {module.title}
-                    </h3>
-                    <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
-                      {module.description}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] text-muted-foreground sm:flex-col sm:items-end sm:gap-1">
-                    <span>{module.duration}</span>
-                    <span className="hidden sm:inline">{module.level}</span>
-                    <span>
-                      {module.lessonCount} lesson
-                      {module.lessonCount === 1 ? "" : "s"}
-                    </span>
-                    <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-foreground sm:mt-1" />
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ol>
-        </div>
+                </div>
+                <h3 className="mt-3 min-h-12 line-clamp-2 text-base font-semibold leading-6 tracking-tight">
+                  {module.title}
+                </h3>
+                <p className="mt-2 min-h-[4.5rem] line-clamp-3 text-sm leading-relaxed text-muted-foreground">
+                  {module.description}
+                </p>
+                <div className="mt-auto border-t border-border/60 pt-4 text-xs text-muted-foreground">
+                  <p>
+                    {module.lessonCount} lessons · {module.duration} · {module.level}
+                  </p>
+                  <span className="mt-3 inline-flex items-center gap-1 font-medium text-foreground">
+                    Start with first lesson
+                    <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                  </span>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );

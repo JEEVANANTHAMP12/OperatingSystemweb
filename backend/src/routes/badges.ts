@@ -25,23 +25,8 @@ export function badgeRoutes(badges: BadgesService) {
       ): Promise<void> => {
         const user = req.user as AuthenticatedRequest["user"] & { token: string };
         try {
-          const userBadges = await badges.findUserBadges(user.id);
+          const userBadges = await badges.findUserBadges(user.id, user.token);
           res.json({ badges: userBadges });
-        } catch {
-          res.status(500).json({ message: "Failed to load badges." });
-        }
-      },
-    },
-    {
-      method: "post" as const,
-      path: "/",
-      handler: async (
-        req: AuthenticatedRequest,
-        res: Response,
-      ): Promise<void> => {
-        try {
-          const created = await badges.create(req.body);
-          res.status(201).json(created);
         } catch {
           res.status(500).json({ message: "Failed to load badges." });
         }
@@ -55,19 +40,14 @@ export function badgeRoutes(badges: BadgesService) {
         res: Response,
       ): Promise<void> => {
         const user = req.user as AuthenticatedRequest["user"] & { token: string };
-        const { lessonsCompleted, challengesCompleted, streak, certificationsEarned } = req.body;
-
         try {
-          const awarded = await badges.checkAndAwardBadges({
-            userId: user.id,
-            lessonsCompleted: lessonsCompleted ?? 0,
-            challengesCompleted: challengesCompleted ?? 0,
-            streak: streak ?? 0,
-            certificationsEarned: certificationsEarned ?? 0,
-          });
+          const awarded = await badges.checkAndAwardForUser(
+            user.id,
+            user.token,
+          );
           res.json({ awarded });
         } catch {
-          res.status(500).json({ message: "Failed to load badges." });
+          res.status(500).json({ message: "Failed to check badges." });
         }
       },
     },

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Activity,
@@ -24,13 +24,11 @@ import {
 } from "@/components/ui/card";
 import {
   AdminPageSkeleton,
-  formatNumber,
-  formatRelative,
-  formatUptime,
   Metric,
   PageHeading,
   StatusDot,
 } from "@/src/components/admin/AdminUi";
+import { formatNumber, formatRelative, formatUptime } from "@/lib/format";
 import {
   ADMIN_CACHE_KEYS,
   fetchAdminCached,
@@ -81,9 +79,11 @@ export function AdminDashboardPage() {
     readAdminCacheAt(OVERVIEW_CACHE_KEY),
   );
 
+  const mountedRef = useRef(true);
+
   const load = useCallback(
     async (initial: boolean) => {
-      if (!accessToken) return;
+      if (!accessToken || !mountedRef.current) return;
       if (initial && readAdminCache(OVERVIEW_CACHE_KEY) === null) {
         setLoading(true);
       } else {
@@ -96,30 +96,38 @@ export function AdminDashboardPage() {
         const data = await fetchAdminCached(
           OVERVIEW_CACHE_KEY,
           () => getAdminOverview(accessToken),
-          { maxAgeMs: initial ? 5_000 : 0 },
+          { maxAgeMs: initial ? 15_000 : 0 },
         );
+        if (!mountedRef.current) return;
         setOverview(data);
         setApiLatencyMs(Math.round(performance.now() - startedAt));
         setLastUpdated(new Date());
       } catch (err) {
+        if (!mountedRef.current) return;
         setError(
           err instanceof Error ? err.message : "Failed to load overview.",
         );
       } finally {
-        setLoading(false);
-        setRefreshing(false);
+        if (mountedRef.current) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
     },
     [accessToken],
   );
 
   useEffect(() => {
+    mountedRef.current = true;
     void load(true);
-    const interval = window.setInterval(
-      () => void load(false),
-      REFRESH_INTERVAL_MS,
-    );
-    return () => window.clearInterval(interval);
+    const interval = window.setInterval(() => {
+      if (!mountedRef.current) return;
+      void load(false);
+    }, REFRESH_INTERVAL_MS);
+    return () => {
+      mountedRef.current = false;
+      window.clearInterval(interval);
+    };
   }, [load]);
 
   const dbTone =

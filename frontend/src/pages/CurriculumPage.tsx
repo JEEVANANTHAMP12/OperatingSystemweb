@@ -20,10 +20,22 @@ import {
 import { CurriculumAccordion } from "@/src/components/curriculum/CurriculumAccordion";
 import { SetupNotice } from "@/components/setup-notice";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
-import { getCurriculum, getUserProgress } from "@/lib/api-service";
+import { buttonVariants } from "@/components/ui/button-variants";
+import {
+  getChallenges,
+  getCurriculum,
+  getUserChallengeProgress,
+  getUserProgress,
+} from "@/lib/api-service";
 import { useAuth } from "@/lib/auth-context";
-import type { LessonSummary, ModuleWithLessons, ProgressRecord } from "@/lib/types";
+import { calculateTotalXp, DEFAULT_CHALLENGE_XP } from "@/lib/xp";
+import type {
+  ChallengeRecord,
+  LessonSummary,
+  ModuleWithLessons,
+  ProgressRecord,
+  UserChallengeProgressRecord,
+} from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const MODULE_ICONS = [
@@ -65,22 +77,49 @@ export function CurriculumPage() {
   const [modules, setModules] = useState<ModuleWithLessons[]>([]);
   const [lessons, setLessons] = useState<LessonSummary[]>([]);
   const [progress, setProgress] = useState<ProgressRecord[]>([]);
+  const [challenges, setChallenges] = useState<ChallengeRecord[]>([]);
+  const [challengeProgress, setChallengeProgress] = useState<
+    UserChallengeProgressRecord[]
+  >([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
-    Promise.all([getCurriculum(), getUserProgress(accessToken)]).then(
-      ([curriculum, nextProgress]) => {
-        if (!active) return;
-        setModules(curriculum.modules);
-        setLessons(curriculum.lessons);
-        setError(curriculum.error);
-        setProgress(nextProgress);
-        setLoading(false);
-      },
-    );
+    setError(null);
+
+    Promise.all([
+      getCurriculum(),
+      getUserProgress(accessToken).catch((err: unknown) => {
+        if (active) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Unable to load your saved progress.",
+          );
+        }
+        return [] as ProgressRecord[];
+      }),
+      accessToken
+        ? getUserChallengeProgress(accessToken).catch(
+            () => [] as UserChallengeProgressRecord[],
+          )
+        : Promise.resolve([] as UserChallengeProgressRecord[]),
+      accessToken
+        ? getChallenges().catch(() => [] as ChallengeRecord[])
+        : Promise.resolve([] as ChallengeRecord[]),
+    ]).then(([curriculum, nextProgress, nextChallengeProgress, nextChallenges]) => {
+      if (!active) return;
+      setModules(curriculum.modules);
+      setLessons(curriculum.lessons);
+      if (curriculum.error) setError(curriculum.error);
+      setProgress(nextProgress);
+      setChallengeProgress(nextChallengeProgress);
+      setChallenges(nextChallenges);
+      setLoading(false);
+    });
+
     return () => {
       active = false;
     };
@@ -93,10 +132,17 @@ export function CurriculumPage() {
   const overallPercent = lessons.length
     ? Math.round((completedCount / lessons.length) * 100)
     : 0;
-  const totalXp = completedCount * 50;
+  const challengeXpById = new Map(challenges.map((c) => [c.id, c.xp_points]));
+  const challengeXp = challengeProgress
+    .filter((row) => row.completed)
+    .reduce(
+      (sum, row) => sum + (challengeXpById.get(row.challenge_id) ?? DEFAULT_CHALLENGE_XP),
+      0,
+    );
+  const totalXp = calculateTotalXp(completedCount, challengeXp);
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
+    <div className="mx-auto w-full max-w-none px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
       {/* Hero */}
       <div className="animate-os-fade-up flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
         <div className="max-w-2xl">
@@ -196,7 +242,7 @@ export function CurriculumPage() {
           </div>
 
           {/* 3-column Module Grid */}
-          <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {modules.map((mod, index) => {
               const style = MODULE_ICONS[index % MODULE_ICONS.length];
               const Icon = style.icon;

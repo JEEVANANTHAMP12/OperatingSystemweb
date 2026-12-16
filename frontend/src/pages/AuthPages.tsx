@@ -1,8 +1,26 @@
-import { BookOpen, Check, Cpu, Sparkles } from "lucide-react";
-import { Link, Navigate, Outlet, useSearchParams } from "react-router-dom";
+import { useLayoutEffect, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  Award,
+  BookOpen,
+  Cpu,
+  ShieldCheck,
+  Terminal,
+} from "lucide-react";
+import {
+  Link,
+  Navigate,
+  Outlet,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 
 import { LoginForm } from "@/components/auth/login-form";
-import { RegisterForm } from "@/components/auth/register-form";
+import {
+  RegisterForm,
+  type RegistrationStep,
+} from "@/components/auth/register-form";
 import { ThemeToggle } from "@/components/theme-toggle";
 import {
   Card,
@@ -13,158 +31,397 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useAuth } from "@/lib/auth-context";
+import { cn } from "@/lib/utils";
 
-const benefits = [
-  "Six modules, from first principles to the network stack",
-  "Code-first explanations instead of hand-waving",
-  "Free forever — no credit card, no upsell",
+const COURSE_HIGHLIGHTS = [
+  {
+    icon: BookOpen,
+    title: "10 structured modules",
+    detail: "From system calls and scheduling to virtual memory and security.",
+  },
+  {
+    icon: Terminal,
+    title: "Interactive challenges",
+    detail: "Practice kernel concepts with instant feedback and XP.",
+  },
+  {
+    icon: Award,
+    title: "Synced progress & certificates",
+    detail: "Resume from any device and earn verified module certificates.",
+  },
 ];
+
+function AuthModeTabs({
+  active,
+  onSelect,
+}: {
+  active: "login" | "register";
+  onSelect: (next: "login" | "register") => void;
+}) {
+  return (
+    <nav
+      aria-label="Authentication mode"
+      className="relative grid grid-cols-2 rounded-xl border border-border/70 bg-muted/50 p-1"
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-lg bg-background shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
+          active === "register" ? "translate-x-full" : "translate-x-0",
+        )}
+      />
+      <button
+        type="button"
+        onClick={() => onSelect("login")}
+        aria-current={active === "login" ? "page" : undefined}
+        className={cn(
+          "relative z-10 cursor-pointer rounded-lg py-2 text-center text-xs font-medium transition-colors duration-200",
+          active === "login"
+            ? "text-foreground"
+            : "text-muted-foreground hover:text-foreground",
+        )}
+      >
+        Sign in
+      </button>
+      <button
+        type="button"
+        onClick={() => onSelect("register")}
+        aria-current={active === "register" ? "page" : undefined}
+        className={cn(
+          "relative z-10 cursor-pointer rounded-lg py-2 text-center text-xs font-medium transition-colors duration-200",
+          active === "register"
+            ? "text-foreground"
+            : "text-muted-foreground hover:text-foreground",
+        )}
+      >
+        Create account
+      </button>
+    </nav>
+  );
+}
 
 export function AuthLayout() {
   const { user, isAdmin, loading } = useAuth();
+  const { pathname } = useLocation();
+  const isRegister = pathname.startsWith("/register");
 
   if (!loading && user) {
     return <Navigate to={isAdmin ? "/admin" : "/dashboard"} replace />;
   }
 
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[1fr_1.05fr]">
-      <div className="flex flex-col px-6 py-6 sm:px-10">
-        <header className="flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2.5 text-sm font-semibold">
-            <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground">
-              <Cpu className="size-4" />
-            </span>
-            OS<span className="-ml-1.5 text-muted-foreground">.learn</span>
+    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-background">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        <div className="absolute -top-48 left-1/2 size-[46rem] -translate-x-1/2 rounded-full bg-primary/10 blur-3xl" />
+        <div className="absolute -bottom-56 right-0 size-[34rem] rounded-full bg-sky-500/8 blur-3xl" />
+        <div className="absolute inset-0 bg-dots opacity-25 [mask-image:radial-gradient(ellipse_at_center,black,transparent_78%)]" />
+      </div>
+
+      <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3.5 sm:px-8">
+        <Link
+          to="/"
+          className="group flex items-center gap-2.5 text-sm font-semibold tracking-tight"
+        >
+          <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm shadow-primary/20 transition-transform duration-200 group-hover:scale-105">
+            <Cpu className="size-4" />
+          </span>
+          <span>
+            OS<span className="text-muted-foreground">.learn</span>
+          </span>
+        </Link>
+
+        <div className="flex items-center gap-3">
+          <Link
+            to="/"
+            className="hidden items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
+          >
+            <ArrowLeft className="size-3.5" />
+            Back to home
           </Link>
           <ThemeToggle />
-        </header>
+        </div>
+      </header>
 
-        <div className="flex flex-1 items-center justify-center py-10">
-          <div className="w-full max-w-sm">
+      <main className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-4 py-2 sm:px-8 sm:py-4 lg:py-4">
+        <div className="grid w-full items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
+          <aside className="hidden flex-col justify-center lg:flex">
+            <p className="inline-flex w-fit items-center gap-2 rounded-full border border-primary/20 bg-primary/[0.06] px-3 py-1 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-primary">
+              <span className="size-1.5 rounded-full bg-primary" />
+              OS.learn · Kernel Track
+            </p>
+
+            <h1 className="mt-4 min-h-[2.24em] max-w-lg text-balance text-4xl font-semibold leading-[1.12] tracking-[-0.03em]">
+              {isRegister
+                ? "Start mastering the systems beneath every program."
+                : "Pick up your kernel journey right where you left off."}
+            </h1>
+
+            <p className="mt-3 max-w-md text-pretty text-sm leading-relaxed text-muted-foreground">
+              Interactive lessons, architecture diagrams, and practical challenges
+              built to make operating systems click.
+            </p>
+
+            <ul className="mt-6 space-y-3">
+              {COURSE_HIGHLIGHTS.map(({ icon: Icon, title, detail }) => (
+                <li key={title} className="flex items-start gap-3.5">
+                  <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl border border-border/70 bg-card text-primary shadow-xs">
+                    <Icon className="size-4" />
+                  </span>
+                  <div>
+                    <p className="text-sm font-medium leading-snug">{title}</p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                      {detail}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-6 max-w-md overflow-hidden rounded-2xl border border-slate-800/80 bg-zinc-950 p-3.5 text-zinc-100 shadow-lg">
+              <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+                <div className="flex items-center gap-1.5">
+                  <span className="size-2 rounded-full bg-rose-400/80" />
+                  <span className="size-2 rounded-full bg-amber-400/80" />
+                  <span className="size-2 rounded-full bg-emerald-400/80" />
+                </div>
+                <span className="font-mono text-[10px] text-zinc-400">
+                  os-learn-session
+                </span>
+              </div>
+              <div className="mt-3 space-y-1.5 font-mono text-xs">
+                <p className="text-zinc-400">
+                  <span className="text-emerald-400">$</span> os-learn status
+                </p>
+                <p className="text-sky-400">
+                  ✓ 10 modules · 39 lessons · challenges &amp; badges ready
+                </p>
+                <p className="flex items-center gap-1.5 text-zinc-400">
+                  <ShieldCheck className="size-3.5 text-emerald-400" />
+                  Authenticated via Supabase JWT
+                </p>
+              </div>
+            </div>
+          </aside>
+
+          <div className="mx-auto w-full min-w-0 max-w-md lg:mx-0 lg:ml-auto">
             <Outlet />
           </div>
         </div>
+      </main>
 
-        <p className="text-center text-xs text-muted-foreground">
-          <Link to="/" className="underline-offset-4 hover:underline">
-            Back to home
-          </Link>
-          {" · "}
-          Free forever
-        </p>
-      </div>
-
-      <aside className="relative hidden overflow-hidden bg-zinc-950 text-zinc-100 lg:flex lg:flex-col lg:justify-between lg:p-12">
-        <div className="pointer-events-none absolute inset-0 bg-dots opacity-20 [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
-        <div className="pointer-events-none absolute -right-24 top-10 size-72 rounded-full bg-sky-500/20 blur-3xl" />
-        <div className="pointer-events-none absolute -left-24 bottom-10 size-72 rounded-full bg-violet-500/20 blur-3xl" />
-
-        <div className="relative flex items-center gap-2 text-xs font-medium uppercase tracking-[0.2em] text-zinc-400">
-          <Sparkles className="size-3.5 text-sky-400" />
-          Learn the machine
-        </div>
-
-        <div className="relative max-w-md">
-          <p className="text-balance text-2xl font-medium leading-snug tracking-tight">
-            “The operating system is the most important software you will ever use and
-            the one you understand the least.”
-          </p>
-          <ul className="mt-8 space-y-3">
-            {benefits.map((benefit) => (
-              <li key={benefit} className="flex items-start gap-3 text-sm text-zinc-300">
-                <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-emerald-500/15 text-emerald-400">
-                  <Check className="size-3" />
-                </span>
-                {benefit}
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="relative rounded-xl border border-white/10 bg-white/5 p-4 font-mono text-[12px] leading-relaxed text-zinc-400">
-          <p className="text-zinc-500">$ cat /proc/self/status</p>
-          <p>
-            <span className="text-sky-400">Name:</span> os-learn
-          </p>
-          <p>
-            <span className="text-sky-400">State:</span> learning
-          </p>
-          <p>
-            <span className="text-sky-400">Threads:</span> 1 curious human
-          </p>
-          <p className="mt-2 flex items-center gap-2">
-            <BookOpen className="size-3.5" />
-            next: process scheduling
-          </p>
-        </div>
-      </aside>
+      <footer className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-4 pb-3.5 pt-2 text-xs text-muted-foreground sm:px-8">
+        <span>Free forever. Built for curious minds.</span>
+        <Link to="/" className="underline-offset-4 hover:underline sm:hidden">
+          Back to home
+        </Link>
+      </footer>
     </div>
   );
 }
 
-export function LoginPage() {
+export function AuthPage() {
+  const { pathname, search } = useLocation();
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+
+  const mode: "login" | "register" = pathname.startsWith("/register")
+    ? "register"
+    : "login";
+
+  const [step, setStep] = useState<RegistrationStep>("details");
+  const [sharedEmail, setSharedEmail] = useState("");
+  const [panelHeight, setPanelHeight] = useState<number | undefined>(undefined);
+
+  const loginPanelRef = useRef<HTMLDivElement>(null);
+  const registerPanelRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const loginEl = loginPanelRef.current;
+    const registerEl = registerPanelRef.current;
+    if (!loginEl || !registerEl) return;
+
+    const syncMaxHeight = mode === "login" || step === "details";
+
+    const measure = () => {
+      const loginHeight = loginEl.getBoundingClientRect().height;
+      const registerHeight = registerEl.getBoundingClientRect().height;
+      const nextHeight = syncMaxHeight
+        ? Math.max(loginHeight, registerHeight)
+        : registerHeight;
+      if (nextHeight > 0) {
+        setPanelHeight(nextHeight);
+      }
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(loginEl);
+    observer.observe(registerEl);
+    return () => observer.disconnect();
+  }, [mode, step]);
+
+  function handleSelectMode(next: "login" | "register") {
+    if (next === mode) return;
+    setStep("details");
+    const target = next === "register" ? "/register" : "/login";
+    navigate(`${target}${search}`, { replace: true });
+  }
+
   const callbackUrl = searchParams.get("callbackUrl") ?? undefined;
   const error = searchParams.get("error") ?? undefined;
+  const showTabs = mode === "login" || step === "details";
 
   return (
-    <Card className="animate-os-fade-up w-full border-border/70 shadow-sm">
-      <CardHeader>
-        <CardTitle className="text-2xl font-semibold tracking-tight">
-          Welcome back
-        </CardTitle>
-        <CardDescription className="text-sm text-muted-foreground">
-          Sign in to keep your progress and pick up where you left off.
-        </CardDescription>
+    <Card className="animate-os-fade-up relative w-full overflow-hidden rounded-2xl border-border/70 bg-card/95 shadow-[0_24px_70px_-32px_rgba(15,23,42,0.28)] backdrop-blur-xl dark:shadow-[0_24px_70px_-32px_rgba(0,0,0,0.65)]">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent"
+      />
+
+      <CardHeader className="space-y-3 px-6 pt-2 sm:px-8 sm:pt-2.5">
+        {showTabs ? (
+          <AuthModeTabs active={mode} onSelect={handleSelectMode} />
+        ) : null}
+        <div className="overflow-hidden">
+          <div
+            className={cn(
+              "flex w-[200%] items-start transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
+              mode === "register" ? "-translate-x-1/2" : "translate-x-0",
+            )}
+          >
+            <div
+              className="w-1/2 space-y-1.5 pr-4"
+              aria-hidden={mode !== "login"}
+            >
+              <CardTitle className="text-2xl font-semibold tracking-tight sm:text-[1.75rem]">
+                <h2>Welcome back</h2>
+              </CardTitle>
+              <CardDescription className="text-sm text-muted-foreground">
+                Sign in to keep your progress and pick up where you left off.
+              </CardDescription>
+            </div>
+            <div
+              className="w-1/2 space-y-1.5 pl-4"
+              aria-hidden={mode !== "register"}
+            >
+              <CardTitle className="text-2xl font-semibold tracking-tight sm:text-[1.75rem]">
+                <h2>
+                  {step === "details"
+                    ? "Create your account"
+                    : step === "verify"
+                      ? "Verify your email"
+                      : "Email verified"}
+                </h2>
+              </CardTitle>
+              <CardDescription className="text-sm text-muted-foreground">
+                {step === "details"
+                  ? "One account for every lesson, challenge, and milestone."
+                  : step === "verify"
+                    ? "Enter the 6-digit code we sent to your inbox."
+                    : "Your account is ready for its first lesson."}
+              </CardDescription>
+            </div>
+          </div>
+        </div>
       </CardHeader>
 
-      <CardContent>
-        <LoginForm callbackUrl={callbackUrl} initialError={error} />
+      <CardContent className="px-4.5 pb-2.5 sm:px-6.5">
+        <div
+          className="overflow-hidden transition-[height] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+          style={panelHeight !== undefined ? { height: panelHeight } : undefined}
+        >
+          <div
+            className={cn(
+              "flex w-[200%] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
+              showTabs ? "items-stretch" : "items-start",
+              mode === "register" ? "-translate-x-1/2" : "translate-x-0",
+            )}
+          >
+            <div
+              ref={loginPanelRef}
+              inert={mode !== "login" || undefined}
+              aria-hidden={mode !== "login"}
+              className="flex w-1/2 flex-col overflow-hidden p-1.5"
+            >
+              <LoginForm
+                callbackUrl={callbackUrl}
+                initialError={error}
+                email={sharedEmail}
+                onEmailChange={setSharedEmail}
+              />
+            </div>
+            <div
+              ref={registerPanelRef}
+              inert={mode !== "register" || undefined}
+              aria-hidden={mode !== "register"}
+              className="w-1/2 overflow-hidden p-1.5"
+            >
+              <RegisterForm
+                onStepChange={setStep}
+                email={sharedEmail}
+                onEmailChange={setSharedEmail}
+              />
+            </div>
+          </div>
+        </div>
       </CardContent>
 
-      <CardFooter className="justify-center border-t border-border/60 bg-transparent py-4 text-sm text-muted-foreground">
-        <p>
-          New to OS Learn?{" "}
-          <Link
-            to="/register"
-            className="font-medium text-foreground underline-offset-4 hover:underline"
-          >
-            Create a free account
-          </Link>
-        </p>
-      </CardFooter>
+      {showTabs ? (
+        <CardFooter className="border-t border-border/60 bg-muted/25 px-6 py-3.5 text-xs text-muted-foreground sm:px-8">
+          <div className="w-full overflow-hidden">
+            <div
+              className={cn(
+                "flex w-[200%] items-center transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
+                mode === "register" ? "-translate-x-1/2" : "translate-x-0",
+              )}
+            >
+              <div
+                inert={mode !== "login" || undefined}
+                aria-hidden={mode !== "login"}
+                className="w-1/2 text-center"
+              >
+                <p>
+                  New to OS.learn?{" "}
+                  <button
+                    type="button"
+                    onClick={() => handleSelectMode("register")}
+                    className="cursor-pointer font-medium text-foreground underline-offset-4 hover:underline"
+                  >
+                    Create a free account
+                  </button>
+                </p>
+              </div>
+              <div
+                inert={mode !== "register" || undefined}
+                aria-hidden={mode !== "register"}
+                className="w-1/2 text-center"
+              >
+                <p>
+                  Already have an account?{" "}
+                  <button
+                    type="button"
+                    onClick={() => handleSelectMode("login")}
+                    className="cursor-pointer font-medium text-foreground underline-offset-4 hover:underline"
+                  >
+                    Sign in
+                  </button>
+                </p>
+              </div>
+            </div>
+          </div>
+        </CardFooter>
+      ) : null}
     </Card>
   );
 }
 
+export function LoginPage() {
+  return <AuthPage />;
+}
+
 export function RegisterPage() {
-  return (
-    <Card className="animate-os-fade-up w-full border-border/70 shadow-sm">
-      <CardHeader>
-        <CardTitle className="text-2xl font-semibold tracking-tight">
-          Create your account
-        </CardTitle>
-        <CardDescription className="text-sm text-muted-foreground">
-          Free forever. No credit card. Start learning in under a minute.
-        </CardDescription>
-      </CardHeader>
-
-      <CardContent>
-        <RegisterForm />
-      </CardContent>
-
-      <CardFooter className="justify-center border-t border-border/60 bg-transparent py-4 text-sm text-muted-foreground">
-        <p>
-          Already have an account?{" "}
-          <Link
-            to="/login"
-            className="font-medium text-foreground underline-offset-4 hover:underline"
-          >
-            Sign in
-          </Link>
-        </p>
-      </CardFooter>
-    </Card>
-  );
+  return <AuthPage />;
 }

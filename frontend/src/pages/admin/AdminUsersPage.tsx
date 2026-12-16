@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -21,15 +21,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import {
-  formatDate,
-  formatNumber,
-  formatRelative,
-  PageHeading,
-  Skeleton,
-} from "@/src/components/admin/AdminUi";
+import { PageHeading, Skeleton } from "@/src/components/admin/AdminUi";
+import { formatDate, formatNumber, formatRelative } from "@/lib/format";
 import {
   ADMIN_CACHE_KEYS,
+  clearAdminCache,
   fetchAdminCached,
   readAdminCache,
 } from "@/lib/admin-cache";
@@ -55,34 +51,53 @@ export function AdminUsersPage() {
   );
   const [error, setError] = useState<string | null>(null);
   const [actionId, setActionId] = useState<string | null>(null);
+  const [confirmRevokeId, setConfirmRevokeId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     type: "ok" | "err";
     text: string;
   } | null>(null);
 
-  const load = useCallback(async () => {
-    if (!accessToken) return;
-    const key = usersCacheKey(appliedSearch, page);
-    setLoading(readAdminCache(key) === null);
-    setError(null);
-    try {
-      const result = await fetchAdminCached(key, () =>
-        getAdminUsers(accessToken, {
-          search: appliedSearch,
-          page,
-          perPage: USERS_PAGE_SIZE,
-        }),
-      );
-      setData(result);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load users.");
-    } finally {
-      setLoading(false);
-    }
-  }, [accessToken, appliedSearch, page]);
+  const mountedRef = useRef(true);
+  const requestIdRef = useRef(0);
+
+  const load = useCallback(
+    async (options: { force?: boolean } = {}) => {
+      if (!accessToken) return;
+      const reqId = ++requestIdRef.current;
+      const key = usersCacheKey(appliedSearch, page);
+      setLoading(readAdminCache(key) === null);
+      setError(null);
+      try {
+        const result = await fetchAdminCached(
+          key,
+          () =>
+            getAdminUsers(accessToken, {
+              search: appliedSearch,
+              page,
+              perPage: USERS_PAGE_SIZE,
+            }),
+          { maxAgeMs: options.force ? 0 : 15_000 },
+        );
+        if (!mountedRef.current || reqId !== requestIdRef.current) return;
+        setData(result);
+      } catch (err) {
+        if (!mountedRef.current || reqId !== requestIdRef.current) return;
+        setError(err instanceof Error ? err.message : "Failed to load users.");
+      } finally {
+        if (mountedRef.current && reqId === requestIdRef.current) {
+          setLoading(false);
+        }
+      }
+    },
+    [accessToken, appliedSearch, page],
+  );
 
   useEffect(() => {
+    mountedRef.current = true;
     void load();
+    return () => {
+      mountedRef.current = false;
+    };
   }, [load]);
 
   function handleSearch(event: FormEvent) {
@@ -95,24 +110,26 @@ export function AdminUsersPage() {
     if (!accessToken) return;
 
     const makeAdmin = !row.isAdmin;
-    if (!makeAdmin) {
-      const confirmed = window.confirm(
-        `Remove admin access from ${row.email ?? "this user"}?`,
-      );
-      if (!confirmed) return;
+    if (!makeAdmin && confirmRevokeId !== row.id) {
+      setConfirmRevokeId(row.id);
+      return;
     }
 
+    setConfirmRevokeId(null);
     setActionId(row.id);
     setFeedback(null);
     try {
       await setAdminUserRole(accessToken, row.id, makeAdmin ? "admin" : "user");
+      clearAdminCache(ADMIN_CACHE_KEYS.overview);
+      clearAdminCache(ADMIN_CACHE_KEYS.analytics);
+      clearAdminCache("admin:users:");
       setFeedback({
         type: "ok",
         text: makeAdmin
           ? `${row.email ?? "User"} is now an admin.`
           : `${row.email ?? "User"} is no longer an admin.`,
       });
-      await load();
+      await load({ force: true });
     } catch (err) {
       setFeedback({
         type: "err",
@@ -133,7 +150,7 @@ export function AdminUsersPage() {
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => void load()}
+            onClick={() => void load({ force: true })}
             disabled={loading}
           >
             <RefreshCw className={cn("size-3.5", loading && "animate-spin")} />
@@ -291,29 +308,55 @@ export function AdminUsersPage() {
                           {formatRelative(row.lastSignInAt)}
                         </td>
                         <td className="px-3 py-3 text-right">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant={row.isAdmin ? "outline" : "secondary"}
-                            disabled={busy || (isSelf && row.isAdmin)}
-                            title={
-                              isSelf && row.isAdmin
-                                ? "You cannot remove your own admin role"
-                                : row.isAdmin
-                                  ? "Remove admin access"
-                                  : "Grant admin access"
-                            }
-                            onClick={() => void toggleAdmin(row)}
-                          >
-                            {busy ? (
-                              <Loader2 className="size-3.5 animate-spin" />
-                            ) : row.isAdmin ? (
-                              <ShieldMinus className="size-3.5" />
-                            ) : (
-                              <ShieldPlus className="size-3.5" />
-                            )}
-                            {row.isAdmin ? "Revoke admin" : "Make admin"}
-                          </Button>
+                          {confirmRevokeId === row.id ? (
+                            <div className="inline-flex items-center gap-1.5">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="destructive"
+                                disabled={busy}
+                                onClick={() => void toggleAdmin(row)}
+                              >
+                                {busy ? (
+                                  <Loader2 className="size-3.5 animate-spin" />
+                                ) : null}
+                                Confirm revoke
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                disabled={busy}
+                                onClick={() => setConfirmRevokeId(null)}
+                              >
+                                Cancel
+                              </Button>
+                            </div>
+                          ) : (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant={row.isAdmin ? "outline" : "secondary"}
+                              disabled={busy || (isSelf && row.isAdmin)}
+                              title={
+                                isSelf && row.isAdmin
+                                  ? "You cannot remove your own admin role"
+                                  : row.isAdmin
+                                    ? "Remove admin access"
+                                    : "Grant admin access"
+                              }
+                              onClick={() => void toggleAdmin(row)}
+                            >
+                              {busy ? (
+                                <Loader2 className="size-3.5 animate-spin" />
+                              ) : row.isAdmin ? (
+                                <ShieldMinus className="size-3.5" />
+                              ) : (
+                                <ShieldPlus className="size-3.5" />
+                              )}
+                              {row.isAdmin ? "Revoke admin" : "Make admin"}
+                            </Button>
+                          )}
                         </td>
                       </tr>
                     );
