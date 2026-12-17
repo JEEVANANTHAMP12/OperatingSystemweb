@@ -137,7 +137,7 @@ export function ForgotPasswordForm({
       setCode("");
       changeStep("verify");
       setState({
-        message: `We sent a 6-digit password reset code to ${parsed.data.email}.`,
+        message: `We sent a password reset code to ${parsed.data.email}.`,
       });
     } catch (error) {
       setState({
@@ -160,8 +160,8 @@ export function ForgotPasswordForm({
       return;
     }
 
-    if (!/^\d{6}$/.test(code)) {
-      setState({ error: "Enter the 6-digit code from your email." });
+    if (!/^\d{6,8}$/.test(code)) {
+      setState({ error: "Enter the verification code from your email." });
       return;
     }
 
@@ -446,7 +446,7 @@ export function ForgotPasswordForm({
             <div className="min-w-0">
               <p className="text-sm font-medium">Check your inbox</p>
               <p className="mt-1 break-all text-xs leading-relaxed text-muted-foreground">
-                Enter the 6-digit reset code we sent to{" "}
+                Enter the reset code we sent to{" "}
                 <span className="font-medium text-foreground">{email}</span>.
               </p>
             </div>
@@ -464,15 +464,15 @@ export function ForgotPasswordForm({
               type="text"
               inputMode="numeric"
               autoComplete="one-time-code"
-              pattern="[0-9]{6}"
-              maxLength={6}
-              placeholder="000000"
+              pattern="[0-9]{6,8}"
+              maxLength={8}
+              placeholder="00000000"
               required
               value={code}
               onChange={(event) =>
-                setCode(event.target.value.replace(/\D/g, "").slice(0, 6))
+                setCode(event.target.value.replace(/\D/g, "").slice(0, 8))
               }
-              className="h-12 rounded-xl text-center font-mono text-lg tracking-[0.4em] transition-all duration-200"
+              className="h-12 rounded-xl text-center font-mono text-lg tracking-[0.25em] transition-all duration-200"
               aria-describedby="recovery-code-hint"
               disabled={pending}
             />

@@ -9,7 +9,11 @@ import {
 import type { Session, User } from "@supabase/supabase-js";
 
 import { clearAdminCache } from "@/lib/admin-cache";
-import { getMyProfile, sendPresenceHeartbeat } from "@/lib/api-service";
+import {
+  getMyProfile,
+  sendPresenceHeartbeat,
+  triggerWelcomeEmail,
+} from "@/lib/api-service";
 import {
   AuthContext,
   getInitials,
@@ -20,6 +24,33 @@ import { createClient } from "@/lib/supabase/client";
 
 const defaultProfile: ProfileSummary = { fullName: "Learner", avatarUrl: null };
 const PROFILE_CACHE_PREFIX = "os-learn:profile:";
+const WELCOME_CHECKED_PREFIX = "os-learn:welcome-checked:";
+
+function hasUserAdminRole(user: User | null): boolean {
+  return Boolean(
+    user?.app_metadata?.role === "admin" ||
+      (Array.isArray(user?.app_metadata?.roles) &&
+        user.app_metadata.roles.includes("admin")),
+  );
+}
+
+function hasCheckedWelcome(userId: string): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(`${WELCOME_CHECKED_PREFIX}${userId}`) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function markCheckedWelcome(userId: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(`${WELCOME_CHECKED_PREFIX}${userId}`, "1");
+  } catch {
+    // Ignore storage errors.
+  }
+}
 
 function readCachedProfile(userId: string): ProfileSummary | null {
   if (typeof window === "undefined") return null;
@@ -131,6 +162,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         };
         setProfile(next);
         writeCachedProfile(nextUser.id, next);
+        if (
+          nextUser.email_confirmed_at &&
+          !hasUserAdminRole(nextUser) &&
+          !hasCheckedWelcome(nextUser.id)
+        ) {
+          markCheckedWelcome(nextUser.id);
+          void triggerWelcomeEmail(token).catch(() => {});
+        }
       } catch {
         // Keep the cached/metadata fallback if the backend fetch fails, and let
         // the next auth event retry.
@@ -245,11 +284,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await loadProfile(session, { force: true });
   }, [loadProfile, session]);
 
-  const isAdmin = Boolean(
-    user?.app_metadata?.role === "admin" ||
-      (Array.isArray(user?.app_metadata?.roles) &&
-        user.app_metadata.roles.includes("admin")),
-  );
+  const isAdmin = hasUserAdminRole(user);
 
   const value = useMemo<AuthContextValue>(
     () => ({

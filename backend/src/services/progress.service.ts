@@ -52,7 +52,7 @@ export class ProgressService {
     accessToken: string,
     lessonIdOrSlug: string,
     completed: boolean,
-  ): Promise<{ record: ProgressRecord; dbLessonId: string }> {
+  ): Promise<{ record: ProgressRecord; dbLessonId: string; lessonTitle: string }> {
     const isUuid = UUID_RE.test(lessonIdOrSlug);
     const localLesson = isUuid ? null : this.lessons.findOne(lessonIdOrSlug);
     const canonicalCodeId = localLesson
@@ -90,6 +90,9 @@ export class ProgressService {
     return {
       record: { ...row, lesson_id: isUuid ? row.lesson_id : canonicalCodeId },
       dbLessonId,
+      lessonTitle:
+        localLesson?.title ??
+        lessonIdOrSlug.replace(/^lesson-/, "").replace(/-/g, " "),
     };
   }
 

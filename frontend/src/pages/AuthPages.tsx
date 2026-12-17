@@ -346,7 +346,7 @@ export function AuthPage() {
                 {step === "details"
                   ? "One account for every lesson, challenge, and milestone."
                   : step === "verify"
-                    ? "Enter the 6-digit code we sent to your inbox."
+                    ? "Enter the verification code we sent to your inbox."
                     : "Your account is ready for its first lesson."}
               </CardDescription>
             </div>
@@ -458,11 +458,11 @@ const RESET_COPY: Record<
 > = {
   request: {
     title: "Reset your password",
-    description: "Enter your email and we will send a 6-digit verification code.",
+    description: "Enter your email and we will send a verification code.",
   },
   verify: {
     title: "Enter reset code",
-    description: "Confirm the 6-digit code sent to your inbox.",
+    description: "Confirm the verification code sent to your inbox.",
   },
   reset: {
     title: "Choose a new password",

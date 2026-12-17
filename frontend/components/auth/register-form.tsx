@@ -21,6 +21,7 @@ import { buttonVariants } from "@/components/ui/button-variants";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { AuthFormState } from "@/lib/auth-types";
+import { triggerWelcomeEmail } from "@/lib/api-service";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { registerSchema } from "@/lib/validation";
@@ -94,6 +95,7 @@ export function RegisterForm({
       }
 
       if (data.session) {
+        void triggerWelcomeEmail(data.session.access_token).catch(() => {});
         navigate("/dashboard", { replace: true });
         return;
       }
@@ -112,7 +114,7 @@ export function RegisterForm({
       setCode("");
       changeStep("verify");
       setState({
-        message: `We sent a 6-digit verification code to ${parsed.data.email}.`,
+        message: `We sent a verification code to ${parsed.data.email}.`,
       });
     } catch (error) {
       setState({
@@ -129,8 +131,8 @@ export function RegisterForm({
   async function handleVerify(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!/^\d{6}$/.test(code)) {
-      setState({ error: "Enter the 6-digit code from your email." });
+    if (!/^\d{6,8}$/.test(code)) {
+      setState({ error: "Enter the verification code from your email." });
       return;
     }
 
@@ -166,6 +168,7 @@ export function RegisterForm({
         return;
       }
 
+      void triggerWelcomeEmail(data.session.access_token).catch(() => {});
       navigate("/dashboard", { replace: true });
     } catch (error) {
       setState({
@@ -243,7 +246,7 @@ export function RegisterForm({
             <div className="min-w-0">
               <p className="text-sm font-medium">Check your inbox</p>
               <p className="mt-1 break-all text-xs leading-relaxed text-muted-foreground">
-                Enter the 6-digit code we sent to{" "}
+                Enter the verification code we sent to{" "}
                 <span className="font-medium text-foreground">{email}</span>.
               </p>
             </div>
@@ -261,15 +264,15 @@ export function RegisterForm({
               type="text"
               inputMode="numeric"
               autoComplete="one-time-code"
-              pattern="[0-9]{6}"
-              maxLength={6}
-              placeholder="000000"
+              pattern="[0-9]{6,8}"
+              maxLength={8}
+              placeholder="00000000"
               required
               value={code}
               onChange={(event) =>
-                setCode(event.target.value.replace(/\D/g, "").slice(0, 6))
+                setCode(event.target.value.replace(/\D/g, "").slice(0, 8))
               }
-              className="h-12 rounded-xl text-center font-mono text-lg tracking-[0.4em] transition-all duration-200"
+              className="h-12 rounded-xl text-center font-mono text-lg tracking-[0.25em] transition-all duration-200"
               aria-describedby="verification-code-hint"
               disabled={pending}
             />

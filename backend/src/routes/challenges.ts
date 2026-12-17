@@ -3,10 +3,12 @@ import type { AuthenticatedRequest } from "../types/entities";
 import { ChallengesService } from "../services/challenges.service";
 import { CertificationsService } from "../services/certifications.service";
 import { BadgesService } from "../services/badges.service";
+import type { OnboardingEmailService } from "../services/email.service";
 
 export function challengeRoutes(
   challenges: ChallengesService,
   badges?: BadgesService,
+  onboardingEmails?: OnboardingEmailService,
 ) {
   return [
     {
@@ -108,6 +110,14 @@ export function challengeRoutes(
             newlyAwardedBadges = await badges
               .checkAndAwardForUser(user.id, user.token)
               .catch(() => []);
+          }
+          if (result.isNewCompletion && onboardingEmails) {
+            await onboardingEmails
+              .notifyProgressStarted(user, {
+                activityTitle: result.challengeTitle,
+                kind: "challenge",
+              })
+              .catch(() => ({ sent: false }));
           }
 
           res.json({

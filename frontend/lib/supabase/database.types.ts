@@ -14,6 +14,8 @@ export type Database = {
           id: string;
           full_name: string | null;
           avatar_url: string | null;
+          welcome_email_sent_at: string | null;
+          progress_started_email_sent_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -21,12 +23,16 @@ export type Database = {
           id: string;
           full_name?: string | null;
           avatar_url?: string | null;
+          welcome_email_sent_at?: string | null;
+          progress_started_email_sent_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
         Update: {
           full_name?: string | null;
           avatar_url?: string | null;
+          welcome_email_sent_at?: string | null;
+          progress_started_email_sent_at?: string | null;
           updated_at?: string;
         };
         Relationships: [];

@@ -276,6 +276,7 @@ export class ChallengesService {
     timeSpent?: number;
   }): Promise<{
     challengeId: string;
+    challengeTitle: string;
     correct: boolean;
     completed: boolean;
     xpEarned: number;
@@ -303,6 +304,7 @@ export class ChallengesService {
         }
         return {
           challengeId: challenge.id,
+          challengeTitle: challenge.title,
           correct,
           completed: existing.completed,
           xpEarned: correct && !wasCompleted ? challenge.xp_points : 0,
@@ -326,6 +328,7 @@ export class ChallengesService {
 
       return {
         challengeId: challenge.id,
+        challengeTitle: challenge.title,
         correct,
         completed: created.completed,
         xpEarned: correct ? challenge.xp_points : 0,
@@ -370,6 +373,7 @@ export class ChallengesService {
       if (!insertErr && inserted) {
         return {
           challengeId: challenge.id,
+          challengeTitle: challenge.title,
           correct,
           completed: correct,
           xpEarned: correct ? challenge.xp_points : 0,
@@ -411,6 +415,7 @@ export class ChallengesService {
       if (transitioned) {
         return {
           challengeId: challenge.id,
+          challengeTitle: challenge.title,
           correct: true,
           completed: true,
           xpEarned: challenge.xp_points,
@@ -442,6 +447,7 @@ export class ChallengesService {
     const saved = updated as UserChallengeProgressRecord;
     return {
       challengeId: challenge.id,
+      challengeTitle: challenge.title,
       correct,
       completed: Boolean(saved.completed),
       xpEarned: 0,

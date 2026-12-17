@@ -4,11 +4,13 @@ import type { AuthenticatedRequest, AuthenticatedUser } from "../types/entities"
 import { ProgressService } from "../services/progress.service";
 import type { CertificationsService } from "../services/certifications.service";
 import type { BadgesService } from "../services/badges.service";
+import type { OnboardingEmailService } from "../services/email.service";
 
 export function progressRoutes(
   progress: ProgressService,
   certifications?: CertificationsService,
   badges?: BadgesService,
+  onboardingEmails?: OnboardingEmailService,
 ) {
   return [
     {
@@ -46,7 +48,7 @@ export function progressRoutes(
         }
 
         try {
-          const { record, dbLessonId } = await progress.setCompleted(
+          const { record, dbLessonId, lessonTitle } = await progress.setCompleted(
             user.id,
             user.token,
             lessonId,
@@ -66,6 +68,14 @@ export function progressRoutes(
               newlyAwardedBadges = await badges
                 .checkAndAwardForUser(user.id, user.token)
                 .catch(() => []);
+            }
+            if (onboardingEmails) {
+              await onboardingEmails
+                .notifyProgressStarted(user, {
+                  activityTitle: lessonTitle,
+                  kind: "lesson",
+                })
+                .catch(() => ({ sent: false }));
             }
           }
 

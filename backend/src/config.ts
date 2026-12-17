@@ -55,6 +55,18 @@ export const config = {
   supabaseAnonKey: optionalEnv("SUPABASE_ANON_KEY"),
   supabaseServiceRoleKey: optionalEnv("SUPABASE_SERVICE_ROLE_KEY"),
   supabaseJwtSecret: optionalEnv("SUPABASE_JWT_SECRET"),
+  appUrl: (optionalEnv("APP_URL") ?? "https://operatingsystemcource.vercel.app").replace(
+    /\/+$/,
+    "",
+  ),
+  smtp: {
+    host: optionalEnv("SMTP_HOST"),
+    port: positiveInt("SMTP_PORT", 465),
+    user: optionalEnv("SMTP_USER"),
+    pass: optionalEnv("SMTP_PASS"),
+    fromEmail: optionalEnv("SMTP_FROM_EMAIL") ?? optionalEnv("SMTP_USER"),
+    fromName: optionalEnv("SMTP_FROM_NAME") ?? "OS.learn",
+  },
   corsOrigins: (() => {
     const origins = (process.env.CORS_ORIGINS ?? "")
       .split(",")

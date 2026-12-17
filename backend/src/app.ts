@@ -12,6 +12,7 @@ import { DashboardService } from "./services/dashboard.service";
 import { ChallengesService } from "./services/challenges.service";
 import { CertificationsService } from "./services/certifications.service";
 import { BadgesService } from "./services/badges.service";
+import { EmailService, OnboardingEmailService } from "./services/email.service";
 import { PresenceService } from "./services/presence.service";
 import { AdminService } from "./services/admin.service";
 import { RequestLogService } from "./services/request-log.service";
@@ -69,6 +70,8 @@ export type CreateAppOptions = {
   allowedHosts?: string[];
   trustProxy?: boolean;
   supabase?: SupabaseService;
+  emailService?: EmailService;
+  onboardingEmails?: OnboardingEmailService;
   warmAdmin?: boolean;
 };
 
@@ -151,6 +154,23 @@ export function createApp(options: CreateAppOptions = {}): Application {
   const challenges = new ChallengesService(supabase);
   const certifications = new CertificationsService(supabase, lessons);
   const badges = new BadgesService(supabase);
+  const emailService =
+    options.emailService ??
+    (process.env.NODE_ENV === "test"
+      ? new EmailService({
+          smtp: {
+            host: null,
+            port: 465,
+            user: null,
+            pass: null,
+            fromEmail: null,
+            fromName: "OS.learn",
+          },
+        })
+      : new EmailService());
+  const onboardingEmails =
+    options.onboardingEmails ??
+    new OnboardingEmailService(supabase, emailService);
   const presence = new PresenceService();
   const admin = new AdminService(
     supabase,
@@ -188,7 +208,7 @@ export function createApp(options: CreateAppOptions = {}): Application {
 
   // Users (protected) — /api/users/me
   const userRouter = express.Router();
-  for (const route of userRoutes(users)) {
+  for (const route of userRoutes(users, onboardingEmails)) {
     const handler = route.handler as express.RequestHandler;
     const mw: express.RequestHandler[] = [authMiddleware];
     if (route.method === "patch") {
@@ -214,7 +234,12 @@ export function createApp(options: CreateAppOptions = {}): Application {
 
   // Progress (protected) — /api/progress
   const progressRouter = express.Router();
-  for (const route of progressRoutes(progress, certifications, badges)) {
+  for (const route of progressRoutes(
+    progress,
+    certifications,
+    badges,
+    onboardingEmails,
+  )) {
     const handler = route.handler as express.RequestHandler;
     const mw: express.RequestHandler[] = [authMiddleware];
     if (route.method === "put") {
@@ -234,7 +259,7 @@ export function createApp(options: CreateAppOptions = {}): Application {
 
   // Challenges (public GET, authenticated for user progress & attempts) — /api/challenges
   const challengeRouter = express.Router();
-  for (const route of challengeRoutes(challenges, badges)) {
+  for (const route of challengeRoutes(challenges, badges, onboardingEmails)) {
     const handler = route.handler as express.RequestHandler;
     const isAttempt = route.path.includes("/attempt");
     const isUserProgress = route.path === "/user/progress";

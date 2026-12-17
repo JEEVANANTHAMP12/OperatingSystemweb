@@ -352,6 +352,16 @@ export async function updateMyProfile(
   return data.profile;
 }
 
+/** POST /api/users/me/welcome — send the one-time welcome email for a new user. */
+export async function triggerWelcomeEmail(
+  accessToken: string,
+): Promise<{ sent: boolean }> {
+  return apiFetch<{ sent: boolean }>("/users/me/welcome", {
+    method: "POST",
+    token: accessToken,
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Admin operations
 // ---------------------------------------------------------------------------
