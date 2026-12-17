@@ -1,12 +1,9 @@
 import { useEffect } from "react";
 import {
   BarChart3,
-  ChevronDown,
   ChevronRight,
   Cpu,
-  ExternalLink,
   LayoutDashboard,
-  LogOut,
   ServerCog,
   ShieldCheck,
   User,
@@ -20,26 +17,18 @@ import {
   useNavigate,
 } from "react-router-dom";
 
+import { AccountMenu } from "@/components/account-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { UserAvatar } from "@/components/user-avatar";
+import { MobileNavSheet } from "@/components/mobile-nav-sheet";
 import {
   MobileBottomNav,
   type MobileNavItem,
 } from "@/src/components/layout/MobileBottomNav";
 import { NotFoundPage } from "@/src/pages/NotFoundPage";
 import { TopBar } from "@/src/components/top-bar";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { prefetchAdminConsole } from "@/lib/admin-prefetch";
 import { useAuth } from "@/lib/auth-context";
-import { pillNavLinkClass } from "@/lib/nav";
+import { landingNavLinkClass } from "@/lib/nav";
 
 const ADMIN_NAV = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -115,15 +104,15 @@ export function AdminOnlyLayout() {
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip bg-muted/40">
       <TopBar>
-        <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] lg:px-8">
+        <div className="mx-auto flex h-16 w-full max-w-[1380px] items-center justify-between gap-4 px-4 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] lg:px-8">
           <Link
             to="/admin"
-            className="group flex shrink-0 items-center justify-self-start gap-2.5 text-sm font-semibold tracking-tight"
+            className="group flex shrink-0 items-center justify-self-start gap-2 whitespace-nowrap text-foreground transition-opacity hover:opacity-85"
           >
-            <span className="flex size-9 items-center justify-center rounded-xl bg-accent text-accent-foreground shadow-xs transition-transform duration-300 ease-out group-hover:scale-[1.03]">
-              <Cpu className="size-4.5" />
+            <span className="flex size-8 items-center justify-center rounded-xl bg-accent text-accent-foreground shadow-xs transition-transform duration-300 ease-out group-hover:scale-[1.03]">
+              <Cpu className="size-4" />
             </span>
-            <span className="font-heading text-[18px] font-medium tracking-[-0.02em]">
+            <span className="font-heading text-[17px] font-medium tracking-[-0.02em]">
               OS.learn
             </span>
             <span className="ml-1 hidden items-center gap-1.5 rounded-full border border-border/80 bg-secondary px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-accent-foreground sm:inline-flex">
@@ -134,93 +123,57 @@ export function AdminOnlyLayout() {
 
           <nav
             aria-label="Admin navigation"
-            className="hidden items-center justify-center gap-1 rounded-full border border-border/80 bg-secondary/80 p-1 md:flex"
+            className="hidden items-center justify-center gap-6 whitespace-nowrap md:flex xl:gap-7"
           >
-            {ADMIN_NAV.map((item) => {
-              const Icon = item.icon;
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  className={({ isActive }) => pillNavLinkClass(isActive)}
-                >
-                  <Icon className="size-3.5" />
-                  {item.label}
-                </NavLink>
-              );
-            })}
+            {ADMIN_NAV.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) => landingNavLinkClass(isActive)}
+              >
+                {item.label}
+              </NavLink>
+            ))}
           </nav>
 
-          <div className="flex items-center justify-self-end gap-1.5">
+          <div className="flex shrink-0 items-center justify-self-end gap-2 whitespace-nowrap">
             <ThemeToggle />
 
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <button
-                    type="button"
-                    aria-label="Account menu"
-                    className="group/account flex h-9 cursor-pointer items-center gap-2 rounded-full pl-1 pr-2 outline-none transition-colors hover:bg-muted/60"
-                  />
-                }
-              >
-                <UserAvatar
-                  src={profile.avatarUrl}
-                  initials={initials}
-                  className="size-7 ring-1 ring-border/60 transition-[box-shadow,transform] duration-200 group-hover/account:ring-foreground/20 group-focus-visible/account:ring-2 group-focus-visible/account:ring-ring/50 group-focus-visible/account:ring-offset-2 group-focus-visible/account:ring-offset-background"
-                  fallbackClassName="text-[10px]"
-                />
-                <span className="hidden max-w-28 truncate text-[13px] font-medium text-foreground/80 transition-colors group-hover/account:text-foreground lg:block">
-                  {profile.fullName}
-                </span>
-                <ChevronDown className="size-3.5 text-muted-foreground transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-aria-expanded/account:rotate-180" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" sideOffset={8} className="w-56">
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel className="px-2 py-1.5 font-normal">
-                    <div className="flex items-center gap-2.5">
-                      <UserAvatar
-                        src={profile.avatarUrl}
-                        initials={initials}
-                        className="size-8 ring-1 ring-border/70"
-                        fallbackClassName="text-xs"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium leading-tight text-foreground">
-                          {profile.fullName}
-                        </p>
-                        <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                          {user.email}
-                        </p>
-                        <p className="mt-0.5 text-[10px] text-muted-foreground">
-                          Administrator
-                        </p>
-                      </div>
-                    </div>
-                  </DropdownMenuLabel>
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuGroup>
-                  <DropdownMenuItem onClick={() => navigate("/admin/profile")}>
-                    <User />
-                    <span>Profile</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate("/")}>
-                    <ExternalLink />
-                    <span>Public site</span>
-                  </DropdownMenuItem>
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  variant="destructive"
-                  onClick={() => void handleSignOut()}
-                >
-                  <LogOut />
-                  <span>Sign out</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <AccountMenu
+              fullName={profile.fullName}
+              email={user.email}
+              avatarUrl={profile.avatarUrl}
+              initials={initials}
+              isAdmin={isAdmin}
+              context="admin"
+              onSignOut={handleSignOut}
+            />
+
+            <MobileNavSheet
+              brandTo="/admin"
+              badgeText="Admin"
+              links={[
+                ...ADMIN_NAV.map((item) => ({
+                  label: item.label,
+                  to: item.to,
+                  active: item.end
+                    ? pathname === item.to
+                    : pathname.startsWith(item.to),
+                })),
+                {
+                  label: "Profile",
+                  to: "/admin/profile",
+                  active: pathname.startsWith("/admin/profile"),
+                },
+                {
+                  label: "Public site",
+                  to: "/",
+                  active: false,
+                },
+              ]}
+              onSignOut={handleSignOut}
+            />
           </div>
         </div>
       </TopBar>

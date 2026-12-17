@@ -1,0 +1,52 @@
+name: Keep API Warm
+
+on:
+  schedule:
+    - cron: "0 */2 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: keep-warm
+  cancel-in-progress: true
+
+jobs:
+  ping-health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping Render /api/health
+        env:
+          HEALTH_URL: ${{ vars.RENDER_HEALTH_URL || 'https://os-learn-api.onrender.com/api/health' }}
+        run: |
+          response=$(curl --silent --show-error --location \
+            --max-time 75 \
+            --retry 2 \
+            --retry-delay 8 \
+            --retry-all-errors \
+            --write-out "\n%{http_code}" \
+            "$HEALTH_URL")
+
+          http_code=$(echo "$response" | tail -n1)
+          body=$(echo "$response" | sed '$d')
+
+          echo "HTTP Status: $http_code"
+          echo "Response: $body"
+
+          if [ "$http_code" != "200" ]; then
+            echo "Health endpoint failed with HTTP $http_code"
+            exit 1
+          fi
+
+          node -e '
+            const fs = require("node:fs");
+            const data = JSON.parse(process.argv[1]);
+            if (data.status !== "ok") {
+              console.error("Unexpected status:", data.status);
+              process.exit(1);
+            }
+            const line = `Keep-warm OK: HTTP 200 | status=${data.status} | db=${data.database?.reachable ?? "n/a"} | latency=${data.database?.latencyMs ?? "n/a"}ms | version=${data.version ?? "n/a"}`;
+            console.log(line);
+            if (process.env.GITHUB_STEP_SUMMARY) {
+              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, line + "\n");
+            }
+          ' "$body"

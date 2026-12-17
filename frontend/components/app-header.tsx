@@ -1,30 +1,12 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import {
-  BookOpen,
-  Cpu,
-  Layers,
-  LayoutDashboard,
-  LogOut,
-  ShieldCheck,
-  User,
-  Award,
-  ChevronDown,
-} from "lucide-react";
+import { Cpu } from "lucide-react";
 
+import { AccountMenu } from "@/components/account-menu";
+import { MobileNavSheet } from "@/components/mobile-nav-sheet";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { UserAvatar } from "@/components/user-avatar";
 import { TopBar } from "@/src/components/top-bar";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { pillNavLinkClass } from "@/lib/nav";
 import { useAuth } from "@/lib/auth-context";
+import { landingNavLinkClass } from "@/lib/nav";
 
 type AppHeaderProps = {
   section: "dashboard" | "learn";
@@ -34,6 +16,7 @@ export function AppHeader({ section }: AppHeaderProps) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { user, profile, initials, isAdmin, signOut } = useAuth();
+
   async function handleSignOut() {
     await signOut();
     navigate("/");
@@ -41,150 +24,102 @@ export function AppHeader({ section }: AppHeaderProps) {
 
   const navItems = isAdmin
     ? [
-      {
-        href: "/admin",
-        label: "Admin console",
-        icon: ShieldCheck,
-        active: pathname.startsWith("/admin"),
-      },
-      {
-        href: "/profile",
-        label: "Profile",
-        icon: User,
-        active: pathname === "/profile",
-      },
-    ]
+        {
+          href: "/admin",
+          label: "Admin console",
+          active: pathname.startsWith("/admin"),
+        },
+        {
+          href: "/profile",
+          label: "Profile",
+          active: pathname === "/profile",
+        },
+      ]
     : [
-      {
-        href: "/dashboard",
-        label: "Dashboard",
-        icon: LayoutDashboard,
-        active:
-          section === "dashboard" &&
-          pathname === "/dashboard",
-      },
-      {
-        href: "/learn",
-        label: "Learn",
-        icon: BookOpen,
-        active: section === "learn" && pathname.startsWith("/learn"),
-      },
-      {
-        href: "/curriculum",
-        label: "Curriculum",
-        icon: Layers,
-        active: pathname.startsWith("/curriculum"),
-      },
-    ];
+        {
+          href: "/dashboard",
+          label: "Dashboard",
+          active: section === "dashboard" && pathname === "/dashboard",
+        },
+        {
+          href: "/learn",
+          label: "Learn",
+          active: section === "learn" && pathname.startsWith("/learn"),
+        },
+        {
+          href: "/curriculum",
+          label: "Curriculum",
+          active: pathname.startsWith("/curriculum"),
+        },
+      ];
 
   return (
     <TopBar>
-      <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] lg:px-8">
+      <div className="mx-auto flex h-16 w-full max-w-[1380px] items-center justify-between gap-4 px-4 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] lg:px-8">
         <Link
           to={isAdmin ? "/admin" : "/dashboard"}
-          className="group flex items-center justify-self-start gap-2.5 text-sm font-semibold tracking-tight"
+          className="group flex shrink-0 items-center justify-self-start gap-2 whitespace-nowrap text-foreground transition-opacity hover:opacity-85"
         >
-          <span className="flex size-9 items-center justify-center rounded-xl bg-accent text-accent-foreground shadow-xs transition-transform duration-300 ease-out group-hover:scale-[1.03]">
-            <Cpu className="size-4.5" />
+          <span className="flex size-8 items-center justify-center rounded-xl bg-accent text-accent-foreground shadow-xs transition-transform duration-300 ease-out group-hover:scale-[1.03]">
+            <Cpu className="size-4" />
           </span>
-          <span className="font-heading text-[18px] font-medium tracking-[-0.02em]">
+          <span className="font-heading text-[17px] font-medium tracking-[-0.02em]">
             OS.learn
           </span>
         </Link>
-        <nav className="hidden items-center justify-center gap-1 rounded-full border border-border/80 bg-secondary/80 p-1 md:flex">
+
+        <nav
+          aria-label="Workspace navigation"
+          className="hidden items-center justify-center gap-6 whitespace-nowrap md:flex xl:gap-7"
+        >
           {navItems.map((item) => (
             <Link
               key={item.href}
               to={item.href}
               aria-current={item.active ? "page" : undefined}
-              className={pillNavLinkClass(item.active)}
+              className={landingNavLinkClass(item.active)}
             >
-              <item.icon className="size-3.5" />
               {item.label}
             </Link>
           ))}
         </nav>
 
-        <div className="flex items-center justify-self-end gap-1.5">
+        <div className="flex shrink-0 items-center justify-self-end gap-2 whitespace-nowrap">
           <ThemeToggle />
 
-          {/* User profile dropdown */}
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <button
-                  type="button"
-                  aria-label="Account menu"
-                  className="group/account flex h-9 cursor-pointer items-center gap-2 rounded-full pl-1 pr-2 outline-none transition-colors hover:bg-muted/60"
-                />
-              }
-            >
-              <UserAvatar
-                src={profile.avatarUrl}
-                initials={initials}
-                className="size-7 ring-1 ring-border/60 transition-[box-shadow,transform] duration-200 group-hover/account:ring-foreground/20 group-focus-visible/account:ring-2 group-focus-visible/account:ring-ring/50 group-focus-visible/account:ring-offset-2 group-focus-visible/account:ring-offset-background"
-                fallbackClassName="text-[10px]"
-              />
-              <span className="hidden max-w-28 truncate text-[13px] font-medium text-foreground/80 transition-colors group-hover/account:text-foreground lg:block">
-                {profile.fullName}
-              </span>
-              <ChevronDown className="size-3.5 text-muted-foreground transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-aria-expanded/account:rotate-180" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" sideOffset={8} className="w-56">
-              <DropdownMenuGroup>
-                <DropdownMenuLabel className="px-2 py-1.5 font-normal">
-                  <div className="flex items-center gap-2.5">
-                    <UserAvatar
-                      src={profile.avatarUrl}
-                      initials={initials}
-                      className="size-8 ring-1 ring-border/70"
-                      fallbackClassName="text-xs"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium leading-tight text-foreground">
-                        {profile.fullName}
-                      </p>
-                      <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                        {user?.email}
-                      </p>
-                      <p className="mt-0.5 text-[10px] text-muted-foreground">
-                        {isAdmin ? "Administrator" : "Learner"}
-                      </p>
-                    </div>
-                  </div>
-                </DropdownMenuLabel>
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                <DropdownMenuItem onClick={() => navigate("/profile")}>
-                  <User />
-                  <span>Profile</span>
-                </DropdownMenuItem>
-                {isAdmin ? (
-                  <DropdownMenuItem onClick={() => navigate("/admin")}>
-                    <ShieldCheck />
-                    <span>Admin console</span>
-                  </DropdownMenuItem>
-                ) : (
-                  <DropdownMenuItem
-                    onClick={() => navigate("/profile#certificates")}
-                  >
-                    <Award />
-                    <span>Certificates</span>
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onClick={handleSignOut}>
-                <LogOut />
-                <span>Sign out</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <AccountMenu
+            fullName={profile.fullName}
+            email={user?.email}
+            avatarUrl={profile.avatarUrl}
+            initials={initials}
+            isAdmin={isAdmin}
+            context="learner"
+            onSignOut={handleSignOut}
+          />
 
+          <MobileNavSheet
+            brandTo={isAdmin ? "/admin" : "/dashboard"}
+            badgeText={isAdmin ? "Admin" : undefined}
+            links={[
+              ...navItems.map((item) => ({
+                label: item.label,
+                to: item.href,
+                active: item.active,
+              })),
+              ...(!isAdmin
+                ? [
+                    {
+                      label: "Profile",
+                      to: "/profile",
+                      active: pathname === "/profile",
+                    },
+                  ]
+                : []),
+            ]}
+            onSignOut={handleSignOut}
+          />
         </div>
       </div>
-
     </TopBar>
   );
 }

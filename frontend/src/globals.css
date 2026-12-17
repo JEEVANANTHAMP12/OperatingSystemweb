@@ -516,6 +516,45 @@
   }
 }
 
+.magic-border-beam {
+  background: conic-gradient(
+    from 0deg at 50% 50%,
+    transparent 0deg 260deg,
+    var(--beam-from, #3b82f6) 300deg,
+    var(--beam-to, #60a5fa) 340deg,
+    transparent 360deg
+  );
+  animation: magic-beam-spin var(--beam-duration, 8s) linear infinite;
+  animation-delay: var(--beam-delay, 0s);
+}
+
+@keyframes magic-beam-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.magic-shiny-text {
+  animation: magic-shiny-sweep 4.5s ease-in-out infinite;
+}
+
+@keyframes magic-shiny-sweep {
+  0%,
+  100% {
+    background-position: 200% 0;
+  }
+  50% {
+    background-position: -20% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .magic-border-beam,
+  .magic-shiny-text {
+    animation: none !important;
+  }
+}
+
 /* Lesson code blocks (react-markdown + rehype-highlight) */
 .lesson-prose pre {
   @apply my-6 overflow-x-auto rounded-xl border border-border bg-muted/50 p-4 text-[13px] leading-relaxed;

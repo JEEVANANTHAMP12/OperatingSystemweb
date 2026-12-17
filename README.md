@@ -375,6 +375,13 @@ Deploy via [`render.yaml`](render.yaml):
 
 Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CORS_ORIGINS`, `APP_URL`, and optional `SMTP_*` variables in Render.
 
+#### Keep-Warm Schedule
+
+[`.github/workflows/keep-warm.yml`](.github/workflows/keep-warm.yml) sends an external `GET /api/health` request every **2 hours** (`0 */2 * * *`) with cold-start retry handling (`--max-time 75 --retry 2`). Each ping wakes the Render service and issues the lightweight Supabase `modules` query so your free-tier database stays active while keeping Render workspace hours well below the 750h/month cap.
+
+- **Custom Render URL**: Set `RENDER_HEALTH_URL` under **Settings → Secrets and variables → Actions → Variables** if your Render service URL differs from `https://os-learn-api.onrender.com/api/health`.
+- **Zero cold starts (optional)**: Render's free tier sleeps after **15 minutes** of idle time; switch the cron or add an external monitor (UptimeRobot / Better Stack) at a 10–14 minute interval if you need continuous uptime.
+
 ---
 
 ## Contributing

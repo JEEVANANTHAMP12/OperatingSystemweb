@@ -12,7 +12,7 @@ export function TopBar({
   return (
     <header
       className={cn(
-        "sticky top-0 z-50 border-b border-border/80 bg-background/95 backdrop-blur-md",
+        "sticky top-0 z-50 border-b border-border/80 bg-background/90 backdrop-blur-xl",
         className,
       )}
     >

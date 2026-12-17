@@ -27,6 +27,7 @@ import {
   type RegistrationStep,
 } from "@/components/auth/register-form";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { DotPattern } from "@/components/magicui/dot-pattern";
 import {
   Card,
   CardContent,
@@ -139,6 +140,10 @@ export function AuthLayout() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
+        <DotPattern
+          spacing={26}
+          className="opacity-55 [mask-image:radial-gradient(ellipse_at_center,white,transparent_78%)]"
+        />
         <div className="absolute -top-48 left-1/2 size-[46rem] -translate-x-1/2 rounded-full bg-blue-300/25 blur-3xl dark:bg-blue-500/15" />
         <div className="absolute -bottom-56 right-0 size-[34rem] rounded-full bg-blue-200/25 blur-3xl dark:bg-blue-400/10" />
       </div>

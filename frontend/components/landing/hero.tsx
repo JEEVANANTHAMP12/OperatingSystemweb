@@ -12,6 +12,9 @@ import {
   ThumbsUp,
 } from "lucide-react";
 
+import { AnimatedShinyText } from "@/components/magicui/animated-shiny-text";
+import { BorderBeam } from "@/components/magicui/border-beam";
+import { DotPattern } from "@/components/magicui/dot-pattern";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
 
@@ -121,7 +124,11 @@ export function Hero() {
   return (
     <section id="overview" className="px-3 pb-10 pt-4 sm:px-6 lg:px-8">
       <div className="relative mx-auto max-w-[1380px] overflow-hidden rounded-[32px] border border-[var(--landing-border)] bg-gradient-to-b from-[#f2f6fc] via-[#eff4fc] to-[#eaf1fb] px-4 pb-14 pt-12 shadow-xs dark:from-[#0f172a] dark:via-[#111c33] dark:to-[#13203b] sm:px-10 sm:pt-16">
-        {/* Soft atmospheric blue glow */}
+        {/* Soft atmospheric blue glow + Magic DotPattern */}
+        <DotPattern
+          spacing={24}
+          className="opacity-70 [mask-image:radial-gradient(650px_circle_at_center,white,transparent_85%)]"
+        />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute left-1/2 top-24 h-[420px] w-[680px] -translate-x-1/2 rounded-full bg-blue-300/30 blur-[110px] dark:bg-blue-500/15"
@@ -131,7 +138,9 @@ export function Hero() {
         <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-[var(--landing-border)] bg-[var(--landing-card)]/90 px-4 py-1.5 text-xs font-medium text-[var(--landing-ink)] shadow-xs backdrop-blur-sm">
             <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>10 Modules &bull; 39 Lessons &bull; Free Interactive Course</span>
+            <AnimatedShinyText>
+              10 Modules &bull; 39 Lessons &bull; Free Interactive Course
+            </AnimatedShinyText>
           </div>
 
           <h1 className="landing-display mt-7 text-balance text-[36px] font-medium leading-[1.08] tracking-[-0.03em] text-[var(--landing-ink)] sm:text-[56px] lg:text-[64px]">
@@ -216,7 +225,8 @@ export function Hero() {
           </div>
 
           {/* Main Tilted Preview Card */}
-          <div className="hero-tilted-card mx-auto max-w-[560px] rounded-[26px] border border-[var(--landing-border)] bg-[var(--landing-card)] p-5 shadow-[0_24px_60px_-15px_rgba(37,99,235,0.2)] sm:p-6">
+          <div className="hero-tilted-card relative mx-auto max-w-[560px] overflow-hidden rounded-[26px] border border-[var(--landing-border)] bg-[var(--landing-card)] p-5 shadow-[0_24px_60px_-15px_rgba(37,99,235,0.2)] sm:p-6">
+            <BorderBeam duration={9} colorFrom="#3b82f6" colorTo="#60a5fa" />
             {/* Window Top Bar */}
             <div className="flex items-center justify-between border-b border-[var(--landing-border)] pb-3.5">
               <div className="flex items-center gap-2">

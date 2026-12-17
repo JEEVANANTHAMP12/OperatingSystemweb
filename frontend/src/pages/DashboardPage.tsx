@@ -24,6 +24,10 @@ import {
 } from "lucide-react";
 
 import { DashboardHeroArt } from "@/src/components/dashboard/DashboardHeroArt";
+import { BorderBeam } from "@/components/magicui/border-beam";
+import { DotPattern } from "@/components/magicui/dot-pattern";
+import { MagicCard } from "@/components/magicui/magic-card";
+import { NumberTicker } from "@/components/magicui/number-ticker";
 import { SetupNotice } from "@/components/setup-notice";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -39,10 +43,6 @@ const PRIMARY_TONE = "bg-primary/10 text-primary ring-primary/20";
 
 function firstName(value: string): string {
   return value.trim().split(/\s+/)[0] || "Learner";
-}
-
-function formatNumber(value: number): string {
-  return new Intl.NumberFormat("en-US").format(value);
 }
 
 function moduleHref(module: DashboardModuleSummary): string {
@@ -147,25 +147,32 @@ export function DashboardPage() {
     ? `/learn/${data.continueLearning.lessonSlug}`
     : "/learn";
 
-  const stats = [
+  const stats: {
+    label: string;
+    value: number;
+    suffix?: string;
+    icon: typeof CheckCircle2;
+  }[] = [
     {
       label: "Lessons completed",
-      value: `${data.stats.lessonsCompleted} / ${data.stats.lessonsTotal}`,
+      value: data.stats.lessonsCompleted,
+      suffix: ` / ${data.stats.lessonsTotal}`,
       icon: CheckCircle2,
     },
     {
       label: "XP earned",
-      value: formatNumber(data.stats.xpEarned),
+      value: data.stats.xpEarned,
       icon: Star,
     },
     {
       label: "Minutes learned",
-      value: formatNumber(data.stats.minutesLearned),
+      value: data.stats.minutesLearned,
       icon: Clock,
     },
     {
       label: "Current streak",
-      value: `${data.stats.streakDays} ${data.stats.streakDays === 1 ? "day" : "days"}`,
+      value: data.stats.streakDays,
+      suffix: ` ${data.stats.streakDays === 1 ? "day" : "days"}`,
       icon: Flame,
     },
   ];
@@ -207,6 +214,11 @@ export function DashboardPage() {
 
       <div className="space-y-5">
         <section className="relative animate-os-fade-up overflow-hidden rounded-[32px] border border-border/80 bg-gradient-to-b from-[#f2f6fc] via-[#eff4fc] to-[#eaf1fb] p-6 shadow-xs dark:from-[#0f172a] dark:via-[#111c33] dark:to-[#13203b] sm:p-8 lg:p-10">
+          <DotPattern
+            spacing={24}
+            className="opacity-60 [mask-image:radial-gradient(600px_circle_at_left,white,transparent)]"
+          />
+          <BorderBeam duration={10} colorFrom="#3b82f6" colorTo="#60a5fa" />
           <div className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-blue-300/25 blur-3xl dark:bg-blue-500/15" />
           <div className="pointer-events-none absolute -bottom-28 left-1/3 size-64 rounded-full bg-blue-200/25 blur-3xl dark:bg-blue-400/10" />
 
@@ -254,12 +266,14 @@ export function DashboardPage() {
 
         <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {stats.map((stat, index) => (
-            <div
+            <MagicCard
               key={stat.label}
-              style={{ animationDelay: `${index * 55}ms` }}
               className="group animate-os-fade-up rounded-2xl border border-border/70 bg-card p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
             >
-              <div className="flex items-center gap-3">
+              <div
+                style={{ animationDelay: `${index * 55}ms` }}
+                className="flex items-center gap-3"
+              >
                 <span
                   className={cn(
                     "grid size-11 shrink-0 place-items-center rounded-full ring-1 transition-transform duration-300 group-hover:scale-110",
@@ -273,11 +287,12 @@ export function DashboardPage() {
                     {stat.label}
                   </dt>
                   <dd className="mt-0.5 text-2xl font-semibold tabular-nums tracking-tight">
-                    {stat.value}
+                    <NumberTicker value={stat.value} />
+                    {stat.suffix ?? ""}
                   </dd>
                 </div>
               </div>
-            </div>
+            </MagicCard>
           ))}
         </dl>
 

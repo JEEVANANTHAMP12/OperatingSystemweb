@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen, Check } from "lucide-react";
 
+import { BorderBeam } from "@/components/magicui/border-beam";
+import { DotPattern } from "@/components/magicui/dot-pattern";
 import { useAuth } from "@/lib/auth-context";
 
 export function Cta() {
@@ -14,8 +16,13 @@ export function Cta() {
 
   return (
     <section className="mx-auto max-w-[1200px] px-4 pb-20 sm:px-6 sm:pb-24">
-      <div className="reveal flex flex-col justify-between gap-8 rounded-[32px] border border-[var(--landing-border)] bg-[var(--landing-surface-soft)] px-6 py-12 sm:px-12 sm:py-16 lg:flex-row lg:items-center">
-        <div className="max-w-xl">
+      <div className="reveal relative flex flex-col justify-between gap-8 overflow-hidden rounded-[32px] border border-[var(--landing-border)] bg-[var(--landing-surface-soft)] px-6 py-12 sm:px-12 sm:py-16 lg:flex-row lg:items-center">
+        <DotPattern
+          spacing={26}
+          className="opacity-50 [mask-image:radial-gradient(520px_circle_at_right,white,transparent)]"
+        />
+        <BorderBeam duration={10} colorFrom="#3b82f6" colorTo="#60a5fa" />
+        <div className="relative z-10 max-w-xl">
           <span className="inline-flex items-center rounded-full bg-[var(--landing-blue-soft)] px-3.5 py-1 text-[11px] font-semibold tracking-wider text-[var(--landing-blue-ink)] uppercase">
             Start Building Intuition
           </span>
@@ -41,7 +48,7 @@ export function Cta() {
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-3">
+        <div className="relative z-10 flex shrink-0 flex-wrap items-center gap-3">
           <Link
             to={primaryHref}
             className="inline-flex h-12 items-center gap-2 rounded-full bg-[var(--landing-btn-bg)] px-7 text-[14px] font-medium text-[var(--landing-btn-fg)] shadow-sm transition-transform hover:-translate-y-0.5"

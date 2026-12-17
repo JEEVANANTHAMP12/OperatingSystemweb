@@ -14,6 +14,9 @@ import {
 } from "lucide-react";
 
 import { SectionHeading } from "@/components/landing/section-heading";
+import { BlurFade } from "@/components/magicui/blur-fade";
+import { BorderBeam } from "@/components/magicui/border-beam";
+import { MagicCard } from "@/components/magicui/magic-card";
 import { cn } from "@/lib/utils";
 
 const TRACE_CITATIONS = [
@@ -147,7 +150,8 @@ export function Features() {
         id="launch-video"
         className="mx-auto max-w-[1000px] px-4 py-10 sm:px-6 sm:py-14"
       >
-        <div className="reveal overflow-hidden rounded-[26px] border border-[var(--landing-border)] bg-[#0b111d] shadow-[0_24px_60px_-15px_rgba(15,23,42,0.18)]">
+        <BlurFade className="relative overflow-hidden rounded-[26px] border border-[var(--landing-border)] bg-[#0b111d] shadow-[0_24px_60px_-15px_rgba(15,23,42,0.18)]">
+          <BorderBeam duration={11} colorFrom="#3b82f6" colorTo="#38bdf8" />
           <div className="flex items-center justify-between border-b border-white/10 px-5 py-3 text-xs text-slate-300">
             <span className="inline-flex items-center gap-2 font-medium">
               <span className="size-2 rounded-full bg-blue-400" />
@@ -175,7 +179,7 @@ export function Features() {
               Your browser does not support embedded video playback.
             </video>
           </div>
-        </div>
+        </BlurFade>
       </section>
 
       {/* Feature Showcase */}
@@ -456,24 +460,23 @@ export function Features() {
         </div>
 
         {/* 3-Column Pillar Cards */}
-        <div className="reveal grid gap-6 md:grid-cols-3">
-          {PILLARS.map((pillar) => {
+        <div className="grid gap-6 md:grid-cols-3">
+          {PILLARS.map((pillar, idx) => {
             const Icon = pillar.icon;
             return (
-              <div
-                key={pillar.title}
-                className="rounded-[28px] border border-[var(--landing-border)] bg-[var(--landing-surface-soft)] p-7 sm:p-8"
-              >
-                <div className="flex size-11 items-center justify-center rounded-2xl bg-[var(--landing-card)] text-[var(--landing-blue)] shadow-sm">
-                  <Icon className="size-5" />
-                </div>
-                <h3 className="landing-display mt-6 text-xl font-medium tracking-[-0.02em] text-[var(--landing-ink)]">
-                  {pillar.title}
-                </h3>
-                <p className="mt-2.5 text-sm leading-relaxed text-[var(--landing-muted)]">
-                  {pillar.description}
-                </p>
-              </div>
+              <BlurFade key={pillar.title} delay={idx * 0.08}>
+                <MagicCard className="h-full rounded-[28px] border border-[var(--landing-border)] bg-[var(--landing-surface-soft)] p-7 transition-transform duration-200 hover:-translate-y-0.5 sm:p-8">
+                  <div className="flex size-11 items-center justify-center rounded-2xl bg-[var(--landing-card)] text-[var(--landing-blue)] shadow-sm">
+                    <Icon className="size-5" />
+                  </div>
+                  <h3 className="landing-display mt-6 text-xl font-medium tracking-[-0.02em] text-[var(--landing-ink)]">
+                    {pillar.title}
+                  </h3>
+                  <p className="mt-2.5 text-sm leading-relaxed text-[var(--landing-muted)]">
+                    {pillar.description}
+                  </p>
+                </MagicCard>
+              </BlurFade>
             );
           })}
         </div>
