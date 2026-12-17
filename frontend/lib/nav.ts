@@ -21,8 +21,10 @@ export function pillNavLinkClass(active: boolean, className?: string): string {
   return topNavLinkClass(
     active,
     cn(
-      "h-9 gap-2 rounded-full px-3 text-xs after:hidden",
-      active ? "bg-background text-foreground shadow-sm" : "hover:bg-background/60",
+      "h-9 gap-2 rounded-full px-3.5 text-xs after:hidden",
+      active
+        ? "bg-card text-accent-foreground shadow-xs ring-1 ring-border/70"
+        : "text-muted-foreground hover:bg-card/70 hover:text-foreground",
       className,
     ),
   );

@@ -44,6 +44,12 @@ export function SiteFooter() {
             Curriculum
           </a>
           <a
+            href="#contributors"
+            className="whitespace-nowrap transition-colors hover:text-[var(--landing-ink)]"
+          >
+            Contribute
+          </a>
+          <a
             href="#faq"
             className="whitespace-nowrap transition-colors hover:text-[var(--landing-ink)]"
           >

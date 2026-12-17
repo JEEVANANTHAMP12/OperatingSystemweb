@@ -64,17 +64,17 @@ function AuthModeTabs({
   onSelect: (next: "login" | "register") => void;
 }) {
   return (
-    <nav
-      aria-label="Authentication mode"
-      className="relative grid grid-cols-2 rounded-xl border border-border/70 bg-muted/50 p-1"
-    >
-      <span
-        aria-hidden="true"
-        className={cn(
-          "pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-lg bg-background shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
-          active === "register" ? "translate-x-full" : "translate-x-0",
-        )}
-      />
+      <nav
+        aria-label="Authentication mode"
+        className="relative grid grid-cols-2 rounded-full border border-border/80 bg-secondary p-1"
+      >
+        <span
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-card shadow-xs transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
+            active === "register" ? "translate-x-full" : "translate-x-0",
+          )}
+        />
       <button
         type="button"
         onClick={() => onSelect("login")}
@@ -139,21 +139,20 @@ export function AuthLayout() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        <div className="absolute -top-48 left-1/2 size-[46rem] -translate-x-1/2 rounded-full bg-primary/10 blur-3xl" />
-        <div className="absolute -bottom-56 right-0 size-[34rem] rounded-full bg-primary/8 blur-3xl" />
-        <div className="absolute inset-0 bg-dots opacity-25 [mask-image:radial-gradient(ellipse_at_center,black,transparent_78%)]" />
+        <div className="absolute -top-48 left-1/2 size-[46rem] -translate-x-1/2 rounded-full bg-blue-300/25 blur-3xl dark:bg-blue-500/15" />
+        <div className="absolute -bottom-56 right-0 size-[34rem] rounded-full bg-blue-200/25 blur-3xl dark:bg-blue-400/10" />
       </div>
 
-      <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3.5 sm:px-8">
+      <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-4 sm:px-8">
         <Link
           to="/"
           className="group flex items-center gap-2.5 text-sm font-semibold tracking-tight"
         >
-          <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm shadow-primary/20 transition-transform duration-200 group-hover:scale-105">
-            <Cpu className="size-4" />
+          <span className="flex size-9 items-center justify-center rounded-xl bg-accent text-accent-foreground shadow-xs transition-transform duration-200 group-hover:scale-105">
+            <Cpu className="size-4.5" />
           </span>
-          <span>
-            OS<span className="text-muted-foreground">.learn</span>
+          <span className="font-heading text-[18px] font-medium tracking-[-0.02em]">
+            OS.learn
           </span>
         </Link>
 
@@ -177,7 +176,7 @@ export function AuthLayout() {
               OS.learn · Kernel Track
             </p>
 
-            <h1 className="mt-4 min-h-[2.24em] max-w-lg text-balance text-4xl font-semibold leading-[1.12] tracking-[-0.03em]">
+            <h1 className="mt-4 min-h-[2.24em] max-w-lg text-balance text-4xl font-medium leading-[1.12] tracking-[-0.03em]">
               {isRecoveryRoute
                 ? "Recover access to your kernel workspace."
                 : isRegister
@@ -193,7 +192,7 @@ export function AuthLayout() {
             <ul className="mt-6 space-y-3">
               {COURSE_HIGHLIGHTS.map(({ icon: Icon, title, detail }) => (
                 <li key={title} className="flex items-start gap-3.5">
-                  <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl border border-border/70 bg-card text-primary shadow-xs">
+                  <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-2xl border border-border/80 bg-secondary text-primary shadow-xs">
                     <Icon className="size-4" />
                   </span>
                   <div>
@@ -206,26 +205,26 @@ export function AuthLayout() {
               ))}
             </ul>
 
-            <div className="mt-6 max-w-md overflow-hidden rounded-2xl border border-slate-800/80 bg-zinc-950 p-3.5 text-zinc-100 shadow-lg">
-              <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+            <div className="mt-6 max-w-md overflow-hidden rounded-[22px] border border-border/80 bg-secondary p-4 shadow-xs">
+              <div className="flex items-center justify-between border-b border-border/80 pb-2.5">
                 <div className="flex items-center gap-1.5">
                   <span className="size-2 rounded-full bg-rose-400/80" />
                   <span className="size-2 rounded-full bg-amber-400/80" />
                   <span className="size-2 rounded-full bg-emerald-400/80" />
                 </div>
-                <span className="font-mono text-[10px] text-zinc-400">
+                <span className="font-mono text-[10px] text-muted-foreground">
                   os-learn-session
                 </span>
               </div>
               <div className="mt-3 space-y-1.5 font-mono text-xs">
-                <p className="text-zinc-400">
-                  <span className="text-emerald-400">$</span> os-learn status
+                <p className="text-muted-foreground">
+                  <span className="font-semibold text-emerald-600 dark:text-emerald-400">$</span> os-learn status
                 </p>
-                <p className="text-primary">
+                <p className="font-medium text-accent-foreground">
                   ✓ 10 modules · 39 lessons · challenges &amp; badges ready
                 </p>
-                <p className="flex items-center gap-1.5 text-zinc-400">
-                  <ShieldCheck className="size-3.5 text-emerald-400" />
+                <p className="flex items-center gap-1.5 text-muted-foreground">
+                  <ShieldCheck className="size-3.5 text-emerald-600 dark:text-emerald-400" />
                   Authenticated via Supabase JWT
                 </p>
               </div>

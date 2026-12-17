@@ -218,7 +218,7 @@ function AppRoutes() {
 
 export function App() {
   return (
-    <ThemeProvider defaultTheme="system" enableSystem disableTransitionOnChange>
+    <ThemeProvider defaultTheme="light" enableSystem disableTransitionOnChange>
       <AuthProvider>
         <BrowserRouter>
           <AppRoutes />

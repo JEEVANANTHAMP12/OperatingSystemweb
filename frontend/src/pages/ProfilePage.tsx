@@ -445,12 +445,12 @@ export function ProfilePage() {
           : "mx-auto w-full max-w-none px-4 py-8 sm:px-6 lg:px-8 lg:py-12",
       )}
     >
-      <div className="animate-os-fade-up overflow-hidden rounded-2xl border border-border/60 bg-card">
-        <div className="h-24 bg-gradient-to-r from-primary/15 via-primary/10 to-chart-2/20" />
-        <div className="px-5 pb-5 sm:px-6">
+      <div className="animate-os-fade-up overflow-hidden rounded-[28px] border border-border/80 bg-card shadow-xs">
+        <div className="h-28 bg-gradient-to-r from-[#f2f6fc] via-[#e8f0fe] to-[#dbeafe] dark:from-[#0f172a] dark:via-[#111c33] dark:to-[#162749]" />
+        <div className="px-5 pb-6 sm:px-8">
           <div className="-mt-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="flex items-end gap-4">
-              <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl border-4 border-card bg-primary font-mono text-2xl font-bold text-primary-foreground shadow-lg">
+              <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl border-4 border-card bg-gradient-to-br from-[#3b82f6] to-[#2563eb] font-mono text-2xl font-bold text-white shadow-md">
                 {avatarUrl && !avatarFailed ? (
                   <img
                     src={avatarUrl}
@@ -464,7 +464,7 @@ export function ProfilePage() {
               </div>
               <div className="min-w-0 pb-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">
+                  <h1 className="truncate text-2xl font-medium tracking-[-0.03em] sm:text-3xl">
                     {displayName}
                   </h1>
                   <Badge

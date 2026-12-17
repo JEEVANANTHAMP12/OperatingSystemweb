@@ -113,20 +113,20 @@ export function AdminOnlyLayout() {
       ) ?? ADMIN_NAV[0]);
 
   return (
-    <div className="flex min-h-dvh flex-col overflow-x-clip bg-muted/20">
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-muted/40">
       <TopBar>
-        <div className="mx-auto flex h-14 w-full max-w-none items-center justify-between gap-4 px-4 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] lg:px-8">
+        <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] lg:px-8">
           <Link
             to="/admin"
             className="group flex shrink-0 items-center justify-self-start gap-2.5 text-sm font-semibold tracking-tight"
           >
-            <span className="grid size-7 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm transition-transform duration-300 ease-out group-hover:scale-[1.03]">
-              <Cpu className="size-3.5" />
+            <span className="flex size-9 items-center justify-center rounded-xl bg-accent text-accent-foreground shadow-xs transition-transform duration-300 ease-out group-hover:scale-[1.03]">
+              <Cpu className="size-4.5" />
             </span>
-            <span>
-              OS<span className="text-muted-foreground">.learn</span>
+            <span className="font-heading text-[18px] font-medium tracking-[-0.02em]">
+              OS.learn
             </span>
-            <span className="ml-1 hidden items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground sm:inline-flex">
+            <span className="ml-1 hidden items-center gap-1.5 rounded-full border border-border/80 bg-secondary px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-accent-foreground sm:inline-flex">
               <span className="size-1.5 rounded-full bg-emerald-500" />
               Admin
             </span>
@@ -134,7 +134,7 @@ export function AdminOnlyLayout() {
 
           <nav
             aria-label="Admin navigation"
-            className="hidden items-center justify-center gap-1 rounded-full border border-border/60 bg-muted/30 p-1 md:flex"
+            className="hidden items-center justify-center gap-1 rounded-full border border-border/80 bg-secondary/80 p-1 md:flex"
           >
             {ADMIN_NAV.map((item) => {
               const Icon = item.icon;

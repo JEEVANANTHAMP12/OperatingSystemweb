@@ -206,19 +206,19 @@ export function DashboardPage() {
       ) : null}
 
       <div className="space-y-5">
-        <section className="relative animate-os-fade-up overflow-hidden rounded-3xl border border-border/70 bg-gradient-to-br from-card via-card to-muted/40 p-6 sm:p-8 lg:p-10">
-          <div className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-primary/10 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-28 left-1/3 size-64 rounded-full bg-primary/5 blur-3xl" />
+        <section className="relative animate-os-fade-up overflow-hidden rounded-[32px] border border-border/80 bg-gradient-to-b from-[#f2f6fc] via-[#eff4fc] to-[#eaf1fb] p-6 shadow-xs dark:from-[#0f172a] dark:via-[#111c33] dark:to-[#13203b] sm:p-8 lg:p-10">
+          <div className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-blue-300/25 blur-3xl dark:bg-blue-500/15" />
+          <div className="pointer-events-none absolute -bottom-28 left-1/3 size-64 rounded-full bg-blue-200/25 blur-3xl dark:bg-blue-400/10" />
 
           <div className="relative flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-xl">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background/70 px-2.5 py-1 text-[11px] font-medium text-muted-foreground backdrop-blur">
+              <span className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-card/90 px-3 py-1 text-[11px] font-medium text-foreground shadow-xs backdrop-blur-sm">
                 <Sparkles className="size-3 text-primary" />
                 Your learning space
               </span>
-              <h1 className="mt-4 text-balance text-3xl font-semibold tracking-tight sm:text-4xl lg:text-[2.75rem] lg:leading-[1.08]">
+              <h1 className="mt-4 text-balance text-3xl font-medium tracking-[-0.03em] sm:text-4xl lg:text-[2.75rem] lg:leading-[1.08]">
                 Welcome back,{" "}
-                <span className="bg-gradient-to-r from-primary to-primary/65 bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-[#3b82f6] to-[#2563eb] bg-clip-text text-transparent dark:from-[#60a5fa] dark:to-[#3b82f6]">
                   {displayName}
                 </span>
               </h1>
@@ -474,27 +474,26 @@ export function DashboardPage() {
           </section>
 
           <div className="space-y-5">
-            <section className="relative animate-os-fade-up flex flex-col justify-center overflow-hidden rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 p-6 text-white shadow-lg">
-              <div className="pointer-events-none absolute inset-0 bg-grid opacity-[0.07]" />
-              <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-primary/20 blur-3xl" />
-              <div className="pointer-events-none absolute -bottom-10 -left-10 size-40 rounded-full bg-primary/10 blur-3xl" />
+            <section className="relative animate-os-fade-up flex flex-col justify-center overflow-hidden rounded-[28px] border border-border/80 bg-gradient-to-br from-[#f2f6fc] via-[#eff4fc] to-[#e8f0fe] p-6 shadow-xs dark:from-[#0f172a] dark:via-[#111c33] dark:to-[#13203b]">
+              <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-blue-300/25 blur-3xl dark:bg-blue-500/15" />
+              <div className="pointer-events-none absolute -bottom-10 -left-10 size-40 rounded-full bg-blue-200/20 blur-3xl dark:bg-blue-400/10" />
 
               <div className="relative max-w-[68%]">
-                <p className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-slate-300">
-                  <Flame className="size-3 text-orange-400" />
+                <p className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-card/90 px-2.5 py-0.5 text-[10px] font-medium text-accent-foreground shadow-xs">
+                  <Flame className="size-3 text-orange-500" />
                   Keep the momentum
                 </p>
-                <h2 className="mt-3 text-xl font-semibold tracking-tight">
+                <h2 className="mt-3 text-xl font-medium tracking-[-0.02em] text-foreground">
                   Keep going <span className="align-middle">🚀</span>
                 </h2>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-300 sm:text-sm">
+                <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground sm:text-sm">
                   A great OS engineer never stops learning.
                 </p>
                 <Link
                   to={nextLessonHref}
                   className={cn(
-                    buttonVariants({ variant: "outline", size: "sm" }),
-                    "group mt-5 h-9 rounded-full border-white/25 bg-white/5 px-4 text-white hover:bg-white/15 hover:text-white",
+                    buttonVariants({ size: "sm" }),
+                    "group mt-5 h-9 rounded-full px-4 shadow-sm",
                   )}
                 >
                   Continue Learning
@@ -502,7 +501,7 @@ export function DashboardPage() {
                 </Link>
               </div>
 
-              <span className="pointer-events-none absolute -bottom-6 right-1 select-none text-8xl opacity-95 drop-shadow-2xl sm:right-4 sm:text-9xl">
+              <span className="pointer-events-none absolute -bottom-6 right-1 select-none text-8xl opacity-95 drop-shadow-xl sm:right-4 sm:text-9xl">
                 🐧
               </span>
             </section>

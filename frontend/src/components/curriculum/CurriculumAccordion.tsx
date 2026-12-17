@@ -37,12 +37,12 @@ export function CurriculumAccordion({
   const activeIndex = modules.findIndex((m) => m.id === expandedId);
 
   return (
-    <div className="mx-auto w-full max-w-none rounded-3xl border border-border/70 bg-background p-6 shadow-sm">
+    <div className="mx-auto w-full max-w-none rounded-[28px] border border-border/80 bg-card p-6 shadow-xs">
       <div className="flex items-center gap-3">
-        <span className="grid size-9 place-items-center rounded-xl border border-border/70 bg-muted/60 text-muted-foreground">
+        <span className="grid size-9 place-items-center rounded-xl bg-accent text-accent-foreground">
           <List className="size-4" />
         </span>
-        <h2 className="text-lg font-semibold tracking-tight">Curriculum</h2>
+        <h2 className="text-lg font-medium tracking-[-0.02em]">Curriculum</h2>
       </div>
 
       <div className="mt-5 flex items-center justify-between text-xs">

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 import { Cta } from "@/components/landing/cta";
 import { CurriculumPreview } from "@/components/landing/curriculum-preview";
+import { Contributors } from "@/components/landing/contributors";
 import { Faq } from "@/components/landing/faq";
 import { Features } from "@/components/landing/features";
 import { Hero } from "@/components/landing/hero";
@@ -60,6 +61,7 @@ export function HomePage() {
         <Hero />
         <Features />
         <CurriculumPreview />
+        <Contributors />
         <Faq />
         <Cta />
       </main>

@@ -154,12 +154,11 @@ export function AuthCallbackPage() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        <div className="absolute left-1/2 top-[-20rem] size-[42rem] -translate-x-1/2 rounded-full bg-primary/10 blur-3xl" />
-        <div className="absolute inset-0 bg-dots opacity-20 [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
+        <div className="absolute left-1/2 top-[-20rem] size-[42rem] -translate-x-1/2 rounded-full bg-blue-300/25 blur-3xl dark:bg-blue-500/15" />
       </div>
 
-      <div className="animate-os-fade-up relative z-10 flex w-full max-w-sm flex-col items-center rounded-2xl border border-border/70 bg-card/95 px-6 py-8 text-center shadow-xl backdrop-blur-xl">
-        <span className="grid size-11 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/20">
+      <div className="animate-os-fade-up relative z-10 flex w-full max-w-sm flex-col items-center rounded-[28px] border border-border/80 bg-card/95 px-6 py-8 text-center shadow-sm backdrop-blur-xl">
+        <span className="grid size-11 place-items-center rounded-2xl bg-accent text-accent-foreground shadow-xs">
           <Cpu className="size-5" />
         </span>
         <div className="mt-4 flex items-center gap-2 text-sm font-medium text-foreground">

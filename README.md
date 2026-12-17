@@ -70,7 +70,6 @@ npm run dev
 | Health check | [http://localhost:3001/api/health](http://localhost:3001/api/health) |
 
 > [!NOTE]
-> [!NOTE]
 > Signup verification and password reset use 6-digit one-time email codes. In Supabase **Authentication → Email Templates**, include `{{ .Token }}` in the **Confirm signup** and **Reset password** message bodies so users can enter the 6-digit code in the app. Add your app origin and `/auth/callback` to Supabase's allowed redirect URLs if you also keep link-based fallbacks.
 
 > [!TIP]
@@ -257,6 +256,19 @@ Add `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `CORS_
 > `CORS_ORIGINS` must list the deployed frontend origin (for example, `https://operatingsystemcource.vercel.app`). Origins are normalized, so trailing slashes are safe.
 
 ---
+
+## Contributing
+
+Contributions are what make OS.learn great — bug reports, lesson rewrites, diagrams, and new interactive features are all welcome.
+
+| Resource | What's inside |
+| --- | --- |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Local setup, branch/commit/PR workflow, lesson frontmatter schema, pre-PR checks |
+| [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) | Community standards and how to report unacceptable behavior |
+| [Issue templates](https://github.com/JEEVANANTHAMP12/OperatingSystemweb/issues/new/choose) | Structured bug reports and feature requests |
+| [Good first issues](https://github.com/JEEVANANTHAMP12/OperatingSystemweb/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) | Starter tasks for first-time contributors |
+
+Every pull request must pass `npm run typecheck`, `npm run lint`, `npm test`, and `npm run build:all` (the same checks CI runs) before it can merge.
 
 ## Security
 

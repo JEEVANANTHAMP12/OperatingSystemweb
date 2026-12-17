@@ -144,15 +144,15 @@ export function CurriculumPage() {
   return (
     <div className="mx-auto w-full max-w-none px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
       {/* Hero */}
-      <div className="animate-os-fade-up flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+      <div className="animate-os-fade-up flex flex-col gap-8 rounded-[32px] border border-border/80 bg-gradient-to-b from-[#f2f6fc] via-[#eff4fc] to-[#eaf1fb] p-6 shadow-xs dark:from-[#0f172a] dark:via-[#111c33] dark:to-[#13203b] sm:p-8 lg:flex-row lg:items-center lg:justify-between">
         <div className="max-w-2xl">
           <Badge
-            variant="outline"
-            className="border-primary/30 bg-primary/10 text-[11px] text-primary"
+            variant="secondary"
+            className="bg-accent px-3 py-1 text-[11px] font-semibold text-accent-foreground"
           >
             Learning Path
           </Badge>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl lg:text-[2.6rem]">
+          <h1 className="mt-3 text-3xl font-medium tracking-[-0.03em] sm:text-4xl lg:text-[2.6rem]">
             Operating Systems Curriculum
           </h1>
           <p className="mt-2.5 text-base text-muted-foreground">
@@ -161,11 +161,13 @@ export function CurriculumPage() {
           </p>
         </div>
 
-        <div className="hidden shrink-0 items-center gap-3 rounded-2xl border border-border/70 bg-zinc-950 px-5 py-4 text-zinc-100 shadow-lg lg:flex">
-          <Terminal className="size-6 text-emerald-400" />
+        <div className="hidden shrink-0 items-center gap-3 rounded-2xl border border-border/80 bg-card/90 px-5 py-4 shadow-xs backdrop-blur-sm lg:flex">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+            <Terminal className="size-5" />
+          </span>
           <div className="font-mono text-xs">
-            <p className="text-zinc-400">$ uname -a</p>
-            <p className="text-primary">OS.learn kernel-track</p>
+            <p className="text-muted-foreground">$ uname -a</p>
+            <p className="font-semibold text-accent-foreground">OS.learn kernel-track</p>
           </div>
         </div>
       </div>
@@ -334,23 +336,26 @@ export function CurriculumPage() {
           </div>
 
           {/* Bottom CTA Banner */}
-          <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-2xl bg-zinc-950 p-6 text-zinc-100 sm:flex-row sm:items-center">
+          <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-[28px] border border-border/80 bg-muted p-6 shadow-xs sm:flex-row sm:items-center sm:p-8">
             <div className="flex items-center gap-4">
-              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/10 text-amber-400">
+              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-card text-primary shadow-xs">
                 <Trophy className="size-5" />
               </span>
               <div>
-                <p className="text-sm font-semibold">
+                <p className="font-heading text-base font-medium tracking-[-0.015em]">
                   Complete your curriculum and become an OS expert!
                 </p>
-                <p className="mt-0.5 text-xs text-zinc-400">
+                <p className="mt-0.5 text-xs text-muted-foreground">
                   Track your progress, earn XP, and unlock achievements.
                 </p>
               </div>
             </div>
             <Link
               to="/dashboard"
-              className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg bg-white px-4 text-xs font-semibold text-zinc-950 transition-colors hover:bg-zinc-200"
+              className={cn(
+                buttonVariants({ size: "default" }),
+                "h-10 shrink-0 rounded-full px-5 text-xs",
+              )}
             >
               View Progress
               <ArrowRight className="size-3.5" />

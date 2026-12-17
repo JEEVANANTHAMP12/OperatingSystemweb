@@ -1,6 +1,8 @@
+import { useId, useState } from "react";
 import { Plus } from "lucide-react";
 
 import { SectionHeading } from "@/components/landing/section-heading";
+import { cn } from "@/lib/utils";
 
 const FAQS = [
   {
@@ -26,6 +28,21 @@ const FAQS = [
 ] as const;
 
 export function Faq() {
+  const baseId = useId();
+  const [openItems, setOpenItems] = useState<Set<number>>(() => new Set());
+
+  function toggleItem(index: number) {
+    setOpenItems((prev) => {
+      const next = new Set(prev);
+      if (next.has(index)) {
+        next.delete(index);
+      } else {
+        next.add(index);
+      }
+      return next;
+    });
+  }
+
   return (
     <section
       id="faq"
@@ -39,19 +56,60 @@ export function Faq() {
 
         <div className="mt-10 rounded-[32px] border border-[var(--landing-border)] bg-[var(--landing-card)] p-6 shadow-xs sm:p-10">
           <div className="divide-y divide-[var(--landing-border)]">
-            {FAQS.map((item) => (
-              <details key={item.q} className="group py-5 first:pt-1 last:pb-1">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-left text-[15px] font-medium text-[var(--landing-ink)] sm:text-[16px]">
-                  <span>{item.q}</span>
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--landing-surface-soft)] text-[var(--landing-muted)] transition-colors group-hover:bg-[var(--landing-blue-soft)] group-hover:text-[var(--landing-blue-ink)]">
-                    <Plus className="size-4 transition-transform duration-200 group-open:rotate-45" />
-                  </span>
-                </summary>
-                <p className="mt-3 pr-10 text-sm leading-relaxed text-[var(--landing-muted)]">
-                  {item.a}
-                </p>
-              </details>
-            ))}
+            {FAQS.map((item, index) => {
+              const isOpen = openItems.has(index);
+              const buttonId = `${baseId}-btn-${index}`;
+              const panelId = `${baseId}-panel-${index}`;
+
+              return (
+                <div key={item.q} className="py-5 first:pt-1 last:pb-1">
+                  <button
+                    id={buttonId}
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    onClick={() => toggleItem(index)}
+                    className="group flex w-full cursor-pointer items-center justify-between gap-4 text-left text-[15px] font-medium text-[var(--landing-ink)] transition-colors hover:text-[var(--landing-blue-ink)] sm:text-[16px]"
+                  >
+                    <span>{item.q}</span>
+                    <span
+                      className={cn(
+                        "flex size-8 shrink-0 items-center justify-center rounded-full transition-colors duration-200",
+                        isOpen
+                          ? "bg-[var(--landing-blue-soft)] text-[var(--landing-blue-ink)]"
+                          : "bg-[var(--landing-surface-soft)] text-[var(--landing-muted)] group-hover:bg-[var(--landing-blue-soft)] group-hover:text-[var(--landing-blue-ink)]",
+                      )}
+                    >
+                      <Plus
+                        className={cn(
+                          "size-4 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
+                          isOpen && "rotate-45",
+                        )}
+                      />
+                    </span>
+                  </button>
+
+                  <div
+                    id={panelId}
+                    role="region"
+                    aria-labelledby={buttonId}
+                    aria-hidden={!isOpen}
+                    className={cn(
+                      "grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
+                      isOpen
+                        ? "grid-rows-[1fr] opacity-100"
+                        : "grid-rows-[0fr] opacity-0",
+                    )}
+                  >
+                    <div className="overflow-hidden">
+                      <p className="pt-3 pr-10 text-sm leading-relaxed text-[var(--landing-muted)]">
+                        {item.a}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>

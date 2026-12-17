@@ -49,7 +49,7 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label="Mobile navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-background md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border/80 bg-background/95 backdrop-blur-md md:hidden"
     >
       <div
         className="mx-auto grid h-16 max-w-md items-center px-2"
@@ -64,15 +64,12 @@ export function MobileBottomNav({
               to={item.to}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "relative flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl px-2 py-1.5 text-[11px] font-medium transition-colors",
+                "relative flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-2xl px-2 py-1.5 text-[11px] font-medium transition-colors",
                 active
-                  ? "text-foreground"
+                  ? "bg-accent/70 text-accent-foreground"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              {active ? (
-                <span className="absolute top-0 h-0.5 w-8 rounded-full bg-primary" />
-              ) : null}
               <Icon
                 className={cn(
                   "size-5 transition-transform",

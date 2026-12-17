@@ -19,8 +19,8 @@ export function DashboardHeroArt({ className }: { className?: string }) {
           y2="206"
           gradientUnits="userSpaceOnUse"
         >
-          <stop stopColor="#8b5cf6" stopOpacity="0" />
-          <stop offset="0.5" stopColor="#8b5cf6" stopOpacity="0.75" />
+          <stop stopColor="#2563eb" stopOpacity="0" />
+          <stop offset="0.5" stopColor="#2563eb" stopOpacity="0.75" />
           <stop offset="1" stopColor="#0ea5e9" stopOpacity="0" />
         </linearGradient>
         <linearGradient
@@ -67,9 +67,9 @@ export function DashboardHeroArt({ className }: { className?: string }) {
         stroke="url(#dash-orbit)"
         strokeWidth="1.5"
       />
-      <circle cx="48" cy="150" r="4" fill="#8b5cf6" />
+      <circle cx="48" cy="150" r="4" fill="#2563eb" />
       <circle cx="337" cy="82" r="3" fill="#0ea5e9" />
-      <ellipse cx="200" cy="118" rx="118" ry="78" fill="#8b5cf6" opacity="0.07" />
+      <ellipse cx="200" cy="118" rx="118" ry="78" fill="#3b82f6" opacity="0.09" />
 
       <path
         d="M74 52l2.2 6.2L82 60l-5.8 1.8L74 68l-2.2-6.2L66 60l5.8-1.8L74 52z"

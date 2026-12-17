@@ -61,9 +61,9 @@ export function PageHeading({
   actions?: ReactNode;
 }) {
   return (
-    <div className="animate-os-fade-up flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div className="animate-os-fade-up flex flex-col gap-4 rounded-[28px] border border-border/80 bg-gradient-to-b from-[#f2f6fc] via-[#eff4fc] to-[#eaf1fb] px-6 py-6 shadow-xs dark:from-[#0f172a] dark:via-[#111c33] dark:to-[#13203b] sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+        <h1 className="text-2xl font-medium tracking-[-0.03em] sm:text-3xl">
           {title}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">{description}</p>

@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🐛 Report a bug
+    url: https://github.com/JEEVANANTHAMP12/OperatingSystemweb/issues/new?template=bug_report.md
+    about: Something broken or unexpected? Use the structured bug report form.
+  - name: ✨ Request a feature
+    url: https://github.com/JEEVANANTHAMP12/OperatingSystemweb/issues/new?template=feature_request.md
+    about: Propose a new lesson, interactive element, or product improvement.
+  - name: 🔒 Report a security vulnerability
+    url: https://github.com/JEEVANANTHAMP12/OperatingSystemweb/blob/main/SECURITY.md
+    about: Report security issues privately — never open a public issue.
+  - name: 💬 Contributing guide
+    url: https://github.com/JEEVANANTHAMP12/OperatingSystemweb/blob/main/CONTRIBUTING.md
+    about: Setup, workflow, and lesson-authoring guidelines before your first PR.
