@@ -35,10 +35,11 @@ function getStoredTheme(storageKey: string, defaultTheme: Theme): Theme {
 export function ThemeProvider({
   children,
   defaultTheme = "system",
+  enableSystem = true,
+  disableTransitionOnChange = false,
   storageKey = "theme",
 }: {
   children: ReactNode;
-  attribute?: string;
   defaultTheme?: Theme;
   enableSystem?: boolean;
   disableTransitionOnChange?: boolean;
@@ -50,21 +51,45 @@ export function ThemeProvider({
   const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(getSystemTheme);
 
   useEffect(() => {
+    if (!enableSystem) return;
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const listener = (event: MediaQueryListEvent) => {
       setSystemTheme(event.matches ? "dark" : "light");
     };
     media.addEventListener("change", listener);
     return () => media.removeEventListener("change", listener);
-  }, []);
+  }, [enableSystem]);
 
-  const resolvedTheme: ResolvedTheme = theme === "system" ? systemTheme : theme;
+  const resolvedTheme: ResolvedTheme =
+    theme === "system"
+      ? enableSystem
+        ? systemTheme
+        : defaultTheme === "system"
+          ? "light"
+          : defaultTheme
+      : theme;
 
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.toggle("dark", resolvedTheme === "dark");
+    const isDark = resolvedTheme === "dark";
+    const changed = root.classList.contains("dark") !== isDark;
+    let frame = 0;
+
+    if (changed && disableTransitionOnChange) {
+      root.classList.add("disable-theme-transitions");
+      frame = window.requestAnimationFrame(() => {
+        root.classList.remove("disable-theme-transitions");
+      });
+    }
+
+    root.classList.toggle("dark", isDark);
     root.style.colorScheme = resolvedTheme;
-  }, [resolvedTheme]);
+
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      root.classList.remove("disable-theme-transitions");
+    };
+  }, [resolvedTheme, disableTransitionOnChange]);
 
   const setTheme = useCallback(
     (nextTheme: Theme) => {

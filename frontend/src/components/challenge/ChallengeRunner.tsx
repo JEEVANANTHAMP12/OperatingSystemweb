@@ -289,7 +289,7 @@ export function ChallengeRunner() {
                         <span className="mb-2 block text-[#569cd6]">$</span>
                         <input
                           aria-label="Your terminal answer"
-                          className="w-full bg-transparent text-[#d4d4d4] outline-none placeholder:text-gray-500 focus-visible:ring-2 focus-visible:ring-sky-500"
+                          className="w-full bg-transparent text-[#d4d4d4] outline-none placeholder:text-gray-500 focus-visible:ring-2 focus-visible:ring-primary"
                           value={answer}
                           onChange={(e) => setAnswer(e.target.value)}
                           placeholder="Enter your answer"
@@ -303,7 +303,7 @@ export function ChallengeRunner() {
                         </label>
                         <textarea
                           id="challenge-answer"
-                          className="h-64 w-full resize-none rounded-lg border border-gray-700 bg-[#1e1e1e] p-4 font-mono text-sm text-gray-300 outline-none focus:border-transparent focus:ring-2 focus:ring-sky-500"
+                          className="h-64 w-full resize-none rounded-lg border border-gray-700 bg-[#1e1e1e] p-4 font-mono text-sm text-gray-300 outline-none focus:border-transparent focus:ring-2 focus:ring-primary"
                           value={answer}
                           onChange={(e) => setAnswer(e.target.value)}
                           placeholder={
@@ -348,7 +348,7 @@ export function ChallengeRunner() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="flex items-center gap-3">
-                    <Terminal className="size-4 text-sky-500" />
+                    <Terminal className="size-4 text-primary" />
                     <div>
                       <p className="text-sm font-medium text-foreground">Type</p>
                       <p className="text-xs capitalize text-muted-foreground">

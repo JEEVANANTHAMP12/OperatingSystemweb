@@ -193,7 +193,18 @@ export function ProfilePage() {
     setError(null);
 
     try {
-      const account = await getMyProfile(accessToken).catch(() => null);
+      let account: MyProfile | null = null;
+      try {
+        account = await getMyProfile(accessToken);
+      } catch (accountError) {
+        if (mountedRef.current) {
+          setError(
+            accountError instanceof Error
+              ? accountError.message
+              : "Failed to load your account details.",
+          );
+        }
+      }
       if (!mountedRef.current) return;
       if (account) {
         setMyProfile(account);
@@ -435,7 +446,7 @@ export function ProfilePage() {
       )}
     >
       <div className="animate-os-fade-up overflow-hidden rounded-2xl border border-border/60 bg-card">
-        <div className="h-24 bg-gradient-to-r from-sky-500/15 via-primary/10 to-emerald-500/15" />
+        <div className="h-24 bg-gradient-to-r from-primary/15 via-primary/10 to-chart-2/20" />
         <div className="px-5 pb-5 sm:px-6">
           <div className="-mt-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="flex items-end gap-4">
@@ -536,9 +547,17 @@ export function ProfilePage() {
       {error ? (
         <div
           role="alert"
-          className="mt-4 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-xs font-medium text-destructive"
+          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-xs font-medium text-destructive"
         >
-          {error}
+          <span>{error}</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void loadData()}
+          >
+            Retry
+          </Button>
         </div>
       ) : null}
 
@@ -632,6 +651,7 @@ export function ProfilePage() {
           verified={verified}
           provider={provider}
           email={user.email ?? null}
+          userId={user.id}
         />
       )}
     </div>
@@ -772,6 +792,7 @@ function LearnerProfile({
   verified,
   provider,
   email,
+  userId,
 }: {
   modules: ModuleWithLessons[];
   moduleProgress: (ModuleWithLessons & {
@@ -798,6 +819,7 @@ function LearnerProfile({
   verified: boolean;
   provider: string;
   email: string | null;
+  userId: string;
 }) {
   const stats = [
     {
@@ -817,6 +839,12 @@ function LearnerProfile({
       value: String(streak),
       hint: streak === 1 ? "day in a row" : "days in a row",
       icon: Flame,
+    },
+    {
+      label: "Total XP",
+      value: String(totalXp),
+      hint: `level ${level}`,
+      icon: Sparkles,
     },
     {
       label: "Certifications",
@@ -846,7 +874,7 @@ function LearnerProfile({
           </div>
           <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-muted">
             <div
-              className="h-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all duration-1000"
+              className="h-full bg-gradient-to-r from-primary to-primary/65 transition-all duration-1000"
               style={{
                 width: `${levelProgressPct(totalXp)}%`,
               }}
@@ -855,7 +883,7 @@ function LearnerProfile({
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {stats.map((stat) => {
           const Icon = stat.icon;
           return (
@@ -901,7 +929,7 @@ function LearnerProfile({
                   </div>
                   <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
                     <div
-                      className="h-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all duration-1000"
+                      className="h-full bg-gradient-to-r from-primary to-primary/65 transition-all duration-1000"
                       style={{ width: `${module.percent}%` }}
                     />
                   </div>
@@ -943,6 +971,7 @@ function LearnerProfile({
               />
               <DetailRow label="Member since" value={formatDate(memberSince)} />
               <DetailRow label="Last sign-in" value={formatRelative(lastSignIn)} />
+              <DetailRow label="Account ID" value={userId} mono />
             </dl>
           </CardContent>
         </Card>

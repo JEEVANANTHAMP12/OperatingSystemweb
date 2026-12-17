@@ -39,12 +39,12 @@ import type {
 import { cn } from "@/lib/utils";
 
 const MODULE_ICONS = [
-  { icon: Cpu, bg: "bg-sky-500/10 text-sky-600 dark:text-sky-400" },
-  { icon: GitBranch, bg: "bg-violet-500/10 text-violet-600 dark:text-violet-400" },
-  { icon: Binary, bg: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
-  { icon: FolderTree, bg: "bg-amber-500/10 text-amber-600 dark:text-amber-400" },
-  { icon: Network, bg: "bg-rose-500/10 text-rose-600 dark:text-rose-400" },
-  { icon: ShieldCheck, bg: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400" },
+  { icon: Cpu, bg: "bg-primary/10 text-primary" },
+  { icon: GitBranch, bg: "bg-primary/10 text-primary" },
+  { icon: Binary, bg: "bg-primary/10 text-primary" },
+  { icon: FolderTree, bg: "bg-primary/10 text-primary" },
+  { icon: Network, bg: "bg-primary/10 text-primary" },
+  { icon: ShieldCheck, bg: "bg-primary/10 text-primary" },
 ];
 
 function parseMinutes(duration: string): number {
@@ -67,7 +67,7 @@ function levelBadgeClass(level: string): string {
     return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300";
   }
   if (lower.includes("intermediate")) {
-    return "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300";
+    return "border-primary/30 bg-primary/10 text-primary";
   }
   return "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300";
 }
@@ -148,7 +148,7 @@ export function CurriculumPage() {
         <div className="max-w-2xl">
           <Badge
             variant="outline"
-            className="border-violet-500/30 bg-violet-500/10 text-[11px] text-violet-700 dark:text-violet-300"
+            className="border-primary/30 bg-primary/10 text-[11px] text-primary"
           >
             Learning Path
           </Badge>
@@ -165,7 +165,7 @@ export function CurriculumPage() {
           <Terminal className="size-6 text-emerald-400" />
           <div className="font-mono text-xs">
             <p className="text-zinc-400">$ uname -a</p>
-            <p className="text-sky-400">OS.learn kernel-track</p>
+            <p className="text-primary">OS.learn kernel-track</p>
           </div>
         </div>
       </div>
@@ -186,7 +186,7 @@ export function CurriculumPage() {
           {/* 4-column Stats Bar */}
           <div className="mt-8 grid gap-3 rounded-2xl border border-border/70 bg-background p-4 shadow-xs sm:grid-cols-2 lg:grid-cols-4">
             <div className="flex items-center gap-3.5 rounded-xl p-2">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
                 <BookOpen className="size-5" />
               </span>
               <div>
@@ -196,7 +196,7 @@ export function CurriculumPage() {
             </div>
 
             <div className="flex items-center gap-3.5 rounded-xl p-2">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
                 <Play className="size-5" />
               </span>
               <div>
@@ -213,7 +213,7 @@ export function CurriculumPage() {
                 <p className="text-sm font-semibold">{overallPercent}% Progress</p>
                 <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all"
+                    className="h-full rounded-full bg-gradient-to-r from-primary to-primary/65 transition-all"
                     style={{ width: `${overallPercent}%` }}
                   />
                 </div>
@@ -305,7 +305,7 @@ export function CurriculumPage() {
                       <div className="flex flex-1 items-center gap-2">
                         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
                           <div
-                            className="h-full rounded-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all"
+                            className="h-full rounded-full bg-gradient-to-r from-primary to-primary/65 transition-all"
                             style={{ width: `${modPercent}%` }}
                           />
                         </div>

@@ -436,7 +436,7 @@ export function LearnPage() {
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="inline-flex h-6 items-center rounded-full bg-indigo-50 px-2.5 text-xs font-semibold text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
+                          <span className="inline-flex h-6 items-center rounded-full bg-primary/10 px-2.5 text-xs font-semibold text-primary">
                             Module {Math.max(1, moduleIndex + 1)}
                           </span>
                           {isCompleted ? (
@@ -460,7 +460,7 @@ export function LearnPage() {
                           {lesson.duration}
                         </span>
                         <span className="h-4 w-px bg-border" />
-                        <span className="inline-flex items-center gap-1.5 font-medium text-indigo-600 dark:text-indigo-400">
+                        <span className="inline-flex items-center gap-1.5 font-medium text-primary">
                           <BarChart3 className="size-4" />
                           {lesson.level}
                         </span>
@@ -572,7 +572,7 @@ export function LearnPage() {
                             </span>
                             <Link
                               to={`/challenge/${lessonChallenge.slug}`}
-                              className="flex items-center gap-1 text-sm text-sky-600 hover:underline dark:text-sky-400"
+                              className="flex items-center gap-1 text-sm text-primary hover:underline"
                             >
                               {lessonChallenge.type === "terminal" ? (
                                 <Terminal className="size-3" />

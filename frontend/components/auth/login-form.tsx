@@ -148,7 +148,7 @@ export function LoginForm({
         </div>
 
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-3">
             <Label htmlFor="login-password" className="text-xs font-medium text-foreground/90">
               Password
             </Label>

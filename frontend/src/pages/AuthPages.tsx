@@ -140,7 +140,7 @@ export function AuthLayout() {
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
         <div className="absolute -top-48 left-1/2 size-[46rem] -translate-x-1/2 rounded-full bg-primary/10 blur-3xl" />
-        <div className="absolute -bottom-56 right-0 size-[34rem] rounded-full bg-sky-500/8 blur-3xl" />
+        <div className="absolute -bottom-56 right-0 size-[34rem] rounded-full bg-primary/8 blur-3xl" />
         <div className="absolute inset-0 bg-dots opacity-25 [mask-image:radial-gradient(ellipse_at_center,black,transparent_78%)]" />
       </div>
 
@@ -221,7 +221,7 @@ export function AuthLayout() {
                 <p className="text-zinc-400">
                   <span className="text-emerald-400">$</span> os-learn status
                 </p>
-                <p className="text-sky-400">
+                <p className="text-primary">
                   ✓ 10 modules · 39 lessons · challenges &amp; badges ready
                 </p>
                 <p className="flex items-center gap-1.5 text-zinc-400">

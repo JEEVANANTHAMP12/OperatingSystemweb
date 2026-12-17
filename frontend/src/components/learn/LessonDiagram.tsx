@@ -28,48 +28,48 @@ const TONES: Record<Tone, { box: string; title: string; sub: string }> = {
   slate: {
     box: "fill-white stroke-slate-200 dark:fill-slate-900 dark:stroke-slate-700",
     title: "fill-slate-900 dark:fill-slate-100",
-    sub: "fill-slate-500 dark:fill-slate-400",
+    sub: "fill-muted-foreground",
   },
   indigo: {
-    box: "fill-indigo-50 stroke-indigo-200 dark:fill-indigo-500/10 dark:stroke-indigo-400/30",
-    title: "fill-indigo-950 dark:fill-indigo-100",
-    sub: "fill-indigo-600/80 dark:fill-indigo-300/80",
+    box: "fill-primary/10 stroke-primary/30",
+    title: "fill-primary",
+    sub: "fill-primary/80",
   },
   sky: {
-    box: "fill-sky-50 stroke-sky-200 dark:fill-sky-500/10 dark:stroke-sky-400/30",
-    title: "fill-sky-950 dark:fill-sky-100",
-    sub: "fill-sky-600/80 dark:fill-sky-300/80",
+    box: "fill-chart-3/10 stroke-chart-3/30",
+    title: "fill-chart-3",
+    sub: "fill-muted-foreground",
   },
   emerald: {
     box: "fill-emerald-50 stroke-emerald-200 dark:fill-emerald-500/10 dark:stroke-emerald-400/30",
     title: "fill-emerald-950 dark:fill-emerald-100",
-    sub: "fill-emerald-600/80 dark:fill-emerald-300/80",
+    sub: "fill-muted-foreground",
   },
   amber: {
     box: "fill-amber-50 stroke-amber-200 dark:fill-amber-500/10 dark:stroke-amber-400/30",
     title: "fill-amber-950 dark:fill-amber-100",
-    sub: "fill-amber-600/80 dark:fill-amber-300/80",
+    sub: "fill-muted-foreground",
   },
   rose: {
     box: "fill-rose-50 stroke-rose-200 dark:fill-rose-500/10 dark:stroke-rose-400/30",
     title: "fill-rose-950 dark:fill-rose-100",
-    sub: "fill-rose-600/80 dark:fill-rose-300/80",
+    sub: "fill-muted-foreground",
   },
   violet: {
-    box: "fill-violet-50 stroke-violet-200 dark:fill-violet-500/10 dark:stroke-violet-400/30",
-    title: "fill-violet-950 dark:fill-violet-100",
-    sub: "fill-violet-600/80 dark:fill-violet-300/80",
+    box: "fill-chart-4/10 stroke-chart-4/30",
+    title: "fill-chart-4",
+    sub: "fill-muted-foreground",
   },
 };
 
 const ARROW_COLORS: Record<Tone, string> = {
-  slate: "#94a3b8",
-  indigo: "#818cf8",
-  sky: "#38bdf8",
-  emerald: "#34d399",
-  amber: "#fbbf24",
-  rose: "#fb7185",
-  violet: "#a78bfa",
+  slate: "var(--muted-foreground)",
+  indigo: "var(--primary)",
+  sky: "var(--chart-3)",
+  emerald: "var(--chart-1)",
+  amber: "var(--chart-2)",
+  rose: "var(--destructive)",
+  violet: "var(--chart-4)",
 };
 
 function Defs({ uid }: { uid: string }) {
@@ -230,7 +230,7 @@ function SystemArchitecture() {
 
       {/* User space */}
       <rect x={24} y={20} width={912} height={170} rx={20} strokeWidth={1.5} className={TONES.indigo.box} />
-      <text x={44} y={48} className="fill-indigo-600 text-[11px] font-semibold tracking-[0.18em] dark:fill-indigo-300">
+      <text x={44} y={48} className="fill-primary text-[11px] font-semibold tracking-[0.18em]">
         USER SPACE · RING 3
       </text>
       <Box x={60} y={78} w={240} h={76} title="Shell" subtitle="bash, zsh, fish" tone="indigo" />
@@ -248,7 +248,7 @@ function SystemArchitecture() {
 
       {/* Kernel space */}
       <rect x={24} y={252} width={912} height={190} rx={20} strokeWidth={1.5} className={TONES.indigo.box} />
-      <text x={44} y={280} className="fill-indigo-600 text-[11px] font-semibold tracking-[0.18em] dark:fill-indigo-300">
+      <text x={44} y={280} className="fill-primary text-[11px] font-semibold tracking-[0.18em]">
         KERNEL SPACE · RING 0
       </text>
       <Box x={60} y={300} w={260} h={112} title="Process & Scheduler" subtitle="PCB · CFS · context switch" tone="sky" />
@@ -324,7 +324,7 @@ function AddressTranslation() {
 
       {/* Virtual address */}
       <rect x={40} y={40} width={400} height={130} rx={16} strokeWidth={1.5} className={TONES.indigo.box} />
-      <text x={58} y={66} className="fill-indigo-700 text-[11px] font-semibold dark:fill-indigo-200">
+      <text x={58} y={66} className="fill-primary text-[11px] font-semibold">
         Virtual address
       </text>
       <Box x={58} y={82} w={248} h={66} title="VPN" subtitle="page number" tone="violet" />
@@ -377,13 +377,13 @@ function FileSystemLayout() {
 
       {/* Inode card */}
       <rect x={360} y={200} width={280} height={232} rx={16} strokeWidth={1.5} className={TONES.violet.box} />
-      <text x={380} y={232} className="fill-violet-950 text-[14px] font-semibold dark:fill-violet-100">
+      <text x={380} y={232} className="fill-chart-4 text-[14px] font-semibold">
         Inode #4821
       </text>
-      <text x={380} y={252} className="fill-violet-600/80 text-[10.5px] font-medium dark:fill-violet-300/80">
+      <text x={380} y={252} className="fill-muted-foreground text-[10.5px] font-medium">
         mode · uid · size · timestamps
       </text>
-      <line x1={380} y1={268} x2={620} y2={268} strokeWidth={1} className="stroke-violet-200 dark:stroke-violet-400/30" />
+      <line x1={380} y1={268} x2={620} y2={268} strokeWidth={1} className="stroke-chart-4/30" />
       {[
         "direct[0]  → block 104",
         "direct[1]  → block 118",
@@ -394,7 +394,7 @@ function FileSystemLayout() {
           key={row}
           x={380}
           y={296 + index * 28}
-          className="fill-violet-800 font-mono text-[11px] dark:fill-violet-200"
+          className="fill-chart-4 font-mono text-[11px]"
         >
           {row}
         </text>
@@ -585,7 +585,7 @@ export function LessonDiagram({ slug }: { slug: string }) {
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-indigo-600 dark:text-indigo-400">
+          <p className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-primary">
             Architecture diagram
           </p>
           <h3 className="mt-1 text-lg font-semibold tracking-tight">
@@ -606,7 +606,7 @@ export function LessonDiagram({ slug }: { slug: string }) {
         </button>
       </div>
 
-      <div className="mt-4 overflow-x-auto rounded-xl border border-border/60 bg-slate-50/80 p-2 dark:bg-slate-950/40 sm:p-4">
+      <div className="mt-4 overflow-x-auto rounded-xl border border-border/60 bg-muted/50 p-2 sm:p-4">
         <div className="min-w-[680px]">
           {expanded ? null : diagram.render()}
         </div>
@@ -621,7 +621,7 @@ export function LessonDiagram({ slug }: { slug: string }) {
           role="dialog"
           aria-modal="true"
           aria-label={`${diagram.title} diagram`}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-3 backdrop-blur-sm sm:p-6"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/65 p-3 backdrop-blur-sm sm:p-6"
           onClick={() => setExpanded(false)}
         >
           <div
@@ -631,7 +631,7 @@ export function LessonDiagram({ slug }: { slug: string }) {
           >
             <div className="flex items-center justify-between gap-4 border-b border-border/60 px-4 py-3 sm:px-6">
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-indigo-600 dark:text-indigo-400">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">
                   Architecture diagram
                 </p>
                 <h3 className="truncate text-base font-semibold tracking-tight">
@@ -648,7 +648,7 @@ export function LessonDiagram({ slug }: { slug: string }) {
                 <X className="size-4" />
               </button>
             </div>
-            <div className="overflow-auto bg-slate-50/80 p-4 dark:bg-slate-950/40 sm:p-6">
+            <div className="overflow-auto bg-muted/50 p-4 sm:p-6">
               <div className="min-w-[820px]">{diagram.render()}</div>
             </div>
             <p className="border-t border-border/60 px-4 py-2 text-center text-[10.5px] text-muted-foreground sm:hidden">
