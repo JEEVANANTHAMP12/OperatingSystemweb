@@ -1,27 +1,29 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   Award,
   Award as AwardIcon,
   BadgeCheck,
-  BarChart3,
   CheckCircle2,
   Clock,
   Edit,
   Flame,
   GraduationCap,
-  LayoutDashboard,
   Loader2,
   LogOut,
-  ServerCog,
   ShieldCheck,
   Sparkles,
   User as UserIcon,
-  Users,
 } from "lucide-react";
+import { DetailRow } from "@/src/components/profile/DetailRow";
+import {
+  ADMIN_LINKS,
+  ADMIN_PERMISSIONS,
+  localDateKey,
+} from "@/src/components/profile/profile-constants";
 
 import {
   createCertification,
@@ -69,71 +71,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-
-const ADMIN_LINKS = [
-  {
-    to: "/admin",
-    label: "Dashboard",
-    description: "API, database, and live sessions",
-    icon: LayoutDashboard,
-  },
-  {
-    to: "/admin/users",
-    label: "User management",
-    description: "Accounts, roles, and activity",
-    icon: Users,
-  },
-  {
-    to: "/admin/analytics",
-    label: "Analytics",
-    description: "Signups, usage, and progress",
-    icon: BarChart3,
-  },
-  {
-    to: "/admin/system",
-    label: "System",
-    description: "Health checks, logs, and builds",
-    icon: ServerCog,
-  },
-];
-
-const ADMIN_PERMISSIONS = [
-  "Grant or revoke administrator access",
-  "Review learner progress and signup analytics",
-  "Monitor API health, database tables, and request logs",
-];
-
-function DetailRow({
-  label,
-  value,
-  mono,
-}: {
-  label: string;
-  value: ReactNode;
-  mono?: boolean;
-}) {
-  return (
-    <div className="flex items-start justify-between gap-4 border-b border-border/60 pb-2 last:border-0 last:pb-0">
-      <dt className="shrink-0 text-muted-foreground">{label}</dt>
-      <dd
-        className={cn(
-          "min-w-0 break-words text-right font-medium",
-          mono && "font-mono text-[11px]",
-        )}
-      >
-        {value}
-      </dd>
-    </div>
-  );
-}
-
-function localDateKey(value: Date | string): string {
-  const date = typeof value === "string" ? new Date(value) : value;
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
 
 export function ProfilePage() {
   const { user, profile, accessToken, isAdmin, loading: authLoading, refreshProfile, signOut } = useAuth();

@@ -8,22 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { AuthFormState } from "@/lib/auth-types";
+import { safeRedirectPath } from "@/lib/redirect";
 import { createClient } from "@/lib/supabase/client";
 import { loginSchema } from "@/lib/validation";
-
-function safeCallbackUrl(value?: string): string {
-  if (
-    value &&
-    value.startsWith("/") &&
-    !value.startsWith("//") &&
-    !value.includes("\\") &&
-    !value.includes("..") &&
-    !/[^\x20-\x7E]/.test(value)
-  ) {
-    return value;
-  }
-  return "/dashboard";
-}
 
 export function LoginForm({
   callbackUrl,
@@ -44,7 +31,7 @@ export function LoginForm({
   const emailValue = controlledEmail ?? internalEmail;
   const emailError = state.fieldErrors?.email?.[0];
   const passwordError = state.fieldErrors?.password?.[0];
-  const destination = safeCallbackUrl(callbackUrl);
+  const destination = safeRedirectPath(callbackUrl);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

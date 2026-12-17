@@ -16,22 +16,35 @@ import { EmailService, OnboardingEmailService } from "./services/email.service";
 import { PresenceService } from "./services/presence.service";
 import { AdminService } from "./services/admin.service";
 import { RequestLogService } from "./services/request-log.service";
+import { createCacheStore } from "./services/cache.service";
 import { createRateLimiter } from "./services/rate-limit.service";
 import { createTokenVerifier } from "./services/token-verifier";
+import { requestIdMiddleware } from "./middleware/request-id";
 import { requestLogger } from "./middleware/request-log";
 import { enforceHttps } from "./middleware/https";
-import { setUserRoleSchema } from "./schemas/admin.schema";
+import {
+  adminUserIdParamsSchema,
+  adminUsersQuerySchema,
+  setUserRoleSchema,
+} from "./schemas/admin.schema";
 import { createAuthMiddleware } from "./middleware/auth";
 import { createAdminMiddleware } from "./middleware/admin";
-import { validate } from "./middleware/validate";
 import {
+  validate,
+  validateParams,
+  validateQuery,
+} from "./middleware/validate";
+import {
+  lessonIdParamsSchema,
   setProgressSchema,
   updateProfileSchema,
 } from "./schemas/progress.schema";
 import {
+  challengeIdParamsSchema,
   submitChallengeSchema,
   checkAndAwardBadgesSchema,
   createCertificationSchema,
+  verifyCertificateParamsSchema,
 } from "./schemas/challenges.schema";
 import { healthRoutes } from "./routes/health";
 import { authRoutes } from "./routes/auth";
@@ -133,25 +146,17 @@ export function createApp(options: CreateAppOptions = {}): Application {
   app.use(express.json({ limit: "256kb" }));
 
   const requestLogs = new RequestLogService();
+  app.use(requestIdMiddleware);
   app.use(requestLogger(requestLogs));
-  app.use((req, res, next) => {
-    res.on("finish", () => {
-      if (res.statusCode === 401 || res.statusCode === 403) {
-        console.warn(
-          `[SECURITY] ${res.statusCode} ${req.method} ${req.originalUrl} from ${req.ip}`,
-        );
-      }
-    });
-    next();
-  });
 
+  const cache = createCacheStore(500);
   const supabase = options.supabase ?? new SupabaseService();
   const modules = new ModulesService();
   const lessons = new LessonsService();
   const users = new UsersService(supabase);
-  const progress = new ProgressService(supabase, lessons);
-  const dashboard = new DashboardService(supabase);
-  const challenges = new ChallengesService(supabase);
+  const progress = new ProgressService(supabase, lessons, cache);
+  const dashboard = new DashboardService(supabase, cache);
+  const challenges = new ChallengesService(supabase, cache);
   const certifications = new CertificationsService(supabase, lessons);
   const badges = new BadgesService(supabase);
   const emailService =
@@ -243,7 +248,7 @@ export function createApp(options: CreateAppOptions = {}): Application {
     const handler = route.handler as express.RequestHandler;
     const mw: express.RequestHandler[] = [authMiddleware];
     if (route.method === "put") {
-      mw.push(validate(setProgressSchema));
+      mw.push(validateParams(lessonIdParamsSchema), validate(setProgressSchema));
     }
     (progressRouter as any)[route.method](route.path, ...mw, handler);
   }
@@ -266,9 +271,15 @@ export function createApp(options: CreateAppOptions = {}): Application {
     const mw: express.RequestHandler[] = [];
 
     if (isAttempt) {
-      mw.push(authMiddleware, validate(submitChallengeSchema));
+      mw.push(
+        authMiddleware,
+        validateParams(challengeIdParamsSchema),
+        validate(submitChallengeSchema),
+      );
     } else if (isUserProgress) {
       mw.push(authMiddleware);
+    } else if (route.path === "/:id") {
+      mw.push(validateParams(challengeIdParamsSchema));
     }
     (challengeRouter as any)[route.method](route.path, ...mw, handler);
   }
@@ -280,7 +291,9 @@ export function createApp(options: CreateAppOptions = {}): Application {
     const handler = route.handler as express.RequestHandler;
     const isPublicVerify = route.path.includes("/verify/");
     const mw: express.RequestHandler[] = [];
-    if (!isPublicVerify) {
+    if (isPublicVerify) {
+      mw.push(validateParams(verifyCertificateParamsSchema));
+    } else {
       mw.push(authMiddleware);
       if (route.method === "post") {
         mw.push(validate(createCertificationSchema));
@@ -321,8 +334,14 @@ export function createApp(options: CreateAppOptions = {}): Application {
   })) {
     const handler = route.handler as express.RequestHandler;
     const mw: express.RequestHandler[] = [authMiddleware, adminGuard.middleware];
+    if (route.method === "get" && route.path === "/users") {
+      mw.push(validateQuery(adminUsersQuerySchema));
+    }
     if (route.method === "patch" && route.path.includes("/role")) {
-      mw.push(validate(setUserRoleSchema));
+      mw.push(
+        validateParams(adminUserIdParamsSchema),
+        validate(setUserRoleSchema),
+      );
     }
     (adminRouter as any)[route.method](route.path, ...mw, handler);
   }

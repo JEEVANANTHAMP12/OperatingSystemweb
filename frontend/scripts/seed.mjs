@@ -17,6 +17,10 @@ if (!url || !serviceRoleKey) {
 const contentDirectory = path.join(process.cwd(), "content");
 const lessonsDirectory = path.join(contentDirectory, "lessons");
 const manifestPath = path.join(contentDirectory, "curriculum.json");
+const privateManifestPath = path.resolve(
+  process.cwd(),
+  "../backend/src/data/challenges-manifest.json",
+);
 
 if (!fs.existsSync(lessonsDirectory)) {
   console.error(`Lessons directory not found: ${lessonsDirectory}`);
@@ -28,7 +32,15 @@ if (!fs.existsSync(manifestPath)) {
   process.exit(1);
 }
 
-const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+if (!fs.existsSync(privateManifestPath)) {
+  console.error(`Challenges manifest not found: ${privateManifestPath}`);
+  process.exit(1);
+}
+
+const manifest = {
+  ...JSON.parse(fs.readFileSync(manifestPath, "utf8")),
+  ...JSON.parse(fs.readFileSync(privateManifestPath, "utf8")),
+};
 
 function lessonSlug(fileName) {
   return fileName

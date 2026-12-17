@@ -25,7 +25,11 @@ export function adminRoutes(
       ): Promise<void> => {
         try {
           res.json(await admin.getOverview());
-        } catch {
+        } catch (error) {
+          res.locals.errorMessage = errorMessage(
+            error,
+            "Failed to load overview.",
+          );
           res.status(500).json({ message: "Failed to load overview." });
         }
       },
@@ -38,13 +42,18 @@ export function adminRoutes(
         res: Response,
       ): Promise<void> => {
         try {
+          const validated = res.locals.validatedQuery as
+            | { search: string; page: number; perPage: number }
+            | undefined;
           const search =
-            typeof req.query.search === "string" ? req.query.search : "";
-          const page = Number.parseInt(String(req.query.page ?? "1"), 10);
-          const perPage = Number.parseInt(
-            String(req.query.perPage ?? "20"),
-            10,
-          );
+            validated?.search ??
+            (typeof req.query.search === "string" ? req.query.search : "");
+          const page =
+            validated?.page ??
+            Number.parseInt(String(req.query.page ?? "1"), 10);
+          const perPage =
+            validated?.perPage ??
+            Number.parseInt(String(req.query.perPage ?? "20"), 10);
 
           res.json(
             await admin.getUsers({
@@ -53,7 +62,11 @@ export function adminRoutes(
               perPage: Number.isFinite(perPage) ? perPage : 20,
             }),
           );
-        } catch {
+        } catch (error) {
+          res.locals.errorMessage = errorMessage(
+            error,
+            "Failed to load users.",
+          );
           res.status(500).json({ message: "Failed to load users." });
         }
       },
@@ -113,7 +126,11 @@ export function adminRoutes(
       ): Promise<void> => {
         try {
           res.json(await admin.getAnalytics());
-        } catch {
+        } catch (error) {
+          res.locals.errorMessage = errorMessage(
+            error,
+            "Failed to load analytics.",
+          );
           res.status(500).json({ message: "Failed to load analytics." });
         }
       },
@@ -127,7 +144,11 @@ export function adminRoutes(
       ): Promise<void> => {
         try {
           res.json(await admin.getSystem());
-        } catch {
+        } catch (error) {
+          res.locals.errorMessage = errorMessage(
+            error,
+            "Failed to load system status.",
+          );
           res.status(500).json({ message: "Failed to load system status." });
         }
       },

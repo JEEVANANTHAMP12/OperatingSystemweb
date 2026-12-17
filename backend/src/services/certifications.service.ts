@@ -52,11 +52,14 @@ export class CertificationsService {
 
   async findOne(
     certificateCode: string,
-  ): Promise<CertificationRecord | undefined> {
+  ): Promise<Omit<CertificationRecord, "user_id"> | undefined> {
     if (!this.useDatabase || !this.supabase) {
-      return this.fallbackCerts.find(
+      const found = this.fallbackCerts.find(
         (c) => c.certificate_code === certificateCode,
       );
+      if (!found) return undefined;
+      const { user_id: _userId, ...publicCert } = found;
+      return publicCert;
     }
 
     if (!this.supabase.isAdminConfigured) {
@@ -68,7 +71,7 @@ export class CertificationsService {
     const { data, error } = await this.supabase
       .getAdminClient()
       .from("certifications")
-      .select("id, user_id, module_id, certificate_code, issued_at")
+      .select("id, module_id, certificate_code, issued_at")
       .eq("certificate_code", certificateCode)
       .maybeSingle();
 
@@ -76,7 +79,9 @@ export class CertificationsService {
       throw new Error(error.message);
     }
 
-    return (data as CertificationRecord | null) ?? undefined;
+    return (
+      (data as Omit<CertificationRecord, "user_id"> | null) ?? undefined
+    );
   }
 
   async issueForModule(dto: {

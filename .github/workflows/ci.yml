@@ -29,8 +29,11 @@ jobs:
       - name: Lint frontend
         run: npm run lint
 
-      - name: Run backend tests
+      - name: Run backend and frontend tests
         run: npm test
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
 
       - name: Build frontend and backend
         run: npm run build:all

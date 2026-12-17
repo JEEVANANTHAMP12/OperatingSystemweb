@@ -5,7 +5,10 @@ import type {
 } from "../types/challenges";
 import { INITIAL_CHALLENGES } from "../data/challenges.data";
 import { INITIAL_MODULES } from "../data/modules.data";
+import { InMemoryCacheStore, type CacheStore } from "./cache.service";
 import type { SupabaseService } from "./supabase.service";
+
+const CHALLENGES_CACHE_TTL_MS = 5 * 60_000;
 
 export type PublicChallenge = Omit<
   ChallengeRecord,
@@ -81,7 +84,10 @@ export class ChallengesService {
     INITIAL_CHALLENGES.map((c) => ({ ...c }));
   private readonly fallbackProgress: UserChallengeProgressRecord[] = [];
 
-  constructor(private readonly supabase?: SupabaseService) {}
+  constructor(
+    private readonly supabase?: SupabaseService,
+    private readonly cache: CacheStore = new InMemoryCacheStore(64),
+  ) {}
 
   private get useDatabase(): boolean {
     return Boolean(this.supabase?.isPublicConfigured);
@@ -120,67 +126,72 @@ export class ChallengesService {
       ? FULL_CHALLENGE_COLUMNS
       : PUBLIC_CHALLENGE_COLUMNS;
 
-    const [challengesRes, modulesRes, lessonsRes] = await Promise.all([
-      client
-        .from("challenges")
-        .select(selectColumns)
-        .order("order_index", { ascending: true }),
-      client.from("modules").select("id, slug"),
-      client.from("lessons").select("id, slug"),
-    ]);
+    const cacheKey = `challenges:all:${useAdmin ? "full" : "public"}`;
+    const rows = await this.cache.getOrSet(
+      cacheKey,
+      CHALLENGES_CACHE_TTL_MS,
+      async () => {
+        const [challengesRes, modulesRes, lessonsRes] = await Promise.all([
+          client
+            .from("challenges")
+            .select(selectColumns)
+            .order("order_index", { ascending: true }),
+          client.from("modules").select("id, slug"),
+          client.from("lessons").select("id, slug"),
+        ]);
 
-    if (challengesRes.error) {
-      throw new Error(challengesRes.error.message);
-    }
-    if (modulesRes.error) {
-      throw new Error(modulesRes.error.message);
-    }
-    if (lessonsRes.error) {
-      throw new Error(lessonsRes.error.message);
-    }
+        if (challengesRes.error) {
+          throw new Error(challengesRes.error.message);
+        }
+        if (modulesRes.error) {
+          throw new Error(modulesRes.error.message);
+        }
+        if (lessonsRes.error) {
+          throw new Error(lessonsRes.error.message);
+        }
 
-    const moduleSlugById = new Map<string, string>(
-      ((modulesRes.data ?? []) as { id: string; slug: string }[]).map((m) => [
-        m.id,
-        m.slug,
-      ]),
-    );
-    const lessonSlugById = new Map<string, string>(
-      ((lessonsRes.data ?? []) as { id: string; slug: string }[]).map((l) => [
-        l.id,
-        l.slug,
-      ]),
-    );
+        const moduleSlugById = new Map<string, string>(
+          ((modulesRes.data ?? []) as { id: string; slug: string }[]).map(
+            (m) => [m.id, m.slug],
+          ),
+        );
+        const lessonSlugById = new Map<string, string>(
+          ((lessonsRes.data ?? []) as { id: string; slug: string }[]).map(
+            (l) => [l.id, l.slug],
+          ),
+        );
 
-    const rows = ((challengesRes.data ?? []) as unknown as Partial<ChallengeRecord>[]).map(
-      (row) => {
-        const fallback =
-          includeSecrets && !useAdmin
-            ? this.fallbackChallenges.find(
-                (c) => (row.slug && c.slug === row.slug) || c.id === row.id,
-              )
-            : undefined;
+        return (
+          (challengesRes.data ?? []) as unknown as Partial<ChallengeRecord>[]
+        ).map((row) => {
+          const fallback =
+            includeSecrets && !useAdmin
+              ? this.fallbackChallenges.find(
+                  (c) => (row.slug && c.slug === row.slug) || c.id === row.id,
+                )
+              : undefined;
 
-        const mapped: ChallengeRecord = {
-          ...(row as ChallengeRecord),
-          module_slug: row.module_id
-            ? moduleSlugById.get(row.module_id) ?? null
-            : null,
-          lesson_slug: row.lesson_id
-            ? lessonSlugById.get(row.lesson_id) ?? null
-            : null,
-          solution: includeSecrets
-            ? row.solution !== undefined
-              ? row.solution
-              : (fallback?.solution ?? null)
-            : null,
-          test_cases: includeSecrets
-            ? row.test_cases !== undefined
-              ? row.test_cases
-              : (fallback?.test_cases ?? [])
-            : [],
-        };
-        return mapped;
+          const mapped: ChallengeRecord = {
+            ...(row as ChallengeRecord),
+            module_slug: row.module_id
+              ? moduleSlugById.get(row.module_id) ?? null
+              : null,
+            lesson_slug: row.lesson_id
+              ? lessonSlugById.get(row.lesson_id) ?? null
+              : null,
+            solution: includeSecrets
+              ? row.solution !== undefined
+                ? row.solution
+                : (fallback?.solution ?? null)
+              : null,
+            test_cases: includeSecrets
+              ? row.test_cases !== undefined
+                ? row.test_cases
+                : (fallback?.test_cases ?? [])
+              : [],
+          };
+          return mapped;
+        });
       },
     );
 
@@ -341,7 +352,9 @@ export class ChallengesService {
       throw new Error("A Supabase access token is required.");
     }
 
-    const client = this.supabase.getUserClient(dto.accessToken);
+    const client = this.supabase.isAdminConfigured
+      ? this.supabase.getAdminClient()
+      : this.supabase.getUserClient(dto.accessToken);
 
     const fetchExisting = async (): Promise<UserChallengeProgressRecord | null> => {
       const { data, error } = await client

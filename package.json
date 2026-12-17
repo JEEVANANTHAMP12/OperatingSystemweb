@@ -18,7 +18,7 @@
     "start:frontend": "npm run start --workspace @os-learn/frontend",
     "start:backend": "npm run start --workspace @os-learn/backend",
     "lint": "npm run lint --workspace @os-learn/frontend",
-    "test": "npm test --workspace @os-learn/backend",
+    "test": "npm test --workspace @os-learn/backend && npm test --workspace @os-learn/frontend",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "db:seed": "dotenv -e backend/.env -- npm run db:seed --workspace @os-learn/frontend"
   },

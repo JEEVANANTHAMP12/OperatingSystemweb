@@ -3,6 +3,7 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { Cpu, Loader2 } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
+import { safeRedirectPath } from "@/lib/redirect";
 import { createClient } from "@/lib/supabase/client";
 
 const EMAIL_OTP_TYPES = new Set<EmailOtpType>([
@@ -14,19 +15,7 @@ const EMAIL_OTP_TYPES = new Set<EmailOtpType>([
   "email",
 ]);
 
-function safeNext(value: string | null): string {
-  if (
-    value &&
-    value.startsWith("/") &&
-    !value.startsWith("//") &&
-    !value.includes("\\") &&
-    !value.includes("..") &&
-    !/[^\x20-\x7E]/.test(value)
-  ) {
-    return value;
-  }
-  return "/dashboard";
-}
+const safeNext = safeRedirectPath;
 
 export function AuthCallbackPage() {
   const [searchParams] = useSearchParams();

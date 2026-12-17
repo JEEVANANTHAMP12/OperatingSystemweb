@@ -1,6 +1,9 @@
 import type { ProgressRecord } from "../types/entities";
+import { InMemoryCacheStore, type CacheStore } from "./cache.service";
 import { LessonsService } from "./lessons.service";
 import { SupabaseService } from "./supabase.service";
+
+const CURRICULUM_CACHE_TTL_MS = 5 * 60_000;
 
 const PROGRESS_COLUMNS =
   "id, user_id, lesson_id, completed, completed_at, created_at, updated_at";
@@ -13,6 +16,7 @@ export class ProgressService {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly lessons: LessonsService,
+    private readonly cache: CacheStore = new InMemoryCacheStore(128),
   ) {}
 
   async list(
@@ -67,8 +71,10 @@ export class ProgressService {
       localLesson?.slug ?? lessonIdOrSlug.replace(/^lesson-/, ""),
     );
 
-    const client = this.supabase.getUserClient(accessToken);
-    const { data, error } = await client
+    const writer = this.supabase.isAdminConfigured
+      ? this.supabase.getAdminClient()
+      : this.supabase.getUserClient(accessToken);
+    const { data, error } = await writer
       .from("progress")
       .upsert(
         {
@@ -144,32 +150,38 @@ export class ProgressService {
   private async codeLessonIdMap(
     accessToken: string,
   ): Promise<Map<string, string>> {
-    const map = new Map<string, string>();
-    const codeIdBySlug = new Map<string, string>();
-    for (const lesson of this.lessons.findAll()) {
-      codeIdBySlug.set(lesson.slug, lesson.id);
-    }
+    return this.cache.getOrSet(
+      "progress:lesson-id-map",
+      CURRICULUM_CACHE_TTL_MS,
+      async () => {
+        const map = new Map<string, string>();
+        const codeIdBySlug = new Map<string, string>();
+        for (const lesson of this.lessons.findAll()) {
+          codeIdBySlug.set(lesson.slug, lesson.id);
+        }
 
-    const reader = this.supabase.isAdminConfigured
-      ? this.supabase.getAdminClient()
-      : this.supabase.getUserClient(accessToken);
+        const reader = this.supabase.isAdminConfigured
+          ? this.supabase.getAdminClient()
+          : this.supabase.getUserClient(accessToken);
 
-    const { data, error } = await reader
-      .from("lessons")
-      .select("id, slug")
-      .limit(10_000);
+        const { data, error } = await reader
+          .from("lessons")
+          .select("id, slug")
+          .limit(10_000);
 
-    if (error) {
-      throw new Error(error.message);
-    }
+        if (error) {
+          throw new Error(error.message);
+        }
 
-    for (const row of (data ?? []) as { id: string; slug: string }[]) {
-      map.set(
-        row.id,
-        codeIdBySlug.get(row.slug) ?? `${CODE_LESSON_PREFIX}${row.slug}`,
-      );
-    }
+        for (const row of (data ?? []) as { id: string; slug: string }[]) {
+          map.set(
+            row.id,
+            codeIdBySlug.get(row.slug) ?? `${CODE_LESSON_PREFIX}${row.slug}`,
+          );
+        }
 
-    return map;
+        return map;
+      },
+    );
   }
 }

@@ -72,11 +72,16 @@ export const config = {
       .split(",")
       .map((o) => o.trim().replace(/\/+$/, ""))
       .filter(Boolean);
-    return origins.length > 0
-      ? origins
-      : [
-          "https://operatingsystemcource.vercel.app",
-          "http://localhost:3000",
-        ];
+    if (origins.length > 0) return origins;
+    if (process.env.NODE_ENV === "production") {
+      console.warn(
+        "CORS_ORIGINS is not set in production; defaulting to production origin only.",
+      );
+      return ["https://operatingsystemcource.vercel.app"];
+    }
+    return [
+      "https://operatingsystemcource.vercel.app",
+      "http://localhost:3000",
+    ];
   })(),
 };

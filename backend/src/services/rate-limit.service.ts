@@ -83,7 +83,8 @@ export function classify(req: IncomingMessage, options: RateLimitOptions): Rule 
   if (
     path.startsWith("/api/auth/") ||
     path.startsWith("/api/presence/") ||
-    path.startsWith("/api/admin/")
+    path.startsWith("/api/admin/") ||
+    path.startsWith("/api/certifications/verify/")
   ) {
     return { name: "auth", max: options.authMax };
   }
@@ -131,12 +132,13 @@ export function createRateLimiter(options: RateLimitOptions) {
     if (!options.enabled) return true;
 
     let verifiedUserId: string | null = null;
+    let isAdminUser = false;
     const token = bearerToken(req);
     if (token && options.tokenVerifier?.isConfigured) {
       try {
         const payload = await options.tokenVerifier.verify(token);
         if (hasAdminPayload(payload)) {
-          return true;
+          isAdminUser = true;
         }
         if (typeof payload.sub === "string" && payload.sub.length > 0) {
           verifiedUserId = payload.sub;
@@ -150,6 +152,7 @@ export function createRateLimiter(options: RateLimitOptions) {
     cleanup(now);
     const rule = classify(req, options);
     if (!rule) return true;
+    const effectiveMax = isAdminUser ? Math.max(rule.max * 4, 600) : rule.max;
 
     const key = `${rule.name}:${subjectOf(req, verifiedUserId, trustProxy)}`;
     if (!hits.has(key) && hits.size >= MAX_TRACKED_KEYS) {
@@ -162,16 +165,16 @@ export function createRateLimiter(options: RateLimitOptions) {
 
     const windowStart = now - options.windowMs;
     const timestamps = (hits.get(key) ?? []).filter((time) => time > windowStart);
-    const allowed = timestamps.length < rule.max;
+    const allowed = timestamps.length < effectiveMax;
 
     if (allowed) timestamps.push(now);
     hits.set(key, timestamps);
 
     const resetAt = (timestamps[0] ?? now) + options.windowMs;
-    const remaining = Math.max(0, rule.max - timestamps.length);
+    const remaining = Math.max(0, effectiveMax - timestamps.length);
     const retrySeconds = Math.max(1, Math.ceil((resetAt - now) / 1000));
 
-    res.setHeader("RateLimit-Limit", String(rule.max));
+    res.setHeader("RateLimit-Limit", String(effectiveMax));
     res.setHeader("RateLimit-Remaining", String(remaining));
     res.setHeader("RateLimit-Reset", String(Math.ceil((resetAt - now) / 1000)));
 

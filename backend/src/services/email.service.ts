@@ -137,11 +137,12 @@ export class EmailService {
   }
 
   async sendWelcomeEmail(params: { to: string; name: string }): Promise<void> {
-    const safeName = escapeHtml(params.name);
+    const cleanName = params.name.replace(/[\r\n\0]+/g, " ").trim() || "Learner";
+    const safeName = escapeHtml(cleanName);
     const learnUrl = `${this.appUrl}/learn`;
-    const subject = `Welcome to OS.learn, ${params.name}!`;
+    const subject = `Welcome to OS.learn, ${cleanName}!`;
     const text = [
-      `Hi ${params.name},`,
+      `Hi ${cleanName},`,
       "",
       "Welcome to OS.learn! Your account is verified and ready.",
       "Explore 10 structured modules, 39 lessons, and interactive kernel challenges — all synced to your profile.",
@@ -150,7 +151,7 @@ export class EmailService {
     ].join("\n");
 
     const html = renderEmailShell(
-      `Welcome to OS.learn, ${params.name}!`,
+      `Welcome to OS.learn, ${cleanName}!`,
       `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#334155;">Hi ${safeName},</p>
       <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#334155;">Your OS.learn account is verified and ready. Dive into 10 structured modules, 39 lessons, and interactive kernel challenges — your progress, XP, and certificates stay synced automatically.</p>
       <p style="margin:24px 0 8px;">

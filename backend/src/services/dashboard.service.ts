@@ -1,6 +1,8 @@
+import { calculateLearningStreak, LESSON_XP } from "../lib/domain";
+import { InMemoryCacheStore, type CacheStore } from "./cache.service";
 import type { SupabaseService } from "./supabase.service";
 
-const LESSON_XP = 10;
+const STATIC_CURRICULUM_TTL_MS = 5 * 60_000;
 
 type ModuleRow = {
   id: string;
@@ -121,32 +123,57 @@ function pct(completed: number, total: number): number {
   return Math.round((completed / total) * 100);
 }
 
-function dayKey(value: string): string {
-  return new Date(value).toISOString().slice(0, 10);
-}
-
-function calculateStreak(dates: string[]): number {
-  const days = new Set(dates.filter(Boolean).map(dayKey));
-  if (days.size === 0) return 0;
-
-  const cursor = new Date();
-  cursor.setUTCHours(0, 0, 0, 0);
-
-  if (!days.has(cursor.toISOString().slice(0, 10))) {
-    cursor.setUTCDate(cursor.getUTCDate() - 1);
-  }
-
-  let streak = 0;
-  while (days.has(cursor.toISOString().slice(0, 10))) {
-    streak += 1;
-    cursor.setUTCDate(cursor.getUTCDate() - 1);
-  }
-
-  return streak;
-}
-
 export class DashboardService {
-  constructor(private readonly supabase: SupabaseService) {}
+  constructor(
+    private readonly supabase: SupabaseService,
+    private readonly cache: CacheStore = new InMemoryCacheStore(64),
+  ) {}
+
+  private async getStaticCurriculum(accessToken: string): Promise<{
+    modules: ModuleRow[];
+    lessons: LessonRow[];
+    challenges: ChallengeRow[];
+  }> {
+    return this.cache.getOrSet(
+      "dashboard:static-curriculum",
+      STATIC_CURRICULUM_TTL_MS,
+      async () => {
+        const reader = this.supabase.isAdminConfigured
+          ? this.supabase.getAdminClient()
+          : this.supabase.getUserClient(accessToken);
+
+        const [modulesResult, lessonsResult, challengesResult] =
+          await Promise.all([
+            reader
+              .from("modules")
+              .select("id, title, slug, description, order")
+              .order("order", { ascending: true }),
+            reader
+              .from("lessons")
+              .select(
+                "id, module_id, title, slug, description, duration, level, order",
+              )
+              .order("order", { ascending: true }),
+            reader
+              .from("challenges")
+              .select("id, module_id, lesson_id, title, xp_points, order_index")
+              .order("order_index", { ascending: true }),
+          ]);
+
+        const firstError =
+          modulesResult.error ?? lessonsResult.error ?? challengesResult.error;
+        if (firstError) {
+          throw new Error(firstError.message);
+        }
+
+        return {
+          modules: (modulesResult.data ?? []) as ModuleRow[],
+          lessons: (lessonsResult.data ?? []) as LessonRow[],
+          challenges: (challengesResult.data ?? []) as ChallengeRow[],
+        };
+      },
+    );
+  }
 
   async getForUser(
     userId: string,
@@ -155,23 +182,14 @@ export class DashboardService {
     const client = this.supabase.getUserClient(accessToken);
 
     const [
-      modulesResult,
-      lessonsResult,
+      { modules, lessons, challenges },
       progressResult,
       challengeProgressResult,
-      challengesResult,
       certificationsResult,
       userBadgesResult,
       profileResult,
     ] = await Promise.all([
-      client
-        .from("modules")
-        .select("id, title, slug, description, order")
-        .order("order", { ascending: true }),
-      client
-        .from("lessons")
-        .select("id, module_id, title, slug, description, duration, level, order")
-        .order("order", { ascending: true }),
+      this.getStaticCurriculum(accessToken),
       client
         .from("progress")
         .select("lesson_id, completed, completed_at")
@@ -180,10 +198,6 @@ export class DashboardService {
         .from("user_challenge_progress")
         .select("challenge_id, completed, completed_at")
         .eq("user_id", userId),
-      client
-        .from("challenges")
-        .select("id, module_id, lesson_id, title, xp_points, order_index")
-        .order("order_index", { ascending: true }),
       client
         .from("certifications")
         .select("id, module_id, certificate_code, issued_at")
@@ -200,11 +214,8 @@ export class DashboardService {
     ]);
 
     const firstError =
-      modulesResult.error ??
-      lessonsResult.error ??
       progressResult.error ??
       challengeProgressResult.error ??
-      challengesResult.error ??
       certificationsResult.error ??
       userBadgesResult.error ??
       profileResult.error;
@@ -213,12 +224,9 @@ export class DashboardService {
       throw new Error(firstError.message);
     }
 
-    const modules = (modulesResult.data ?? []) as ModuleRow[];
-    const lessons = (lessonsResult.data ?? []) as LessonRow[];
     const progress = (progressResult.data ?? []) as ProgressRow[];
     const challengeProgress = (challengeProgressResult.data ??
       []) as ChallengeProgressRow[];
-    const challenges = (challengesResult.data ?? []) as ChallengeRow[];
     const certifications = (certificationsResult.data ??
       []) as CertificationRow[];
     const userBadges = (userBadgesResult.data ?? []) as UserBadgeRow[];
@@ -348,7 +356,7 @@ export class DashboardService {
         lessonsTotal: lessons.length,
         xpEarned: completedLessons.length * LESSON_XP + challengeXp,
         minutesLearned,
-        streakDays: calculateStreak(streakDates),
+        streakDays: calculateLearningStreak(streakDates),
         challengesCompleted: completedChallenges.length,
         certificationsEarned: certifications.length,
         badgesEarned: userBadges.length,

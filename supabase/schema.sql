@@ -178,7 +178,7 @@ grant select on public.profiles to authenticated;
 revoke update on public.profiles from authenticated;
 grant update (full_name, avatar_url) on public.profiles to authenticated;
 grant select, insert, update, delete on public.profiles to service_role;
-grant select, insert, update, delete on public.progress to authenticated;
+grant select on public.progress to authenticated;
 grant select, insert, update, delete on public.progress to service_role;
 
 alter table public.profiles enable row level security;
@@ -216,23 +216,8 @@ create policy "Users can view their own progress"
   using ((select auth.uid()) = user_id);
 
 drop policy if exists "Users can insert their own progress" on public.progress;
-create policy "Users can insert their own progress"
-  on public.progress for insert
-  to authenticated
-  with check ((select auth.uid()) = user_id);
-
 drop policy if exists "Users can update their own progress" on public.progress;
-create policy "Users can update their own progress"
-  on public.progress for update
-  to authenticated
-  using ((select auth.uid()) = user_id)
-  with check ((select auth.uid()) = user_id);
-
 drop policy if exists "Users can delete their own progress" on public.progress;
-create policy "Users can delete their own progress"
-  on public.progress for delete
-  to authenticated
-  using ((select auth.uid()) = user_id);
 
 -- ---------------------------------------------------------------------------
 -- Challenge tables (freeCodeCamp-style interactive challenges)
@@ -307,7 +292,12 @@ create index if not exists user_challenge_progress_challenge_id_idx on public.us
 create index if not exists certifications_user_id_idx on public.certifications (user_id);
 create index if not exists certifications_module_id_idx on public.certifications (module_id);
 create index if not exists user_badges_user_id_idx on public.user_badges (user_id);
-create index if not exists user_badges_badge_id_idx on public.user_badges (badge_id);
+create index if not exists progress_user_completed_idx
+  on public.progress (user_id, completed_at desc)
+  where completed = true;
+create index if not exists user_challenge_progress_user_completed_idx
+  on public.user_challenge_progress (user_id, completed_at desc)
+  where completed = true;
 
 -- ---------------------------------------------------------------------------
 -- Triggers for new tables
@@ -344,7 +334,7 @@ grant select (
   updated_at
 ) on public.challenges to anon, authenticated;
 grant select, insert, update, delete on public.challenges to service_role;
-grant select, insert, update, delete on public.user_challenge_progress to authenticated;
+grant select on public.user_challenge_progress to authenticated;
 grant select, insert, update, delete on public.user_challenge_progress to service_role;
 grant select on public.certifications to authenticated;
 grant select, insert, update, delete on public.certifications to service_role;
@@ -371,17 +361,7 @@ create policy "Users can view their own challenge progress"
   using ((select auth.uid()) = user_id);
 
 drop policy if exists "Users can insert their own challenge progress" on public.user_challenge_progress;
-create policy "Users can insert their own challenge progress"
-  on public.user_challenge_progress for insert
-  to authenticated
-  with check ((select auth.uid()) = user_id);
-
 drop policy if exists "Users can update their own challenge progress" on public.user_challenge_progress;
-create policy "Users can update their own challenge progress"
-  on public.user_challenge_progress for update
-  to authenticated
-  using ((select auth.uid()) = user_id)
-  with check ((select auth.uid()) = user_id);
 
 drop policy if exists "Users can view their own certifications" on public.certifications;
 create policy "Users can view their own certifications"

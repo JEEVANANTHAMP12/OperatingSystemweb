@@ -458,37 +458,19 @@ export class AdminService {
     const page = Math.max(1, options.page ?? 1);
     const perPage = Math.min(100, Math.max(1, options.perPage ?? 20));
 
-    const [{ users: rawUsers }, profiles, progress, challengeProgress] =
-      await Promise.all([
-        this.listAuthUsers(),
-        this.fetchProfiles(),
-        this.fetchProgress(),
-        this.fetchChallengeProgress(),
-      ]);
+    const [{ users: rawUsers }, profiles] = await Promise.all([
+      this.listAuthUsers(),
+      this.fetchProfiles(),
+    ]);
 
     const nameById = new Map(profiles.map((p) => [p.id, p.full_name]));
-    const lessonsByUser = new Map<string, number>();
-    for (const row of progress) {
-      if (!row.completed) continue;
-      lessonsByUser.set(row.user_id, (lessonsByUser.get(row.user_id) ?? 0) + 1);
-    }
-    const challengesByUser = new Map<string, number>();
-    for (const row of challengeProgress) {
-      if (!row.completed) continue;
-      challengesByUser.set(
-        row.user_id,
-        (challengesByUser.get(row.user_id) ?? 0) + 1,
-      );
-    }
 
-    const allUsers: AdminUserRow[] = rawUsers
+    const filteredUsers = rawUsers
       .map((user) => {
         const summary = toAuthSummary(user);
         return {
           ...summary,
           fullName: nameById.get(summary.id) ?? null,
-          lessonsCompleted: lessonsByUser.get(summary.id) ?? 0,
-          challengesCompleted: challengesByUser.get(summary.id) ?? 0,
         };
       })
       .filter((user) => {
@@ -500,18 +482,30 @@ export class AdminService {
       })
       .sort((a, b) => (toMs(b.createdAt) ?? 0) - (toMs(a.createdAt) ?? 0));
 
-    const total = allUsers.length;
+    const total = filteredUsers.length;
     const totalPages = Math.max(1, Math.ceil(total / perPage));
     const clampedPage = Math.min(page, totalPages);
     const start = (clampedPage - 1) * perPage;
+    const pageUsers = filteredUsers.slice(start, start + perPage);
+
+    const countsByUser = await this.fetchUserProgressCounts(
+      pageUsers.map((u) => u.id).filter(Boolean),
+    );
 
     return {
-      users: allUsers.slice(start, start + perPage),
+      users: pageUsers.map((user) => {
+        const counts = countsByUser.get(user.id);
+        return {
+          ...user,
+          lessonsCompleted: counts?.lessonsCompleted ?? 0,
+          challengesCompleted: counts?.challengesCompleted ?? 0,
+        };
+      }),
       total,
       page: clampedPage,
       perPage,
       totalPages,
-      admins: allUsers.filter((user) => user.isAdmin).length,
+      admins: filteredUsers.filter((user) => user.isAdmin).length,
       search: options.search ?? "",
     };
   }
@@ -578,17 +572,12 @@ export class AdminService {
   }
 
   async getAnalytics(): Promise<AdminAnalytics> {
-    const [auth, progress, challengeProgress, modules, lessons] =
-      await Promise.all([
-        this.listAuthUsers(),
-        this.fetchProgress(),
-        this.fetchChallengeProgress(),
-        this.fetchModules(),
-        this.fetchLessons(),
-      ]);
-
-    const certifications = await this.countRows("certifications");
-    const badgesAwarded = await this.countRows("user_badges");
+    const [auth, modules, lessons, summaryRpc] = await Promise.all([
+      this.listAuthUsers(),
+      this.fetchModules(),
+      this.fetchLessons(),
+      this.fetchLearningSummaryRpc(),
+    ]);
 
     const now = Date.now();
     const users = auth.users.map(toAuthSummary);
@@ -623,6 +612,72 @@ export class AdminService {
       const date = new Date(now - offset * DAY_MS).toISOString().slice(0, 10);
       signupsByDay.push({ date, count: signupBuckets.get(date) ?? 0 });
     }
+
+    const possibleCompletions = users.length * lessons.length;
+
+    if (summaryRpc) {
+      const completedByModule = new Map<string, number>(
+        summaryRpc.module_completions.map((m) => [m.module_id, m.completed]),
+      );
+      const moduleStats = modules
+        .map((mod) => {
+          const moduleLessons = lessons.filter((l) => l.module_id === mod.id);
+          const completed = completedByModule.get(mod.id) ?? 0;
+          const possible = users.length * moduleLessons.length;
+          return {
+            id: mod.id,
+            title: mod.title,
+            slug: mod.slug,
+            lessons: moduleLessons.length,
+            completed,
+            completionRatePct: pct(completed, possible),
+          };
+        })
+        .sort((a, b) => a.title.localeCompare(b.title));
+
+      return {
+        generatedAt: new Date().toISOString(),
+        users: {
+          total: users.length,
+          confirmed: users.filter((u) => u.confirmed).length,
+          admins: users.filter((u) => u.isAdmin).length,
+          active7d,
+          active30d,
+          new7d,
+          new30d,
+        },
+        signupsByDay,
+        learning: {
+          modulesTotal: modules.length,
+          lessonsTotal: lessons.length,
+          progressRows: summaryRpc.progress_rows,
+          lessonsCompleted: summaryRpc.lessons_completed,
+          learnersWithProgress: summaryRpc.learners_with_progress,
+          completionRatePct: pct(
+            summaryRpc.lessons_completed,
+            possibleCompletions,
+          ),
+          challengesAttempted: summaryRpc.challenges_attempted,
+          challengesCompleted: summaryRpc.challenges_completed,
+          certifications: summaryRpc.certifications,
+          badgesAwarded: summaryRpc.badges_awarded,
+        },
+        modules: moduleStats,
+        recentActivity: summaryRpc.recent_activity.map((act) => ({
+          userEmail: emails.get(act.user_id) ?? null,
+          lessonTitle: act.lesson_title ?? "Unknown lesson",
+          completedAt: act.completed_at,
+        })),
+      };
+    }
+
+    const [progress, challengeProgress, certifications, badgesAwarded] =
+      await Promise.all([
+        this.fetchProgress(),
+        this.fetchChallengeProgress(),
+        this.countRows("certifications"),
+        this.countRows("user_badges"),
+      ]);
 
     const lessonsById = new Map(lessons.map((lesson) => [lesson.id, lesson]));
     const completedRows = progress.filter((row) => row.completed);
@@ -666,7 +721,6 @@ export class AdminService {
       }));
 
     const learnersWithProgress = new Set(progress.map((row) => row.user_id)).size;
-    const possibleCompletions = users.length * lessons.length;
 
     return {
       generatedAt: new Date().toISOString(),
@@ -860,21 +914,121 @@ export class AdminService {
     }
 
     try {
-      const { data, error } = await this.supabase
-        .getAdminClient()
-        .auth.admin.listUsers({ page: 1, perPage: 1000 });
+      const adminAuth = this.supabase.getAdminClient().auth.admin;
+      const allUsers: AuthUserLike[] = [];
+      const perPage = 1000;
+      const maxPages = 20;
 
-      if (error) {
-        return { users: [], ok: false };
+      for (let page = 1; page <= maxPages; page += 1) {
+        const { data, error } = await adminAuth.listUsers({ page, perPage });
+        if (error) {
+          return page === 1
+            ? { users: [], ok: false }
+            : { users: allUsers, ok: true };
+        }
+
+        const batch = Array.isArray(data)
+          ? (data as AuthUserLike[])
+          : ((data?.users ?? []) as AuthUserLike[]);
+        allUsers.push(...batch);
+        if (batch.length < perPage) break;
       }
 
-      const users = Array.isArray(data)
-        ? (data as AuthUserLike[])
-        : ((data?.users ?? []) as AuthUserLike[]);
-
-      return { users, ok: true };
+      return { users: allUsers, ok: true };
     } catch {
       return { users: [], ok: false };
+    }
+  }
+
+  private async fetchUserProgressCounts(
+    userIds: string[],
+  ): Promise<Map<string, { lessonsCompleted: number; challengesCompleted: number }>> {
+    const result = new Map<
+      string,
+      { lessonsCompleted: number; challengesCompleted: number }
+    >();
+    if (!this.supabase.isAdminConfigured || userIds.length === 0) {
+      return result;
+    }
+
+    const client = this.supabase.getAdminClient();
+    try {
+      const { data, error } = await client.rpc("admin_user_progress_counts", {
+        target_user_ids: userIds,
+      });
+      if (!error && Array.isArray(data)) {
+        for (const row of data as Array<{
+          user_id: string;
+          lessons_completed: number;
+          challenges_completed: number;
+        }>) {
+          result.set(row.user_id, {
+            lessonsCompleted: Number(row.lessons_completed) || 0,
+            challengesCompleted: Number(row.challenges_completed) || 0,
+          });
+        }
+        return result;
+      }
+    } catch {
+      // Fall back to scoped `.in()` queries if migration RPC is not yet deployed.
+    }
+
+    const [progRes, chalRes] = await Promise.all([
+      client
+        .from("progress")
+        .select("user_id")
+        .in("user_id", userIds)
+        .eq("completed", true),
+      client
+        .from("user_challenge_progress")
+        .select("user_id")
+        .in("user_id", userIds)
+        .eq("completed", true),
+    ]);
+
+    for (const row of (progRes.data ?? []) as { user_id: string }[]) {
+      const entry = result.get(row.user_id) ?? {
+        lessonsCompleted: 0,
+        challengesCompleted: 0,
+      };
+      entry.lessonsCompleted += 1;
+      result.set(row.user_id, entry);
+    }
+    for (const row of (chalRes.data ?? []) as { user_id: string }[]) {
+      const entry = result.get(row.user_id) ?? {
+        lessonsCompleted: 0,
+        challengesCompleted: 0,
+      };
+      entry.challengesCompleted += 1;
+      result.set(row.user_id, entry);
+    }
+    return result;
+  }
+
+  private async fetchLearningSummaryRpc(): Promise<{
+    progress_rows: number;
+    lessons_completed: number;
+    learners_with_progress: number;
+    challenges_attempted: number;
+    challenges_completed: number;
+    certifications: number;
+    badges_awarded: number;
+    module_completions: { module_id: string; completed: number }[];
+    recent_activity: {
+      user_id: string;
+      lesson_title: string;
+      completed_at: string;
+    }[];
+  } | null> {
+    if (!this.supabase.isAdminConfigured) return null;
+    try {
+      const { data, error } = await this.supabase
+        .getAdminClient()
+        .rpc("admin_learning_summary");
+      if (error || !data || typeof data !== "object") return null;
+      return data as any;
+    } catch {
+      return null;
     }
   }
 
