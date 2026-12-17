@@ -3,110 +3,72 @@ import { Cpu } from "lucide-react";
 
 import { GithubIcon } from "@/components/github-icon";
 
+const GITHUB_URL = "https://github.com/JEEVANANTHAMP12/OperatingSystemweb";
+
 export function SiteFooter() {
   return (
-    <footer className="border-t border-border/60 bg-muted/20">
-      <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr] lg:px-8">
-        <div>
-          <Link to="/" className="flex items-center gap-2.5 text-sm font-semibold">
-            <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground">
-              <Cpu className="size-4" />
-            </span>
+    <footer className="border-t border-[var(--landing-border)] bg-[var(--landing-bg)] py-10">
+      <div className="mx-auto flex max-w-[1200px] flex-col items-start justify-between gap-6 px-4 sm:px-6 lg:flex-row lg:items-center">
+        <div className="flex shrink-0 items-center gap-2.5 whitespace-nowrap">
+          <span className="flex size-8 items-center justify-center rounded-lg bg-[var(--landing-surface)] text-[var(--landing-blue-ink)]">
+            <Cpu className="size-4" />
+          </span>
+          <span className="landing-display text-[15px] font-medium text-[var(--landing-ink)]">
             OS.learn
+          </span>
+          <span className="text-xs text-[var(--landing-muted)]">
+            &middot; Interactive OS Course
+          </span>
+        </div>
+
+        <nav
+          aria-label="Footer navigation"
+          className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-[var(--landing-muted)]"
+        >
+          <a
+            href="#overview"
+            className="whitespace-nowrap transition-colors hover:text-[var(--landing-ink)]"
+          >
+            Overview
+          </a>
+          <a
+            href="#features"
+            className="whitespace-nowrap transition-colors hover:text-[var(--landing-ink)]"
+          >
+            Features
+          </a>
+          <a
+            href="#curriculum"
+            className="whitespace-nowrap transition-colors hover:text-[var(--landing-ink)]"
+          >
+            Curriculum
+          </a>
+          <a
+            href="#faq"
+            className="whitespace-nowrap transition-colors hover:text-[var(--landing-ink)]"
+          >
+            FAQ
+          </a>
+          <Link
+            to="/learn"
+            className="whitespace-nowrap transition-colors hover:text-[var(--landing-ink)]"
+          >
+            Lessons
           </Link>
-          <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">
-            A free, code-first operating systems course. Built for curious developers
-            who want to understand what the kernel actually does.
-          </p>
-        </div>
+          <a
+            href={GITHUB_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap transition-colors hover:text-[var(--landing-ink)]"
+          >
+            <GithubIcon className="size-3.5" />
+            <span>GitHub</span>
+          </a>
+        </nav>
 
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-            Learn
-          </p>
-          <ul className="mt-3 space-y-2 text-sm">
-            <li>
-              <Link to="/learn" className="text-muted-foreground hover:text-foreground">
-                All lessons
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/curriculum"
-                className="text-muted-foreground hover:text-foreground"
-              >
-                Curriculum
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/learn/intro-to-cpu-scheduling"
-                className="text-muted-foreground hover:text-foreground"
-              >
-                Process scheduling
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/learn/intro-to-virtual-memory"
-                className="text-muted-foreground hover:text-foreground"
-              >
-                Virtual memory
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/learn/file-concepts"
-                className="text-muted-foreground hover:text-foreground"
-              >
-                File systems
-              </Link>
-            </li>
-          </ul>
-        </div>
-
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-            Account
-          </p>
-          <ul className="mt-3 space-y-2 text-sm">
-            <li>
-              <Link to="/register" className="text-muted-foreground hover:text-foreground">
-                Create free account
-              </Link>
-            </li>
-            <li>
-              <Link to="/login" className="text-muted-foreground hover:text-foreground">
-                Sign in
-              </Link>
-            </li>
-            <li>
-              <Link to="/dashboard" className="text-muted-foreground hover:text-foreground">
-                Dashboard
-              </Link>
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      <div className="border-t border-border/60">
-        <div className="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-2 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:px-6 lg:px-8">
-          <p>© {new Date().getFullYear()} OS Learn. Free forever.</p>
-          <div className="flex items-center gap-4">
-            <a
-              href="https://github.com/JEEVANANTHAMP12/OperatingSystemweb"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
-            >
-              <GithubIcon className="size-3.5" />
-              Source
-            </a>
-            <p className="hidden sm:block">
-              Made for people who ask “but how does it actually work?”
-            </p>
-          </div>
-        </div>
+        <p className="shrink-0 whitespace-nowrap text-xs text-[var(--landing-muted)]">
+          10 Modules &bull; 39 Lessons &bull; Free Forever
+        </p>
       </div>
     </footer>
   );

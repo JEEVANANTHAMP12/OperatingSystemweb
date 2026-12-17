@@ -1,9 +1,16 @@
-import { BookOpen, Layers, LayoutDashboard, User } from "lucide-react";
+import { BookOpen, Layers, LayoutDashboard, User, type LucideIcon } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 
 import { cn } from "@/lib/utils";
 
-const NAV_ITEMS = [
+export type MobileNavItem = {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  match: (pathname: string) => boolean;
+};
+
+const DEFAULT_NAV_ITEMS: MobileNavItem[] = [
   {
     to: "/dashboard",
     label: "Dashboard",
@@ -32,7 +39,11 @@ const NAV_ITEMS = [
 ];
 
 /** Fixed bottom navigation bar shown only on mobile screens (< md). */
-export function MobileBottomNav() {
+export function MobileBottomNav({
+  items = DEFAULT_NAV_ITEMS,
+}: {
+  items?: MobileNavItem[];
+}) {
   const { pathname } = useLocation();
 
   return (
@@ -40,8 +51,11 @@ export function MobileBottomNav() {
       aria-label="Mobile navigation"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-background md:hidden"
     >
-      <div className="mx-auto grid h-16 max-w-md grid-cols-4 items-center px-2">
-        {NAV_ITEMS.map((item) => {
+      <div
+        className="mx-auto grid h-16 max-w-md items-center px-2"
+        style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+      >
+        {items.map((item) => {
           const active = item.match(pathname);
           const Icon = item.icon;
           return (

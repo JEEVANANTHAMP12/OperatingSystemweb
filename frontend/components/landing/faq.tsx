@@ -2,56 +2,57 @@ import { Plus } from "lucide-react";
 
 import { SectionHeading } from "@/components/landing/section-heading";
 
-const faqs = [
+const FAQS = [
   {
-    question: "Is it really free?",
-    answer:
-      "Yes. Every module, lesson, and challenge is free. There are no paywalled lessons, no ads, and no upsell.",
+    q: "Do I need to install Linux or a virtual machine to start?",
+    a: "No. Everything runs right in your browser — interactive architecture breakdowns, execution trace walkthroughs, and concept checkpoints require zero local setup.",
   },
   {
-    question: "Do I need prior systems experience?",
-    answer:
-      "No. The path starts at Foundations with what an operating system actually does, and only assumes you can read basic code. Later modules move into scheduling, paging, concurrency, and kernel internals.",
+    q: "Is OS.learn completely free?",
+    a: "Yes. All 10 modules, 39 lessons, and interactive challenges are completely free. Creating an account lets you save completed lessons and resume where you left off across devices.",
   },
   {
-    question: "How is the curriculum structured?",
-    answer:
-      "The path covers 10 modules and 39 lessons, from OS foundations through processes, scheduling, memory, files, concurrency, networking, and security. Quiz, terminal, and code challenges help you check your understanding.",
+    q: "What prerequisites should I know beforehand?",
+    a: "Basic familiarity with functions, variables, and arrays in any programming language is enough. Hardware rings, registers, and C-style pointers are introduced visually as you go.",
   },
   {
-    question: "Can I use it for university or interview prep?",
-    answer:
-      "Yes. The curriculum covers the core material of a standard operating systems course, with short explanations you can revisit before an exam or an interview.",
+    q: "Can I jump directly to topics like Virtual Memory or Deadlocks?",
+    a: "Yes. Every module is unlocked from day one so you can either follow Module 01 through Module 10 in sequence or open the exact topic you are studying for class or interviews.",
   },
   {
-    question: "How do I keep track of progress?",
-    answer:
-      "Create a free account and your lesson progress is saved to your profile, so you can pick up exactly where you left off on any device.",
+    q: "How does progress tracking work?",
+    a: "Sign in with email or OTP and each finished lesson or passed challenge updates your synced dashboard progress automatically.",
   },
-];
+] as const;
 
 export function Faq() {
   return (
-    <section id="faq" className="border-b border-border/60">
-      <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16 lg:px-8 lg:py-24">
+    <section
+      id="faq"
+      className="mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-24"
+    >
+      <div className="reveal">
         <SectionHeading
-          title="Questions, answered."
-          description="Everything you need to know before the first lesson."
-          className="md:flex-col md:items-start"
+          eyebrow="Questions & Answers"
+          title="Frequently asked questions."
         />
 
-        <div className="divide-y divide-border/60 border-y border-border/60">
-          {faqs.map((faq) => (
-            <details key={faq.question} className="group py-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium [&::-webkit-details-marker]:hidden">
-                {faq.question}
-                <Plus className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-45" />
-              </summary>
-              <p className="mt-3 max-w-prose text-sm leading-relaxed text-muted-foreground">
-                {faq.answer}
-              </p>
-            </details>
-          ))}
+        <div className="mt-10 rounded-[32px] border border-[var(--landing-border)] bg-[var(--landing-card)] p-6 shadow-xs sm:p-10">
+          <div className="divide-y divide-[var(--landing-border)]">
+            {FAQS.map((item) => (
+              <details key={item.q} className="group py-5 first:pt-1 last:pb-1">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-left text-[15px] font-medium text-[var(--landing-ink)] sm:text-[16px]">
+                  <span>{item.q}</span>
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--landing-surface-soft)] text-[var(--landing-muted)] transition-colors group-hover:bg-[var(--landing-blue-soft)] group-hover:text-[var(--landing-blue-ink)]">
+                    <Plus className="size-4 transition-transform duration-200 group-open:rotate-45" />
+                  </span>
+                </summary>
+                <p className="mt-3 pr-10 text-sm leading-relaxed text-[var(--landing-muted)]">
+                  {item.a}
+                </p>
+              </details>
+            ))}
+          </div>
         </div>
       </div>
     </section>

@@ -1,58 +1,64 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, BookOpen, Check } from "lucide-react";
 
-import { buttonVariants } from "@/components/ui/button-variants";
 import { useAuth } from "@/lib/auth-context";
-import { cn } from "@/lib/utils";
-
-const promises = ["Free curriculum", "No credit card", "Progress saved"];
 
 export function Cta() {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
+  const isAuthenticated = Boolean(user);
+  const primaryHref = isAuthenticated
+    ? isAdmin
+      ? "/admin"
+      : "/dashboard"
+    : "/register";
 
   return (
-    <section className="border-t border-border/70 bg-muted/25">
-      <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-[1fr_auto] lg:items-center lg:px-8 lg:py-16">
-        <div className="max-w-2xl">
-          <p className="font-mono text-xs font-medium uppercase tracking-[0.12em] text-primary">
-            Next step
-          </p>
-          <h2 className="mt-3 text-balance text-2xl font-semibold tracking-tight sm:text-3xl">
-            Build a clear understanding of operating systems.
+    <section className="mx-auto max-w-[1200px] px-4 pb-20 sm:px-6 sm:pb-24">
+      <div className="reveal flex flex-col justify-between gap-8 rounded-[32px] border border-[var(--landing-border)] bg-[var(--landing-surface-soft)] px-6 py-12 sm:px-12 sm:py-16 lg:flex-row lg:items-center">
+        <div className="max-w-xl">
+          <span className="inline-flex items-center rounded-full bg-[var(--landing-blue-soft)] px-3.5 py-1 text-[11px] font-semibold tracking-wider text-[var(--landing-blue-ink)] uppercase">
+            Start Building Intuition
+          </span>
+          <h2 className="landing-display mt-4 text-balance text-3xl font-medium tracking-[-0.03em] text-[var(--landing-ink)] sm:text-[40px] sm:leading-[1.12]">
+            Ready to look inside the kernel?
           </h2>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Start with the foundations, follow real system behavior, and practice
-            concepts at your own pace.
+          <p className="mt-3.5 text-[15px] leading-relaxed text-[var(--landing-muted)] sm:text-[16px]">
+            Master processes, CPU schedulers, page tables, locks, and file
+            systems at your own pace with synced checkpoints.
           </p>
+
+          <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-[var(--landing-muted)]">
+            {[
+              "100% Free Course",
+              "No VM Setup Required",
+              "Synced Across Devices",
+            ].map((item) => (
+              <span key={item} className="inline-flex items-center gap-1.5">
+                <Check className="size-3.5 text-emerald-500" />
+                <span>{item}</span>
+              </span>
+            ))}
+          </div>
         </div>
 
-        <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
+        <div className="flex shrink-0 flex-wrap items-center gap-3">
           <Link
-            to={user ? "/learn" : "/register"}
-            className={cn(buttonVariants({ size: "lg" }), "h-11 px-5 text-sm")}
+            to={primaryHref}
+            className="inline-flex h-12 items-center gap-2 rounded-full bg-[var(--landing-btn-bg)] px-7 text-[14px] font-medium text-[var(--landing-btn-fg)] shadow-sm transition-transform hover:-translate-y-0.5"
           >
-            {user ? "Continue learning" : "Create a free account"}
+            <span>
+              {isAuthenticated ? "Open Dashboard" : "Create Free Account"}
+            </span>
             <ArrowRight className="size-4" />
           </Link>
-          <a
-            href="#curriculum"
-            className={cn(
-              buttonVariants({ variant: "outline", size: "lg" }),
-              "h-11 px-5 text-sm",
-            )}
+          <Link
+            to="/learn"
+            className="inline-flex h-12 items-center gap-2 rounded-full border border-[var(--landing-border)] bg-[var(--landing-card)] px-6 text-[14px] font-medium text-[var(--landing-ink)] shadow-xs transition-colors hover:bg-[var(--landing-surface)]"
           >
-            Review the syllabus
-          </a>
+            <BookOpen className="size-4 text-[var(--landing-blue)]" />
+            <span>Browse Lessons</span>
+          </Link>
         </div>
-
-        <ul className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground lg:col-span-2">
-          {promises.map((promise) => (
-            <li key={promise} className="flex items-center gap-2">
-              <Check className="size-3.5 text-primary" aria-hidden="true" />
-              {promise}
-            </li>
-          ))}
-        </ul>
       </div>
     </section>
   );

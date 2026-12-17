@@ -1,144 +1,314 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  ArrowDown,
   ArrowRight,
-  ArrowUpRight,
+  BookOpen,
   Cpu,
-  Database,
-  FileCode2,
-  Layers3,
-  LockKeyhole,
-  Radio,
+  HardDrive,
+  Layers,
+  Lock,
+  Pause,
+  Play,
+  ThumbsUp,
 } from "lucide-react";
 
-import { buttonVariants } from "@/components/ui/button-variants";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
 
-const systemLayers = [
-  { icon: FileCode2, label: "Your program", detail: "user space" },
-  { icon: LockKeyhole, label: "System call", detail: "the boundary" },
-  { icon: Cpu, label: "The kernel", detail: "the coordinator" },
-  { icon: Database, label: "Your hardware", detail: "memory · disk · CPU" },
-];
+const HERO_PHRASES = [
+  {
+    top: "Turn Complex Kernels",
+    bottom: "into Visual Intuition",
+  },
+  {
+    top: "Master Operating Systems",
+    bottom: "from First Principles",
+  },
+  {
+    top: "Trace Every System Call",
+    bottom: "with Live Checkpoints",
+  },
+] as const;
+
+const STUDIO_SCENES = [
+  {
+    id: "syscall",
+    label: "System Call",
+    badge: "Module 01 • Trap & Privilege",
+    title: "User Mode -> Kernel Mode Transition",
+    metric: "Ring 3 -> Ring 0",
+    rows: [
+      { key: "INT 0x80 / SYSCALL", detail: "CPU saves user RIP, RSP, RFLAGS" },
+      { key: "Vector Table", detail: "Kernel jumps to sys_read() handler" },
+      { key: "SYSRET", detail: "Restores registers & drops privilege" },
+    ],
+    icon: Cpu,
+  },
+  {
+    id: "scheduler",
+    label: "CPU Scheduler",
+    badge: "Module 03 • Time Sharing",
+    title: "Completely Fair Scheduler (CFS)",
+    metric: "4 Core vruntime",
+    rows: [
+      { key: "Red-Black Tree", detail: "Picks leftmost task with lowest vruntime" },
+      { key: "Context Switch", detail: "Swaps kernel stack & CR3 page root" },
+      { key: "Timer Interrupt", detail: "Preempts CPU-bound loop after slice" },
+    ],
+    icon: Layers,
+  },
+  {
+    id: "paging",
+    label: "Virtual Memory",
+    badge: "Module 07 • Page Tables",
+    title: "4-Level Address Translation & TLB",
+    metric: "4 KB Pages",
+    rows: [
+      { key: "TLB Lookup", detail: "99% hits resolve in a single CPU cycle" },
+      { key: "CR3 -> PML4 -> PT", detail: "Walks hardware tree on TLB miss" },
+      { key: "Page Fault (#PF)", detail: "Kernel demand-loads frame from swap" },
+    ],
+    icon: HardDrive,
+  },
+  {
+    id: "concurrency",
+    label: "Concurrency",
+    badge: "Module 04 • Locks & Atomics",
+    title: "Mutex Contention & Futex Wakeup",
+    metric: "Zero Data Races",
+    rows: [
+      { key: "CMPXCHG", detail: "Atomic test-and-set avoids torn writes" },
+      { key: "Wait Queue", detail: "Blocked threads sleep without spinning" },
+      { key: "Deadlock Check", detail: "Strict lock ordering prevents cycles" },
+    ],
+    icon: Lock,
+  },
+] as const;
 
 export function Hero() {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
+  const isAuthenticated = Boolean(user);
+  const [phraseIndex, setPhraseIndex] = useState(0);
+  const [hasCycled, setHasCycled] = useState(false);
+  const [sceneIndex, setSceneIndex] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(true);
+
+  useEffect(() => {
+    const phraseTimer = window.setInterval(() => {
+      setHasCycled(true);
+      setPhraseIndex((prev) => (prev + 1) % HERO_PHRASES.length);
+    }, 4400);
+    return () => window.clearInterval(phraseTimer);
+  }, []);
+
+  useEffect(() => {
+    if (!isPlaying) return;
+    const sceneTimer = window.setInterval(() => {
+      setSceneIndex((prev) => (prev + 1) % STUDIO_SCENES.length);
+    }, 3800);
+    return () => window.clearInterval(sceneTimer);
+  }, [isPlaying]);
+
+  const activePhrase = HERO_PHRASES[phraseIndex];
+  const activeScene = STUDIO_SCENES[sceneIndex];
+  const SceneIcon = activeScene.icon;
+  const primaryHref = isAuthenticated
+    ? isAdmin
+      ? "/admin"
+      : "/dashboard"
+    : "/register";
 
   return (
-    <section className="landing-hero relative overflow-hidden border-b border-border/70">
-      <div className="landing-hero__glow pointer-events-none absolute inset-0" aria-hidden="true" />
-      <div className="relative mx-auto grid w-full max-w-7xl items-center gap-12 px-4 pb-14 pt-16 sm:px-6 sm:pb-20 sm:pt-20 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[1fr_0.9fr] lg:gap-16 lg:px-8 lg:py-16">
-        <div className="animate-os-fade-up max-w-2xl">
-          <p className="inline-flex items-center gap-2 rounded-full border border-border bg-card/80 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground shadow-sm">
-            <span className="size-1.5 rounded-full bg-primary" />
-            A free operating systems course
-          </p>
-          <h1 className="mt-7 text-balance text-[clamp(3.2rem,7vw,6.6rem)] font-medium leading-[0.94] tracking-[-0.065em]">
-            Get curious
-            <br />
-            about the{" "}
-            <span className="font-display font-normal italic text-primary">
-              invisible.
-            </span>
-          </h1>
-          <p className="mt-7 max-w-lg text-pretty text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
-            Everything your computer does has a story underneath. Learn how
-            operating systems work—from the first process to the last byte.
-          </p>
+    <section id="overview" className="px-3 pb-10 pt-4 sm:px-6 lg:px-8">
+      <div className="relative mx-auto max-w-[1380px] overflow-hidden rounded-[32px] border border-[var(--landing-border)] bg-gradient-to-b from-[#f2f6fc] via-[#eff4fc] to-[#eaf1fb] px-4 pb-14 pt-12 shadow-xs dark:from-[#0f172a] dark:via-[#111c33] dark:to-[#13203b] sm:px-10 sm:pt-16">
+        {/* Soft atmospheric blue glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-24 h-[420px] w-[680px] -translate-x-1/2 rounded-full bg-blue-300/30 blur-[110px] dark:bg-blue-500/15"
+        />
 
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Link
-              to={user ? "/learn" : "/register"}
+        {/* Hero Copy */}
+        <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center text-center">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[var(--landing-border)] bg-[var(--landing-card)]/90 px-4 py-1.5 text-xs font-medium text-[var(--landing-ink)] shadow-xs backdrop-blur-sm">
+            <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span>10 Modules &bull; 39 Lessons &bull; Free Interactive Course</span>
+          </div>
+
+          <h1 className="landing-display mt-7 text-balance text-[36px] font-medium leading-[1.08] tracking-[-0.03em] text-[var(--landing-ink)] sm:text-[56px] lg:text-[64px]">
+            <span
+              key={`top-${phraseIndex}`}
+              className={cn("block", hasCycled && "cycle-text")}
+            >
+              {activePhrase.top}
+            </span>
+            <span
+              key={`bottom-${phraseIndex}`}
               className={cn(
-                buttonVariants({ size: "lg" }),
-                "group h-12 rounded-full px-6 text-sm",
+                "block bg-gradient-to-r from-[#3b82f6] to-[#2563eb] bg-clip-text text-transparent dark:from-[#60a5fa] dark:to-[#3b82f6]",
+                hasCycled && "cycle-text",
               )}
             >
-              Start learning for free
-              <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+              {activePhrase.bottom}
+            </span>
+          </h1>
+
+          <p className="mt-5 max-w-xl text-pretty text-[15px] leading-relaxed text-[var(--landing-muted)] sm:text-[17px]">
+            Understand how an operating system boots, schedules CPU time, isolates
+            virtual memory, and persists files &mdash; with visual walkthroughs
+            and synced progress.
+          </p>
+
+          {/* Dual Pill CTAs */}
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              to={primaryHref}
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--landing-btn-bg)] px-6 text-[14px] font-medium text-[var(--landing-btn-fg)] shadow-sm transition-transform hover:-translate-y-0.5"
+            >
+              <span>
+                {isAuthenticated ? "Continue Learning" : "Start Learning Free"}
+              </span>
+              <ArrowRight className="size-4" />
             </Link>
             <a
               href="#curriculum"
-              className={cn(
-                buttonVariants({ variant: "ghost", size: "lg" }),
-                "h-12 rounded-full px-6 text-sm",
-              )}
+              className="inline-flex h-11 items-center gap-2 rounded-full border border-[var(--landing-border)] bg-[var(--landing-card)]/95 px-6 text-[14px] font-medium text-[var(--landing-ink)] shadow-xs transition-colors hover:bg-[var(--landing-surface)]"
             >
-              Explore the course
-              <ArrowDown className="size-4" />
+              <BookOpen className="size-4 text-[var(--landing-blue)]" />
+              <span>Explore Curriculum</span>
             </a>
-          </div>
-
-          <div className="mt-10 flex items-center gap-3 text-xs text-muted-foreground">
-            <div className="flex -space-x-2" aria-hidden="true">
-              {["bg-primary", "bg-foreground/70", "bg-primary/50"].map((tone) => (
-                <span
-                  key={tone}
-                  className={cn(
-                    "grid size-7 place-items-center rounded-full border-2 border-background text-background",
-                    tone,
-                  )}
-                >
-                  <Radio className="size-3" />
-                </span>
-              ))}
-            </div>
-            <span>
-              <strong className="font-semibold text-foreground">10 modules</strong>
-              {" · "}39 lessons{" · "}always free
-            </span>
           </div>
         </div>
 
-        <div className="landing-hero__art animate-os-fade-up relative mx-auto w-full max-w-lg [animation-delay:120ms] lg:ml-auto">
-          <div className="landing-hero__orbit landing-parallax-layer absolute inset-0 rounded-[2rem]" aria-hidden="true" />
-          <div className="relative overflow-hidden rounded-[1.65rem] border border-border/80 bg-card/90 p-5 shadow-[0_30px_90px_-40px_color-mix(in_oklch,var(--foreground)_25%,transparent)] backdrop-blur-md sm:p-7">
-            <div className="flex items-center justify-between border-b border-border/70 pb-4">
-              <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.17em] text-muted-foreground">
-                  Under the hood
-                </p>
-                <p className="mt-1 text-sm font-medium">A system, at a glance</p>
-              </div>
-              <span className="grid size-9 place-items-center rounded-full bg-primary/10 text-primary">
-                <Layers3 className="size-4" />
-              </span>
+        {/* Interactive Tilted Studio Showcase + Depth Cards */}
+        <div className="relative z-10 mx-auto mt-14 max-w-[920px] pt-2">
+          {/* Left floating depth card */}
+          <div
+            aria-hidden="true"
+            className="depth-card-left pointer-events-none absolute -left-8 top-14 hidden w-64 rounded-[22px] border border-[var(--landing-border)] bg-[var(--landing-card)]/75 p-4 opacity-60 shadow-lg blur-[1.5px] lg:block"
+          >
+            <div className="flex items-center gap-2 text-xs font-medium text-[var(--landing-muted)]">
+              <span className="size-2 rounded-full bg-blue-500" />
+              <span>Page Table Walk</span>
             </div>
-
-            <div className="relative mt-5">
-              <div className="absolute bottom-8 left-[1.15rem] top-8 border-l border-dashed border-primary/35" aria-hidden="true" />
-              <ol className="space-y-2.5">
-                {systemLayers.map(({ icon: Icon, label, detail }, index) => (
-                  <li
-                    key={label}
-                    className="group relative flex items-center gap-4 rounded-xl border border-transparent bg-background/70 p-3.5 transition-colors hover:border-border hover:bg-background"
-                  >
-                    <span className="relative z-10 grid size-9 shrink-0 place-items-center rounded-full border border-border bg-card text-primary">
-                      <Icon className="size-4" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium">{label}</span>
-                      <span className="mt-0.5 block font-mono text-[10px] text-muted-foreground">
-                        {detail}
-                      </span>
-                    </span>
-                    <span className="font-mono text-[10px] tabular-nums text-muted-foreground/60">
-                      0{index + 1}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-
-            <div className="mt-5 flex items-center justify-between rounded-xl bg-primary px-4 py-3.5 text-primary-foreground">
-              <span className="text-xs font-medium">Every layer has a story.</span>
-              <ArrowUpRight className="size-4" />
+            <div className="mt-3 space-y-2">
+              <div className="h-2.5 w-3/4 rounded-full bg-[var(--landing-surface)]" />
+              <div className="h-2.5 w-1/2 rounded-full bg-[var(--landing-blue-soft)]" />
+              <div className="h-8 rounded-xl bg-[var(--landing-surface-soft)]" />
             </div>
           </div>
-          <p className="mt-4 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-            From application to hardware, and back again
-          </p>
+
+          {/* Right floating depth card */}
+          <div
+            aria-hidden="true"
+            className="depth-card-right pointer-events-none absolute -right-8 top-10 hidden w-64 rounded-[22px] border border-[var(--landing-border)] bg-[var(--landing-card)]/75 p-4 opacity-60 shadow-lg blur-[1.5px] lg:block"
+          >
+            <div className="flex items-center justify-between text-xs font-medium text-[var(--landing-muted)]">
+              <span>Kernel Trace</span>
+              <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-600 dark:text-emerald-400">
+                Verified
+              </span>
+            </div>
+            <div className="mt-3 space-y-2">
+              <div className="h-2.5 w-5/6 rounded-full bg-[var(--landing-surface)]" />
+              <div className="h-2.5 w-2/3 rounded-full bg-[var(--landing-surface)]" />
+              <div className="h-8 rounded-xl bg-[var(--landing-blue-soft)]" />
+            </div>
+          </div>
+
+          {/* Main Tilted Preview Card */}
+          <div className="hero-tilted-card mx-auto max-w-[560px] rounded-[26px] border border-[var(--landing-border)] bg-[var(--landing-card)] p-5 shadow-[0_24px_60px_-15px_rgba(37,99,235,0.2)] sm:p-6">
+            {/* Window Top Bar */}
+            <div className="flex items-center justify-between border-b border-[var(--landing-border)] pb-3.5">
+              <div className="flex items-center gap-2">
+                <div className="flex gap-1.5">
+                  <span className="size-2.5 rounded-full bg-slate-300 dark:bg-slate-600" />
+                  <span className="size-2.5 rounded-full bg-slate-300 dark:bg-slate-600" />
+                  <span className="size-2.5 rounded-full bg-slate-300 dark:bg-slate-600" />
+                </div>
+                <span className="ml-2 rounded-full bg-[var(--landing-blue-soft)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--landing-blue-ink)]">
+                  {activeScene.badge}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 text-[var(--landing-muted)]">
+                <span className="hidden rounded-full bg-[var(--landing-surface)] px-2.5 py-0.5 font-mono text-[11px] sm:inline-block">
+                  {activeScene.metric}
+                </span>
+                <ThumbsUp className="size-3.5" />
+              </div>
+            </div>
+
+            {/* Interactive Play Core + Active Scene */}
+            <div className="mt-5 flex flex-col items-center text-center">
+              <div className="relative flex items-center justify-center">
+                {isPlaying && (
+                  <span
+                    aria-hidden="true"
+                    className="play-halo absolute size-16 rounded-full bg-[#3b82f6]/35"
+                  />
+                )}
+                <button
+                  type="button"
+                  onClick={() => setIsPlaying((prev) => !prev)}
+                  aria-label={isPlaying ? "Pause scene cycle" : "Play scene cycle"}
+                  className="relative z-10 flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-[#3b82f6] to-[#1d4ed8] text-white shadow-lg transition-transform hover:scale-105"
+                >
+                  {isPlaying ? (
+                    <Pause className="size-5 fill-current" />
+                  ) : (
+                    <Play className="ml-0.5 size-5 fill-current" />
+                  )}
+                </button>
+              </div>
+
+              <div className="mt-4 flex items-center gap-2 text-[15px] font-semibold text-[var(--landing-ink)] sm:text-[17px]">
+                <SceneIcon className="size-4 text-[var(--landing-blue)]" />
+                <span>{activeScene.title}</span>
+              </div>
+
+              {/* Scene execution rows */}
+              <div className="mt-4 grid w-full gap-2 text-left">
+                {activeScene.rows.map((row) => (
+                  <div
+                    key={row.key}
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--landing-border)] bg-[var(--landing-surface-soft)] px-3.5 py-2.5"
+                  >
+                    <span className="font-mono text-[11px] font-semibold text-[var(--landing-blue-ink)] sm:text-xs">
+                      {row.key}
+                    </span>
+                    <span className="text-right text-xs text-[var(--landing-muted)]">
+                      {row.detail}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Scene Switcher Pills */}
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-2">
+            {STUDIO_SCENES.map((scene, idx) => {
+              const selected = idx === sceneIndex;
+              return (
+                <button
+                  key={scene.id}
+                  type="button"
+                  onClick={() => {
+                    setSceneIndex(idx);
+                    setIsPlaying(false);
+                  }}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all",
+                    selected
+                      ? "bg-[var(--landing-btn-bg)] text-[var(--landing-btn-fg)] shadow-sm"
+                      : "border border-[var(--landing-border)] bg-[var(--landing-card)]/85 text-[var(--landing-muted)] hover:text-[var(--landing-ink)]",
+                  )}
+                >
+                  <span>Scene {idx + 1}:</span>
+                  <span>{scene.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>

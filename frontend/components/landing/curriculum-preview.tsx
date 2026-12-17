@@ -1,224 +1,95 @@
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen } from "lucide-react";
 
 import { SectionHeading } from "@/components/landing/section-heading";
 import curriculumManifest from "@/content/curriculum.json";
+import { cn } from "@/lib/utils";
 
-type PreviewModule = {
-  key: string;
-  module: string;
+type ManifestModule = {
+  id: string;
+  slug: string;
   title: string;
   description: string;
-  duration: string;
-  level: string;
-  slug: string;
-  lessonCount: number;
+  order: number;
 };
 
-// Initial fallback modules while the bundled MDX curriculum resolves.
-// `getCurriculum()` returns the canonical 10-module curriculum from bundled MDX.
-const fallbackModules: PreviewModule[] = [
-  {
-    key: "introduction-to-operating-systems",
-    module: "introduction-to-operating-systems",
-    title: "1.1 What is an Operating System?",
-    description:
-      "Definition of an OS, its core goals, computer system structure, and real-world examples.",
-    duration: "12 min",
-    level: "Beginner",
-    slug: "what-is-an-operating-system",
-    lessonCount: 5,
-  },
-  {
-    key: "processes-and-threads",
-    module: "processes-and-threads",
-    title: "2.1 Process Concept",
-    description:
-      "What a process is, process vs program, PCB, and the 5-state process lifecycle.",
-    duration: "14 min",
-    level: "Beginner",
-    slug: "process-concept",
-    lessonCount: 4,
-  },
-  {
-    key: "cpu-scheduling",
-    module: "cpu-scheduling",
-    title: "3.1 Introduction to CPU Scheduling",
-    description:
-      "Why scheduling is needed, CPU-I/O burst cycles, and preemptive vs non-preemptive scheduling.",
-    duration: "12 min",
-    level: "Beginner",
-    slug: "intro-to-cpu-scheduling",
-    lessonCount: 4,
-  },
-  {
-    key: "process-synchronization",
-    module: "process-synchronization",
-    title: "4.1 Race Conditions & Critical Section",
-    description:
-      "Race conditions, the critical section problem, and the 3 requirements for a valid solution.",
-    duration: "14 min",
-    level: "Intermediate",
-    slug: "race-conditions-and-critical-section",
-    lessonCount: 4,
-  },
-  {
-    key: "deadlocks",
-    module: "deadlocks",
-    title: "5.1 Deadlock Characterization",
-    description: "The four Coffman conditions required for a deadlock to occur.",
-    duration: "12 min",
-    level: "Intermediate",
-    slug: "deadlock-characterization",
-    lessonCount: 4,
-  },
-  {
-    key: "memory-management",
-    module: "memory-management",
-    title: "6.1 Introduction to Memory Management",
-    description:
-      "Logical vs physical addresses, memory hierarchy, and address binding.",
-    duration: "14 min",
-    level: "Beginner",
-    slug: "intro-to-memory-management",
-    lessonCount: 4,
-  },
-  {
-    key: "virtual-memory",
-    module: "virtual-memory",
-    title: "7.1 Introduction to Virtual Memory",
-    description: "Virtual memory, demand paging, and how page faults work.",
-    duration: "14 min",
-    level: "Beginner",
-    slug: "intro-to-virtual-memory",
-    lessonCount: 4,
-  },
-  {
-    key: "file-systems",
-    module: "file-systems",
-    title: "8.1 File Concepts",
-    description: "File attributes, operations, types, and structure.",
-    duration: "12 min",
-    level: "Beginner",
-    slug: "file-concepts",
-    lessonCount: 5,
-  },
-  {
-    key: "disk-management-and-io",
-    module: "disk-management-and-io",
-    title: "9.1 Disk Structure",
-    description: "Magnetic disks, SSDs, and disk attachment.",
-    duration: "12 min",
-    level: "Beginner",
-    slug: "disk-structure",
-    lessonCount: 3,
-  },
-  {
-    key: "security-and-protection",
-    module: "security-and-protection",
-    title: "10.1 Protection",
-    description:
-      "Goals of protection, protection domains, access matrix, and ACLs.",
-    duration: "12 min",
-    level: "Beginner",
-    slug: "protection",
-    lessonCount: 2,
-  },
-];
-
-/** Turns database module names such as `cpu-scheduling` into readable labels. */
-function moduleLabel(value: string) {
-  const smallWords = new Set(["and", "or", "to", "of", "the", "in", "for"]);
-
-  return value
-    .replace(/[-_]+/g, " ")
-    .trim()
-    .split(/\s+/)
-    .map((word, index) => {
-      const lower = word.toLowerCase();
-      if (lower === "and") return "&";
-      if (lower === "cpu") return "CPU";
-      if (lower === "io") return "I/O";
-      if (lower === "os") return "OS";
-      if (index > 0 && smallWords.has(lower)) return lower;
-      return lower.charAt(0).toUpperCase() + lower.slice(1);
-    })
-    .join(" ");
+function stripModulePrefix(title: string): string {
+  return title.replace(/^Module\s+\d+\s*:\s*/i, "");
 }
 
 export function CurriculumPreview() {
-  const firstLessonByModuleSlug = new Map(
-    fallbackModules.map((item) => [item.module, item]),
+  const modules = [...(curriculumManifest.modules as ManifestModule[])].sort(
+    (a, b) => a.order - b.order,
   );
 
-  const previews: PreviewModule[] = curriculumManifest.modules
-    .map((module) => {
-      const meta = firstLessonByModuleSlug.get(module.slug);
-      if (!meta) return null;
-      return {
-        ...meta,
-        key: module.id,
-        module: module.title,
-        description: module.description,
-      };
-    })
-    .filter((module): module is PreviewModule => Boolean(module));
-
-  if (previews.length === 0) {
-    return null;
-  }
-
   return (
-    <section id="curriculum" className="border-b border-border/60">
-      <div className="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+    <section id="curriculum" className="px-3 py-12 sm:px-6 lg:px-8">
+      <div className="reveal mx-auto max-w-[1200px] rounded-[32px] border border-[var(--landing-border)] bg-[var(--landing-surface)] px-5 py-14 sm:px-10 sm:py-20">
         <SectionHeading
-          title="A clear path from foundations to kernel concepts"
-          description="Browse the modules, see what each one covers, and start with its first lesson."
-          action={
-            <Link
-              to="/register"
-              className="inline-flex items-center gap-2 text-sm font-medium underline-offset-4 hover:underline"
-            >
-              Create a free account
-              <ArrowRight className="size-4" />
-            </Link>
-          }
+          eyebrow="Complete Syllabus"
+          title="10 modules from bare metal to kernel protection."
+          description="Follow a structured sequence of lessons and interactive checkpoints — every core operating systems topic unlocked and free."
         />
 
-        <ol className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-          {previews.map((module, index) => (
-            <li key={module.key} className="min-w-0">
+        <div className="mt-12 grid gap-4 sm:grid-cols-2">
+          {modules.map((mod) => {
+            const isStarter = mod.order === 1;
+            const orderLabel = String(mod.order).padStart(2, "0");
+
+            return (
               <Link
-                to={`/learn/${module.slug}`}
-                className="group flex h-full flex-col rounded-2xl border border-border/70 bg-background p-5 transition-colors duration-200 hover:border-primary/30 hover:bg-muted/30 sm:p-6"
+                key={mod.id}
+                to={`/learn/${mod.slug}`}
+                className={cn(
+                  "group relative flex flex-col justify-between rounded-[22px] border p-6 transition-all duration-200 hover:-translate-y-0.5",
+                  isStarter
+                    ? "border-[#3b82f6] bg-[var(--landing-card)] shadow-md ring-2 ring-[#dbeafe] dark:ring-blue-500/25"
+                    : "border-[var(--landing-border)] bg-[var(--landing-card)]/90 shadow-xs hover:border-[#3b82f6]/50 hover:shadow-md",
+                )}
               >
-                <div className="flex items-start justify-between gap-3">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                    {moduleLabel(module.module)}
+                <div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] font-semibold",
+                        isStarter
+                          ? "bg-[#2563eb] text-white"
+                          : "bg-[var(--landing-surface-soft)] text-[var(--landing-blue-ink)]",
+                      )}
+                    >
+                      <span>Module {orderLabel}</span>
+                      {isStarter && <span>&bull; Start Here</span>}
+                    </span>
+
+                    <ArrowUpRight className="size-4 text-[var(--landing-muted)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--landing-blue)]" />
+                  </div>
+
+                  <h3 className="landing-display mt-4 text-lg font-medium tracking-[-0.02em] text-[var(--landing-ink)] sm:text-[19px]">
+                    {stripModulePrefix(mod.title)}
+                  </h3>
+                  <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[var(--landing-muted)]">
+                    {mod.description}
                   </p>
-                  <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
                 </div>
-                <h3 className="mt-3 min-h-12 line-clamp-2 text-base font-semibold leading-6 tracking-tight">
-                  {module.title}
-                </h3>
-                <p className="mt-2 min-h-[4.5rem] line-clamp-3 text-sm leading-relaxed text-muted-foreground">
-                  {module.description}
-                </p>
-                <div className="mt-auto border-t border-border/60 pt-4 text-xs text-muted-foreground">
-                  <p>
-                    {module.lessonCount} lessons · {module.duration} · {module.level}
-                  </p>
-                  <span className="mt-3 inline-flex items-center gap-1 font-medium text-foreground">
-                    Start with first lesson
-                    <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
-                  </span>
+
+                <div className="mt-5 flex items-center gap-1.5 text-xs font-medium text-[var(--landing-blue-ink)]">
+                  <span>Open module</span>
+                  <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
                 </div>
               </Link>
-            </li>
-          ))}
-        </ol>
+            );
+          })}
+        </div>
+
+        <div className="mt-10 flex justify-center">
+          <Link
+            to="/learn"
+            className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--landing-btn-bg)] px-6 text-sm font-medium text-[var(--landing-btn-fg)] shadow-sm transition-transform hover:-translate-y-0.5"
+          >
+            <BookOpen className="size-4" />
+            <span>Open Full Course Workspace</span>
+          </Link>
+        </div>
       </div>
     </section>
   );

@@ -23,7 +23,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { topNavLinkClass } from "@/lib/nav";
+import { pillNavLinkClass } from "@/lib/nav";
 import { useAuth } from "@/lib/auth-context";
 
 type AppHeaderProps = {
@@ -97,14 +97,7 @@ export function AppHeader({ section }: AppHeaderProps) {
               key={item.href}
               to={item.href}
               aria-current={item.active ? "page" : undefined}
-              className={topNavLinkClass(
-                item.active,
-                `h-9 gap-2 rounded-full px-3 text-xs after:hidden ${
-                  item.active
-                    ? "bg-background text-foreground shadow-sm"
-                    : "hover:bg-background/60"
-                }`,
-              )}
+              className={pillNavLinkClass(item.active)}
             >
               <item.icon className="size-3.5" />
               {item.label}
