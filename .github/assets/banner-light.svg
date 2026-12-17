@@ -8,40 +8,39 @@
     </clipPath>
 
     <linearGradient id="bg" x1="0" y1="0" x2="1280" y2="420" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#F8FAFC" />
-      <stop offset="0.55" stop-color="#F1F5F9" />
-      <stop offset="1" stop-color="#EEF2FF" />
+      <stop stop-color="#F2F6FC" />
+      <stop offset="0.55" stop-color="#EFF4FC" />
+      <stop offset="1" stop-color="#EAF1FB" />
     </linearGradient>
 
     <linearGradient id="headline" x1="72" y1="280" x2="690" y2="280" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#0369A1" />
-      <stop offset="0.52" stop-color="#6D28D9" />
-      <stop offset="1" stop-color="#047857" />
+      <stop stop-color="#3B82F6" />
+      <stop offset="1" stop-color="#2563EB" />
     </linearGradient>
 
     <radialGradient id="glow-sky" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1110 10) rotate(132) scale(440 360)">
-      <stop stop-color="#38BDF8" stop-opacity="0.22" />
-      <stop offset="1" stop-color="#38BDF8" stop-opacity="0" />
+      <stop stop-color="#3B82F6" stop-opacity="0.18" />
+      <stop offset="1" stop-color="#3B82F6" stop-opacity="0" />
     </radialGradient>
 
     <radialGradient id="glow-violet" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(680 430) rotate(-38) scale(400 320)">
-      <stop stop-color="#A78BFA" stop-opacity="0.2" />
-      <stop offset="1" stop-color="#A78BFA" stop-opacity="0" />
+      <stop stop-color="#60A5FA" stop-opacity="0.2" />
+      <stop offset="1" stop-color="#60A5FA" stop-opacity="0" />
     </radialGradient>
 
     <radialGradient id="glow-emerald" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(720 60) rotate(90) scale(280 200)">
-      <stop stop-color="#34D399" stop-opacity="0.12" />
-      <stop offset="1" stop-color="#34D399" stop-opacity="0" />
+      <stop stop-color="#93C5FD" stop-opacity="0.16" />
+      <stop offset="1" stop-color="#93C5FD" stop-opacity="0" />
     </radialGradient>
 
     <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse">
-      <path d="M44 0H0V44" stroke="#0F172A" stroke-opacity="0.045" />
+      <path d="M44 0H0V44" stroke="#1F1F1F" stroke-opacity="0.035" />
     </pattern>
 
     <linearGradient id="ring" x1="826" y1="120" x2="1220" y2="310" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#0EA5E9" />
-      <stop offset="0.55" stop-color="#8B5CF6" />
-      <stop offset="1" stop-color="#10B981" />
+      <stop stop-color="#3B82F6" />
+      <stop offset="0.55" stop-color="#2563EB" />
+      <stop offset="1" stop-color="#0EA5E9" />
     </linearGradient>
   </defs>
 
@@ -56,33 +55,33 @@
     <circle cx="1040" cy="210" r="216" stroke="url(#ring)" stroke-opacity="0.28" />
     <circle cx="1040" cy="210" r="178" stroke="#0F172A" stroke-opacity="0.07" />
     <circle cx="1040" cy="210" r="140" stroke="#0F172A" stroke-opacity="0.05" />
-    <circle cx="866" cy="101" r="5" fill="#0EA5E9" />
-    <circle cx="1211" cy="286" r="4" fill="#8B5CF6" />
+    <circle cx="866" cy="101" r="5" fill="#2563EB" />
+    <circle cx="1211" cy="286" r="4" fill="#3B82F6" />
     <circle cx="950" cy="392" r="3.5" fill="#10B981" />
 
     <!-- Eyebrow -->
-    <text x="72" y="132" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700" letter-spacing="4.4" fill="#0284C7">OS.LEARN / OPEN CURRICULUM</text>
+    <text x="72" y="132" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700" letter-spacing="4.4" fill="#1D4ED8">OS.LEARN / OPEN CURRICULUM</text>
 
     <!-- Headline -->
-    <text x="72" y="216" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="56" font-weight="700" letter-spacing="-2" fill="#0F172A">Operating systems,</text>
+    <text x="72" y="216" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="56" font-weight="700" letter-spacing="-2" fill="#1F1F1F">Operating systems,</text>
     <text x="72" y="280" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="56" font-weight="700" letter-spacing="-2" fill="url(#headline)">from first principles.</text>
 
     <!-- Supporting line -->
-    <text x="72" y="326" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#475569">Schedulers, page tables, concurrency, file systems —</text>
-    <text x="72" y="351" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#475569">the whole machine, not just the buzzwords.</text>
+    <text x="72" y="326" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#5F6368">Schedulers, page tables, concurrency, file systems —</text>
+    <text x="72" y="351" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#5F6368">the whole machine, not just the buzzwords.</text>
 
     <!-- Pills -->
-    <rect x="72" y="374" width="128" height="32" rx="16" fill="#FFFFFF" fill-opacity="0.72" stroke="#0F172A" stroke-opacity="0.1" />
-    <circle cx="90" cy="390" r="4" fill="#0EA5E9" />
-    <text x="102" y="395" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" font-weight="600" fill="#334155">10 modules</text>
+    <rect x="72" y="374" width="128" height="32" rx="16" fill="#FFFFFF" fill-opacity="0.92" stroke="#1F1F1F" stroke-opacity="0.1" />
+    <circle cx="90" cy="390" r="4" fill="#2563EB" />
+    <text x="102" y="395" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" font-weight="600" fill="#1F1F1F">10 modules</text>
 
-    <rect x="212" y="374" width="120" height="32" rx="16" fill="#FFFFFF" fill-opacity="0.72" stroke="#0F172A" stroke-opacity="0.1" />
-    <circle cx="230" cy="390" r="4" fill="#8B5CF6" />
-    <text x="242" y="395" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" font-weight="600" fill="#334155">39 lessons</text>
+    <rect x="212" y="374" width="120" height="32" rx="16" fill="#FFFFFF" fill-opacity="0.92" stroke="#1F1F1F" stroke-opacity="0.1" />
+    <circle cx="230" cy="390" r="4" fill="#3B82F6" />
+    <text x="242" y="395" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" font-weight="600" fill="#1F1F1F">39 lessons</text>
 
-    <rect x="344" y="374" width="122" height="32" rx="16" fill="#FFFFFF" fill-opacity="0.72" stroke="#0F172A" stroke-opacity="0.1" />
+    <rect x="344" y="374" width="122" height="32" rx="16" fill="#FFFFFF" fill-opacity="0.92" stroke="#1F1F1F" stroke-opacity="0.1" />
     <circle cx="362" cy="390" r="4" fill="#10B981" />
-    <text x="374" y="395" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" font-weight="600" fill="#334155">100% free</text>
+    <text x="374" y="395" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" font-weight="600" fill="#1F1F1F">100% free</text>
 
     <!-- Terminal -->
     <rect x="736" y="82" width="472" height="256" rx="18" fill="#0B1220" />

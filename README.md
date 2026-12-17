@@ -3,103 +3,220 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.svg" type="image/svg+xml" />
   <source media="(prefers-color-scheme: light)" srcset=".github/assets/banner-light.svg" type="image/svg+xml" />
-  <img src=".github/assets/banner-light.svg" alt="OS.learn — Learn operating systems from first principles" width="100%" />
+  <img src=".github/assets/banner-light.svg" alt="OS.learn — Operating Systems from First Principles" width="100%" />
 </picture>
 
-# OS.learn
+<br />
 
-**The operating systems course you wish your university had.**<br />
-A free, code-first curriculum that takes you from _what is a kernel?_ to reasoning about schedulers, page tables, concurrency, file systems, and container isolation.
+<h1>OS.learn</h1>
 
-[![Live App](https://img.shields.io/badge/Live_App-OS.learn-0EA5E9?style=for-the-badge&logo=vercel&logoColor=white)](https://operatingsystemcource.vercel.app)
-[![GitHub Stars](https://img.shields.io/github/stars/JEEVANANTHAMP12/OperatingSystemweb?style=for-the-badge&logo=github&label=Stars&color=0F172A)](https://github.com/JEEVANANTHAMP12/OperatingSystemweb/stargazers)
-[![Last Commit](https://img.shields.io/github/last-commit/JEEVANANTHAMP12/OperatingSystemweb?style=for-the-badge&label=Last%20commit&color=10B981)](https://github.com/JEEVANANTHAMP12/OperatingSystemweb/commits/main)
+<p>
+  <strong>The interactive operating systems course built from first principles.</strong><br />
+  Trace system calls, CPU schedulers, page tables, concurrency locks, file systems, and security in the browser — free forever with synced progress.
+</p>
 
-**10 modules · 39 lessons · interactive challenges · zero paywalls**
+<p>
+  <a href="https://operatingsystemcource.vercel.app">
+    <img src="https://img.shields.io/badge/Live_App-OS.learn-2563EB?style=for-the-badge&logo=vercel&logoColor=white" alt="Live App" />
+  </a>
+  <a href="https://github.com/JEEVANANTHAMP12/OperatingSystemweb/actions/workflows/ci.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/JEEVANANTHAMP12/OperatingSystemweb/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI" alt="CI Status" />
+  </a>
+  <a href="https://github.com/JEEVANANTHAMP12/OperatingSystemweb/stargazers">
+    <img src="https://img.shields.io/github/stars/JEEVANANTHAMP12/OperatingSystemweb?style=for-the-badge&logo=github&label=Stars&color=1F2937" alt="GitHub Stars" />
+  </a>
+  <a href="https://github.com/JEEVANANTHAMP12/OperatingSystemweb/graphs/contributors">
+    <img src="https://img.shields.io/github/contributors/JEEVANANTHAMP12/OperatingSystemweb?style=for-the-badge&color=3B82F6&label=Contributors" alt="Contributors" />
+  </a>
+  <a href="CONTRIBUTING.md">
+    <img src="https://img.shields.io/badge/PRs-Welcome-10B981?style=for-the-badge" alt="PRs Welcome" />
+  </a>
+</p>
 
-[Overview](#overview) · [Features](#features) · [Tech stack](#tech-stack) · [Quick start](#quick-start) · [Curriculum](#curriculum) · [Architecture](#architecture) · [Deploy](#deployment)
+<p>
+  <sub><strong>10 Modules</strong> &bull; <strong>39 Lessons</strong> &bull; <strong>Interactive Checkpoints</strong> &bull; <strong>Light &amp; Dark Themes</strong> &bull; <strong>Role-Based Admin Console</strong></sub>
+</p>
+
+<h4>
+  <a href="#views">Views</a>
+  <span> &middot; </span>
+  <a href="#features">Features</a>
+  <span> &middot; </span>
+  <a href="#tech-stack">Tech Stack</a>
+  <span> &middot; </span>
+  <a href="#quick-start">Quick Start</a>
+  <span> &middot; </span>
+  <a href="#curriculum">Curriculum</a>
+  <span> &middot; </span>
+  <a href="#architecture">Architecture</a>
+  <span> &middot; </span>
+  <a href="#deployment">Deploy</a>
+  <span> &middot; </span>
+  <a href="CONTRIBUTING.md">Contribute</a>
+</h4>
 
 </div>
 
 ---
 
-## Highlights
+## Views
 
-| Feature | Description |
-| --- | --- |
-| **Frontend** | React 19, TypeScript, Vite 6, Tailwind CSS v4, shadcn/ui, React Router 7, Framer Motion, `react-markdown` + `rehype` / `remark` |
-| **Backend** | Node.js 22, Express 4, Zod 4, JWT/JWKS verification, Helmet, `express-rate-limit` |
-| **Data & auth** | Supabase Auth, PostgreSQL, row-level security, `service_role` kept strictly server-side |
-| **Tooling** | npm workspaces, ESLint 9, `tsc`, `tsx`, `concurrently` |
-| **Deploy** | Vercel (web), Render or Railway (API) |
+> Adaptive **Light & Dark** hero canvas with interactive kernel scene simulation, HD module walkthroughs, citation-grounded learning cards, and an editorial slide-over mobile drawer.
+
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/preview-hero-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/preview-hero-light.png" />
+  <img src=".github/assets/preview-hero-light.png" alt="OS.learn Hero Preview" width="100%" />
+</picture>
+
+</div>
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src=".github/assets/preview-hero-light.png" alt="Desktop Light Mode — OS.learn" />
+      <br />
+      <sub><strong>Desktop Light Mode</strong> &mdash; Soft-blue NotebookLM-inspired surfaces, scene switcher &amp; single-row header</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src=".github/assets/preview-hero-dark.png" alt="Desktop Dark Mode — OS.learn" />
+      <br />
+      <sub><strong>Desktop Dark Mode</strong> &mdash; Deep slate canvas with live CPU / Page Table scene simulation</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src=".github/assets/preview-community.png" alt="Contributors & Open Source Callout" />
+      <br />
+      <sub><strong>Open-Source Community Section</strong> &mdash; Live GitHub contributor wall &amp; contributing guide CTA</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src=".github/assets/preview-mobile-video.png" alt="Mobile Walkthrough & Interactive Citation Cards" width="52%" />
+      <br />
+      <sub><strong>Responsive Mobile View</strong> &mdash; Embedded Module 1.1 video preview, interactive trace chips &amp; slide-over drawer</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
-## Quick start
+## Features
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Interactive Kernel Curriculum</h3>
+      <p>10 modules and 39 bundled <code>.mdx</code> lessons with ASCII/SVG architecture diagrams, syntax-highlighted C &amp; Linux snippets, and clickable concept citations.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>Quiz, Terminal &amp; Code Challenges</h3>
+      <p>Hands-on checkpoints stored in <code>curriculum.json</code> award XP, unlock achievement badges, and issue module completion certificates.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Passwordless-Ready 8-Digit OTP &amp; SMTP</h3>
+      <p>Supabase email verification &amp; password reset with <strong>8-digit one-time codes</strong>, backed by custom SMTP onboarding welcome &amp; milestone emails.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>Admin Console &amp; Offline Dev Mode</h3>
+      <p>Dedicated <code>/admin</code> dashboard for RBAC user management, analytics, and system telemetry — plus zero-config local curriculum mode when Supabase keys are omitted.</p>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+| --- | --- |
+| **Frontend** | React 19, TypeScript, Vite 6, Tailwind CSS v4, `@base-ui/react` + shadcn/ui, React Router 7, Motion, Lucide, `react-markdown` + `rehype` / `remark` |
+| **Backend** | Node.js 22, Express 4, Zod 4, JWT/JWKS verification (`jose`), Helmet, `express-rate-limit`, Nodemailer |
+| **Data & Auth** | Supabase Auth, PostgreSQL with Row-Level Security ([`supabase/schema.sql`](supabase/schema.sql)), server-only `service_role` |
+| **Quality & CI** | npm workspaces, ESLint 9, `tsc --noEmit`, Node test runner (`28` tests), GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)) |
+| **Deployment** | Vercel (SPA + strict CSP headers), Render (Express API blueprint) |
+
+---
+
+## Quick Start
 
 ### Prerequisites
 
-| Requirement | Notes |
+| Requirement | Version / Notes |
 | --- | --- |
-| **Node.js 22+** | `nvm use` reads the included `.nvmrc` |
-| **npm 10+** | Ships with Node 22 |
-| **Supabase project** | Apply [`supabase/schema.sql`](supabase/schema.sql) to create the tables and RLS policies |
+| **Node.js** | `22+` (`nvm use` reads [`.nvmrc`](.nvmrc)) |
+| **npm** | `10+` (ships with Node 22) |
+| **Supabase (optional)** | Apply [`supabase/schema.sql`](supabase/schema.sql) for auth, progress, certificates, OTP, and admin views |
 
-### Run it locally
+### Run Locally
 
 ```bash
-# 1. Clone the repository
+# 1. Clone the repository and install all workspaces
 git clone https://github.com/JEEVANANTHAMP12/OperatingSystemweb.git
 cd OperatingSystemweb
-
-# 2. Install every workspace
 npm install
+```
 
-# 3. Create your local environment files
+```bash
+# 2a. macOS / Linux / Git Bash — copy env templates
 cp frontend/.env.example frontend/.env.local
 cp backend/.env.example backend/.env
+```
 
-# 4. Add your Supabase credentials, then start both apps
+```powershell
+# 2b. Windows PowerShell — copy env templates
+Copy-Item frontend/.env.example frontend/.env.local
+Copy-Item backend/.env.example backend/.env
+```
+
+```bash
+# 3. Start frontend (:3000) and backend (:3001) concurrently
 npm run dev
 ```
 
-| Service | URL |
+| Service | Local URL |
 | --- | --- |
-| Frontend | [http://localhost:3000](http://localhost:3000) |
-| API | [http://localhost:3001](http://localhost:3001) |
-| Health check | [http://localhost:3001/api/health](http://localhost:3001/api/health) |
+| **Web App** | [http://localhost:3000](http://localhost:3000) |
+| **API Base** | [http://localhost:3001](http://localhost:3001) |
+| **Health Check** | [http://localhost:3001/api/health](http://localhost:3001/api/health) |
 
 > [!NOTE]
-> Signup verification and password reset use 6-digit one-time email codes. In Supabase **Authentication → Email Templates**, include `{{ .Token }}` in the **Confirm signup** and **Reset password** message bodies so users can enter the 6-digit code in the app. Add your app origin and `/auth/callback` to Supabase's allowed redirect URLs if you also keep link-based fallbacks.
+> Signup verification and password reset use **8-digit one-time email codes**. In Supabase **Authentication → Email Templates**, ensure `{{ .Token }}` is included in **Confirm signup** and **Reset password** templates so learners can enter the 8-digit code in the app, and add your app origin + `/auth/callback` to allowed redirect URLs.
 
 > [!TIP]
-> The frontend reads `VITE_*` variables. The legacy `NEXT_PUBLIC_*` names still work as fallbacks, but new local config should use `VITE_*` only.
+> **Quick UI / Lesson Iteration**: Leaving Supabase keys blank still boots both servers and serves the full curriculum and health endpoints cleanly.
 
 <details>
-<summary><strong>Environment variables</strong></summary>
+<summary><strong>Environment Variables Reference</strong></summary>
 
 <br />
 
-#### Frontend — `frontend/.env.local`
+#### Frontend (`frontend/.env.local`)
 
 | Variable | Required | Description |
 | --- | :---: | --- |
-| `VITE_SUPABASE_URL` | ✅ | Your Supabase project URL |
-| `VITE_SUPABASE_ANON_KEY` | ✅ | Public anon key (safe for the browser) |
-| `VITE_API_URL` | ✅ | Express API origin, e.g. `http://localhost:3001` — no trailing slash |
+| `VITE_SUPABASE_URL` | ✅ | Supabase project URL |
+| `VITE_SUPABASE_ANON_KEY` | ✅ | Public Supabase anon key (browser-safe) |
+| `VITE_API_URL` | ✅ | Express API origin (e.g. `http://localhost:3001`, no trailing slash) |
 
-#### Backend — `backend/.env`
+#### Backend (`backend/.env`)
 
 | Variable | Required | Description |
 | --- | :---: | --- |
-| `SUPABASE_URL` | ✅ | Your Supabase project URL |
+| `SUPABASE_URL` | ✅ | Supabase project URL |
 | `SUPABASE_ANON_KEY` | ✅ | Public anon key |
-| `SUPABASE_SERVICE_ROLE_KEY` | ✅ | Server-only key used for privileged queries — **never expose this** |
-| `SUPABASE_JWT_SECRET` | — | Only needed for legacy symmetric JWT projects |
+| `SUPABASE_SERVICE_ROLE_KEY` | ✅ | Server-only privileged key (**never expose to clients**) |
+| `SUPABASE_JWT_SECRET` | — | Optional legacy HS256 JWT secret fallback |
 | `PORT` | — | API port (default `3001`) |
-| `CORS_ORIGINS` | — | Comma-separated frontend origins (default `http://localhost:3000`) |
-| `WEB_CONCURRENCY` | — | Express workers behind the load balancer (default `2`) |
-| `RATE_LIMIT_*` | — | Rate-limit window and bucket sizes |
+| `CORS_ORIGINS` | — | Comma-separated allowed frontend origins (default `http://localhost:3000`) |
+| `FORCE_HTTPS` | — | Redirect/reject non-loopback HTTP in production |
+| `APP_URL` | — | Public frontend URL used inside onboarding email CTAs |
+| `WEB_CONCURRENCY` | — | Express workers behind the balancer (`1` recommended for consistent in-memory caches/logs) |
+| `RATE_LIMIT_*` | — | Shared rate-limiter controls (`ENABLED`, `WINDOW_MS`, `GLOBAL`, `AUTH`, `WRITE`, `HEALTH`) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM_EMAIL`, `SMTP_FROM_NAME` | — | Optional SMTP transport (e.g. Gmail App Password / Resend SMTP) for welcome & first-lesson emails |
 
 </details>
 
@@ -107,20 +224,20 @@ npm run dev
 
 ## Curriculum
 
-| # | Module | Focus | Lessons |
+| # | Module | Core Concepts | Lessons |
 | :-: | --- | --- | :-: |
-| 01 | **Introduction to Operating Systems** | OS functions, kernel structures, system calls | 5 |
-| 02 | **Processes and Threads** | PCBs, state transitions, context switching, IPC | 4 |
-| 03 | **CPU Scheduling** | Criteria, FCFS, SJF, SRTF, priority, round robin | 4 |
-| 04 | **Process Synchronization** | Critical sections, mutexes, semaphores, monitors | 4 |
-| 05 | **Deadlocks** | Characterization, prevention, avoidance, Banker's algorithm | 4 |
-| 06 | **Memory Management** | Contiguous allocation, paging, TLBs, segmentation | 4 |
-| 07 | **Virtual Memory** | Demand paging, replacement algorithms, thrashing | 4 |
-| 08 | **File Systems** | Inodes, allocation, free space, VFS, journaling | 5 |
-| 09 | **Disk Management & I/O** | Disk scheduling, I/O subsystems, DMA | 3 |
-| 10 | **Security & Protection** | Domains, ACLs, threats, authentication, cryptography | 2 |
+| `01` | **Introduction to Operating Systems** | OS goals, kernel architectures, dual-mode traps & system calls | 5 |
+| `02` | **Processes and Threads** | PCBs, lifecycle states, context switches, threads & IPC | 4 |
+| `03` | **CPU Scheduling** | Metrics, FCFS, SJF, SRTF, priority, round robin & thread scheduling | 4 |
+| `04` | **Process Synchronization** | Race conditions, critical sections, mutexes, semaphores & monitors | 4 |
+| `05` | **Deadlocks** | Coffman conditions, prevention, avoidance, Banker's algorithm & recovery | 4 |
+| `06` | **Memory Management** | Logical/physical addressing, contiguous allocation, paging, TLBs & segmentation | 4 |
+| `07` | **Virtual Memory** | Demand paging, page replacement (FIFO, Optimal, LRU), frame allocation & thrashing | 4 |
+| `08` | **File Systems** | File abstractions, directories, allocation, free space & VFS implementation | 5 |
+| `09` | **Disk Management & I/O** | Disk geometry, SSDs, disk scheduling algorithms & DMA / I/O subsystems | 3 |
+| `10` | **Security & Protection** | Domains, ACLs, system threats, authentication & cryptography | 2 |
 
-Lessons live in [`frontend/content/lessons/`](frontend/content/lessons) and are discovered automatically at build time. Add an `.mdx` file with valid frontmatter and it appears in the curriculum.
+Lessons live in [`frontend/content/lessons/`](frontend/content/lessons) (`MM-LL-slug.mdx`), challenges live in [`frontend/content/curriculum.json`](frontend/content/curriculum.json), and walkthrough videos live in [`frontend/public/videos/`](frontend/public/videos).
 
 ---
 
@@ -128,54 +245,66 @@ Lessons live in [`frontend/content/lessons/`](frontend/content/lessons) and are 
 
 ```mermaid
 flowchart LR
-  subgraph Client["Browser"]
-    SPA["React 19 SPA"]
-    Content["Bundled MDX lessons"]
+  subgraph Client["Browser SPA (React 19 + Vite)"]
+    UI["Landing / Learn / Dashboard / Admin"]
+    MDX["Bundled 39 MDX Lessons + Videos"]
   end
 
-  Auth["Supabase Auth"]
-  API["Express API<br/>load balancer + shared rate limiter"]
-  DB[("Supabase Postgres<br/>row-level security")]
+  Auth["Supabase Auth<br/>(JWKS + 8-Digit OTP)"]
+  API["Express 4 API<br/>Load Balancer + Shared Rate Limiter"]
+  DB[("Supabase Postgres<br/>Row-Level Security")]
+  Mail["Custom SMTP<br/>Welcome & Progress Emails"]
 
-  SPA -- "instant read" --> Content
-  SPA -- "sign in / sign up" --> Auth
-  SPA -- "Bearer JWT + JSON" --> API
-  API -- "verify JWT (JWKS / secret)" --> Auth
+  UI -- "instant read" --> MDX
+  UI -- "sign up / OTP reset" --> Auth
+  UI -- "Bearer JWT + JSON" --> API
+  API -- "verify JWT" --> Auth
   API -- "query / mutate" --> DB
+  API -- "onboarding mail" --> Mail
 ```
 
-| Security layer | Implementation |
+| Security Layer | Implementation |
 | --- | --- |
-| **Session** | Supabase Auth with short-lived JWTs |
-| **User routes** | `authMiddleware` verifies `Authorization: Bearer <token>` |
-| **Admin routes** | `adminMiddleware` enforces `app_metadata.role === "admin"` |
-| **Validation** | Zod schemas on every mutation endpoint |
-| **Data access** | Row-level security on all Supabase tables |
-| **API hardening** | Helmet, explicit CORS allowlist, shared sliding-window rate limits |
+| **Session Auth** | Supabase JWTs verified via JWKS (`RS256` / `ES256`) or symmetric secret |
+| **Learner Routes** | `authMiddleware` checks `Authorization: Bearer <token>` |
+| **Admin RBAC** | `adminMiddleware` requires `app_metadata.role === "admin"` |
+| **Input Validation** | Zod schemas enforce request shapes on every mutation |
+| **Database Isolation** | PostgreSQL Row-Level Security across user progress, notes & certificates |
+| **HTTP Hardening** | Helmet, HTTPS enforcement, strict CSP in [`frontend/vercel.json`](frontend/vercel.json), CORS allowlist & rate limits |
 
-Read the full breakdown in [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) and the design system in [`DESIGN.md`](docs/DESIGN.md).
+Further reading: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/DESIGN.md`](docs/DESIGN.md) · [`docs/ADMIN_DESIGN.md`](docs/ADMIN_DESIGN.md)
 
 <details>
-<summary><strong>Repository layout</strong></summary>
+<summary><strong>Repository Structure</strong></summary>
 
 <br />
 
 ```text
 .
 ├── frontend/
-│   ├── content/lessons/        # 39 MDX lessons, bundled at build time
-│   ├── lib/                    # API client, auth context, local curriculum
-│   ├── components/             # Landing, reader, challenge, admin UI
-│   ├── src/pages/              # Home, Curriculum, Learn, Dashboard, Admin, Profile
-│   └── vercel.json             # SPA rewrites, CSP, security headers
+│   ├── content/
+│   │   ├── lessons/            # 39 bundled MDX lessons
+│   │   └── curriculum.json     # Canonical 10 modules + interactive challenges
+│   ├── public/videos/          # Walkthrough MP4, poster image & WebVTT captions
+│   ├── components/             # Landing sections, OTP auth forms, headers/footer, UI primitives
+│   ├── src/
+│   │   ├── components/         # Layouts, MobileBottomNav, diagrams & ChallengeRunner
+│   │   ├── pages/              # Home, Learn, Curriculum, Dashboard, Profile, Auth & Admin console
+│   │   └── globals.css         # White/soft-blue Light & Dark tokens, typography & keyframes
+│   ├── lib/                    # API client, AuthContext, XP & lesson helpers
+│   ├── scripts/seed.mjs        # Syncs curriculum & badges to Supabase
+│   └── vercel.json             # SPA rewrites & security headers
 ├── backend/
-│   └── src/
-│       ├── load-balancer.ts    # Least-connections balancer + shared limiter
-│       ├── middleware/         # Auth, admin gate, Zod validation
-│       ├── routes/             # health, auth, users, modules, lessons, progress…
-│       └── services/           # Business logic & Supabase integration
-├── supabase/schema.sql         # Tables, policies, and RLS setup
-└── render.yaml                 # Render blueprint for the API
+│   ├── src/
+│   │   ├── load-balancer.ts    # Worker balancer + shared sliding-window rate limiter
+│   │   ├── middleware/         # Auth, admin gate, HTTPS enforcement, Zod validation
+│   │   ├── routes/             # health, auth, users, modules, lessons, progress, challenges, admin
+│   │   └── services/           # Business logic, Supabase integration & SMTP onboarding emails
+│   └── tests/                  # Node test suite (28 unit & integration tests)
+├── supabase/schema.sql         # Tables, triggers & RLS policies
+├── docs/                       # Architecture, Design & Admin documentation
+├── .github/                    # Assets, CI workflow, PR & issue templates
+└── render.yaml                 # Render API blueprint
 ```
 
 </details>
@@ -184,44 +313,38 @@ Read the full breakdown in [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) and the des
 
 ## Scripts
 
-| Command | Workspace | Description |
+| Command | Scope | Description |
 | --- | --- | --- |
-| `npm run dev` | Root | Run frontend and backend concurrently |
-| `npm run build` | Frontend | Type-check (`tsc -b`) and build the Vite SPA to `frontend/dist` |
-| `npm run build:backend` | Backend | Compile the Express API to `backend/dist` |
-| `npm run build:all` | Root | Build frontend and backend in sequence |
-| `npm run typecheck` | All | Run `tsc --noEmit` across every workspace |
-| `npm run lint` | Frontend | Run ESLint |
-| `npm test` | Backend | Run backend unit & integration tests |
-| `npm run db:seed` | Root | Sync bundled modules, lessons, challenges, and badges into Supabase |
+| `npm run dev` | Root | Run Vite frontend (`:3000`) and Express API (`:3001`) concurrently |
+| `npm run typecheck` | All | Run `tsc --noEmit` across frontend and backend workspaces |
+| `npm run lint` | Frontend | Run ESLint across `@os-learn/frontend` |
+| `npm test` | Backend | Run the 28-test unit & integration suite |
+| `npm run build:all` | Root | Build production frontend (`tsc -b && vite build`) and backend (`tsc`) |
+| `npm run db:seed` | Root | Seed bundled modules, lessons, challenges, and badges into Supabase |
 
 ---
 
-## API & rate limits
+## API & Rate Limits
 
-The Express API is mounted at `/api/*` and is grouped into three access tiers:
-
-| Tier | Endpoints | Access |
+| Tier | Representative Endpoints | Access |
 | --- | --- | --- |
-| **Public** | `/api/health`, `/api/modules`, `/api/lessons` | No auth required |
-| **Learner** | `/api/progress`, `/api/challenges`, `/api/badges`, `/api/dashboard`, `/api/users/me` | Bearer JWT |
+| **Public** | `/api/health`, `/api/modules`, `/api/lessons` | Open |
+| **Learner** | `/api/progress`, `/api/challenges`, `/api/badges`, `/api/certifications`, `/api/dashboard`, `/api/users/me` | Bearer JWT |
 | **Admin** | `/api/admin/*`, curriculum mutations | `app_metadata.role === "admin"` |
 
 <details>
-<summary><strong>Rate limiting & load balancing</strong></summary>
+<summary><strong>Load Balancing & Rate-Limit Buckets</strong></summary>
 
 <br />
 
-The API starts a small load balancer on `PORT` (default `3001`) that distributes requests across `WEB_CONCURRENCY` Express workers using a least-active-connections policy. The balancer owns a **shared** sliding-window rate limiter, so limits apply across every worker.
+The API runs an HTTP load balancer on `PORT` (default `3001`) distributing requests across `WEB_CONCURRENCY` Express workers with least-active-connections balancing and a shared sliding-window rate limiter:
 
-| Bucket | Default limit / minute | Applies to |
+| Bucket | Default Limit / Min | Scope |
 | --- | :-: | --- |
-| `global` | 300 | Ordinary authenticated reads |
-| `auth` | 30 | `/api/auth/*`, `/api/presence/*` |
-| `write` | 60 | Challenge attempts and mutations |
-| `health` | 120 | `/api/health` |
-
-Limits are keyed per authenticated user and fall back to the client IP for public requests. Verified admins bypass all limits; `/api/admin/*` is also exempt. Every other response carries `RateLimit-Limit`, `RateLimit-Remaining`, and `RateLimit-Reset`; a blocked request gets `429` with `Retry-After`.
+| `global` | `300` | Standard authenticated reads |
+| `auth` | `30` | `/api/auth/*`, `/api/presence/*`, and unauthenticated `/api/admin/*` probes |
+| `write` | `60` | Challenge submissions & progress mutations |
+| `health` | `120` | `/api/health` |
 
 </details>
 
@@ -231,7 +354,7 @@ Limits are keyed per authenticated user and fall back to the client IP for publi
 
 ### Frontend — Vercel
 
-[`frontend/vercel.json`](frontend/vercel.json) already configures workspace install, the Vite build, SPA rewrites, and strict security headers. Set the Vercel **Root Directory** to `frontend`, then add these project variables:
+[`frontend/vercel.json`](frontend/vercel.json) configures workspace builds, SPA rewrites, and security headers. Set the Vercel **Root Directory** to `frontend` and add:
 
 ```env
 VITE_SUPABASE_URL=https://your-project.supabase.co
@@ -241,47 +364,44 @@ VITE_API_URL=https://your-api.example.com
 
 ### API — Render
 
-A blueprint config is included in [`render.yaml`](render.yaml).
+Deploy via [`render.yaml`](render.yaml):
 
 | Setting | Value |
 | --- | --- |
-| Install | `npm ci --include=dev` |
-| Build | `npm run build --workspace @os-learn/backend` |
-| Start | `npm run start --workspace @os-learn/backend` |
-| Health check | `/api/health` |
+| **Install** | `npm ci --include=dev` |
+| **Build** | `npm run build --workspace @os-learn/backend` |
+| **Start** | `npm run start --workspace @os-learn/backend` |
+| **Health Check** | `/api/health` |
 
-Add `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `CORS_ORIGINS` in the dashboard.
-
-> [!IMPORTANT]
-> `CORS_ORIGINS` must list the deployed frontend origin (for example, `https://operatingsystemcource.vercel.app`). Origins are normalized, so trailing slashes are safe.
+Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CORS_ORIGINS`, `APP_URL`, and optional `SMTP_*` variables in Render.
 
 ---
 
 ## Contributing
 
-Contributions are what make OS.learn great — bug reports, lesson rewrites, diagrams, and new interactive features are all welcome.
+Contributions make **OS.learn** stronger for every learner — from fixing a typo to adding kernel diagrams, challenges, or full features.
 
-| Resource | What's inside |
+| Resource | What's Inside |
 | --- | --- |
-| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Local setup, branch/commit/PR workflow, lesson frontmatter schema, pre-PR checks |
-| [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) | Community standards and how to report unacceptable behavior |
-| [Issue templates](https://github.com/JEEVANANTHAMP12/OperatingSystemweb/issues/new/choose) | Structured bug reports and feature requests |
-| [Good first issues](https://github.com/JEEVANANTHAMP12/OperatingSystemweb/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) | Starter tasks for first-time contributors |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Setup instructions, MDX & challenge schemas, branch/commit conventions & CI checks |
+| [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) | Community behavior standards |
+| [Open Issues](https://github.com/JEEVANANTHAMP12/OperatingSystemweb/issues) | Report bugs or propose features using our templates |
+| [Good First Issues](https://github.com/JEEVANANTHAMP12/OperatingSystemweb/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) | Great entry points for first-time contributors |
 
-Every pull request must pass `npm run typecheck`, `npm run lint`, `npm test`, and `npm run build:all` (the same checks CI runs) before it can merge.
+All pull requests are verified by CI (`npm run typecheck`, `npm run lint`, `npm test`, and `npm run build:all`).
 
 ## Security
 
-Please report vulnerabilities privately — see [`SECURITY.md`](SECURITY.md). Do **not** open a public issue for a security problem.
+Found a vulnerability? Please report it responsibly by following [`SECURITY.md`](SECURITY.md) — never open a public issue for security bugs.
 
 ---
 
 <div align="center">
 
-**If OS.learn helped you understand the machine, a ⭐ goes a long way.**
+**If OS.learn helped you understand the kernel, consider giving it a ⭐ on GitHub.**
 
-[Live app](https://operatingsystemcource.vercel.app) · [Star the repo](https://github.com/JEEVANANTHAMP12/OperatingSystemweb) · [Back to top](#oslearn)
+[Live App](https://operatingsystemcource.vercel.app) &bull; [Contribute](CONTRIBUTING.md) &bull; [Star on GitHub](https://github.com/JEEVANANTHAMP12/OperatingSystemweb) &bull; [Back to Top](#oslearn)
 
-<sub>Built with TypeScript and curiosity.</sub>
+<sub>Built with TypeScript, React, and systems curiosity.</sub>
 
 </div>
