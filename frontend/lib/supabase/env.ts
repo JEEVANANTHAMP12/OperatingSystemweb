@@ -1,3 +1,12 @@
+export function getSiteOrigin(): string {
+  const configured =
+    import.meta.env.VITE_SITE_URL || import.meta.env.NEXT_PUBLIC_SITE_URL;
+  if (typeof configured === "string" && configured.trim()) {
+    return configured.trim().replace(/\/+$/, "");
+  }
+  return window.location.origin;
+}
+
 export function hasSupabaseConfig(): boolean {
   return Boolean(
     (import.meta.env.VITE_SUPABASE_URL || import.meta.env.NEXT_PUBLIC_SUPABASE_URL) &&

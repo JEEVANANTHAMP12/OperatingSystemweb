@@ -50,7 +50,7 @@ export function createTokenVerifier(options: TokenVerifierOptions): TokenVerifie
           ...(issuer ? { issuer } : {}),
         };
 
-        if (alg?.startsWith("HS")) {
+        if (alg === "HS256") {
           if (!secret) {
             throw new Error("Symmetric JWT secret is not configured.");
           }
@@ -65,13 +65,6 @@ export function createTokenVerifier(options: TokenVerifierOptions): TokenVerifie
           return jwt.verify(token, signingKey.getPublicKey(), {
             ...verifyOptions,
             algorithms: ASYMMETRIC_ALGORITHMS,
-          }) as TokenPayload;
-        }
-
-        if (secret && !alg) {
-          return jwt.verify(token, secret, {
-            ...verifyOptions,
-            algorithms: HS_ALGORITHMS,
           }) as TokenPayload;
         }
 

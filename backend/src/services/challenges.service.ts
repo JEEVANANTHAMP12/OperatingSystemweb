@@ -15,6 +15,26 @@ export type PublicChallenge = Omit<
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const PUBLIC_CHALLENGE_COLUMNS =
+  "id, slug, module_id, lesson_id, title, description, type, instructions, starter_code, order_index, xp_points, created_at, updated_at";
+const FULL_CHALLENGE_COLUMNS = `${PUBLIC_CHALLENGE_COLUMNS}, solution, test_cases`;
+
+function filterChallengesByLesson(
+  rows: ChallengeRecord[],
+  lessonIdOrSlug: string,
+): ChallengeRecord[] {
+  const bareSlug = lessonIdOrSlug.replace(/^lesson-/, "");
+  return rows
+    .filter(
+      (c) =>
+        c.lesson_id === lessonIdOrSlug ||
+        c.lesson_slug === lessonIdOrSlug ||
+        c.lesson_slug === bareSlug ||
+        (UUID_RE.test(lessonIdOrSlug) && c.lesson_id === lessonIdOrSlug),
+    )
+    .sort((a, b) => a.order_index - b.order_index);
+}
+
 export function toPublicChallenge({
   solution: _solution,
   test_cases: _testCases,
@@ -67,7 +87,12 @@ export class ChallengesService {
     return Boolean(this.supabase?.isPublicConfigured);
   }
 
-  async findAll(moduleIdOrSlug?: string): Promise<ChallengeRecord[]> {
+  private async fetchChallenges(options: {
+    includeSecrets: boolean;
+    moduleIdOrSlug?: string;
+  }): Promise<ChallengeRecord[]> {
+    const { includeSecrets, moduleIdOrSlug } = options;
+
     if (!this.useDatabase || !this.supabase) {
       let filtered = this.fallbackChallenges;
       if (moduleIdOrSlug) {
@@ -84,11 +109,21 @@ export class ChallengesService {
       return [...filtered].sort((a, b) => a.order_index - b.order_index);
     }
 
-    const client = this.supabase.getPublicClient();
+    // `public.challenges` revokes SELECT on `solution` and `test_cases` from
+    // `anon`/`authenticated`, so grading reads use `service_role` when available
+    // while public endpoints select only the non-sensitive columns.
+    const useAdmin = includeSecrets && this.supabase.isAdminConfigured;
+    const client = useAdmin
+      ? this.supabase.getAdminClient()
+      : this.supabase.getPublicClient();
+    const selectColumns = useAdmin
+      ? FULL_CHALLENGE_COLUMNS
+      : PUBLIC_CHALLENGE_COLUMNS;
+
     const [challengesRes, modulesRes, lessonsRes] = await Promise.all([
       client
         .from("challenges")
-        .select("*")
+        .select(selectColumns)
         .order("order_index", { ascending: true }),
       client.from("modules").select("id, slug"),
       client.from("lessons").select("id, slug"),
@@ -117,16 +152,36 @@ export class ChallengesService {
       ]),
     );
 
-    const rows = ((challengesRes.data ?? []) as ChallengeRecord[]).map(
-      (row) => ({
-        ...row,
-        module_slug: row.module_id
-          ? moduleSlugById.get(row.module_id) ?? null
-          : null,
-        lesson_slug: row.lesson_id
-          ? lessonSlugById.get(row.lesson_id) ?? null
-          : null,
-      }),
+    const rows = ((challengesRes.data ?? []) as unknown as Partial<ChallengeRecord>[]).map(
+      (row) => {
+        const fallback =
+          includeSecrets && !useAdmin
+            ? this.fallbackChallenges.find(
+                (c) => (row.slug && c.slug === row.slug) || c.id === row.id,
+              )
+            : undefined;
+
+        const mapped: ChallengeRecord = {
+          ...(row as ChallengeRecord),
+          module_slug: row.module_id
+            ? moduleSlugById.get(row.module_id) ?? null
+            : null,
+          lesson_slug: row.lesson_id
+            ? lessonSlugById.get(row.lesson_id) ?? null
+            : null,
+          solution: includeSecrets
+            ? row.solution !== undefined
+              ? row.solution
+              : (fallback?.solution ?? null)
+            : null,
+          test_cases: includeSecrets
+            ? row.test_cases !== undefined
+              ? row.test_cases
+              : (fallback?.test_cases ?? [])
+            : [],
+        };
+        return mapped;
+      },
     );
 
     if (!moduleIdOrSlug) return rows;
@@ -143,12 +198,18 @@ export class ChallengesService {
     );
   }
 
+  async findAll(moduleIdOrSlug?: string): Promise<ChallengeRecord[]> {
+    return this.fetchChallenges({ includeSecrets: true, moduleIdOrSlug });
+  }
+
   async findPublicAll(moduleIdOrSlug?: string): Promise<PublicChallenge[]> {
-    return (await this.findAll(moduleIdOrSlug)).map(toPublicChallenge);
+    return (
+      await this.fetchChallenges({ includeSecrets: false, moduleIdOrSlug })
+    ).map(toPublicChallenge);
   }
 
   async findOne(idOrSlug: string): Promise<ChallengeRecord> {
-    const all = await this.findAll();
+    const all = await this.fetchChallenges({ includeSecrets: true });
     const challenge = all.find(
       (c) => c.id === idOrSlug || c.slug === idOrSlug,
     );
@@ -159,27 +220,26 @@ export class ChallengesService {
   }
 
   async findPublicOne(idOrSlug: string): Promise<PublicChallenge> {
-    return toPublicChallenge(await this.findOne(idOrSlug));
+    const all = await this.fetchChallenges({ includeSecrets: false });
+    const challenge = all.find(
+      (c) => c.id === idOrSlug || c.slug === idOrSlug,
+    );
+    if (!challenge) {
+      throw new Error("Challenge not found.");
+    }
+    return toPublicChallenge(challenge);
   }
 
   async findByLesson(lessonIdOrSlug: string): Promise<ChallengeRecord[]> {
-    const bareSlug = lessonIdOrSlug.replace(/^lesson-/, "");
-    const all = await this.findAll();
-    return all
-      .filter(
-        (c) =>
-          c.lesson_id === lessonIdOrSlug ||
-          c.lesson_slug === lessonIdOrSlug ||
-          c.lesson_slug === bareSlug ||
-          (UUID_RE.test(lessonIdOrSlug) && c.lesson_id === lessonIdOrSlug),
-      )
-      .sort((a, b) => a.order_index - b.order_index);
+    const all = await this.fetchChallenges({ includeSecrets: true });
+    return filterChallengesByLesson(all, lessonIdOrSlug);
   }
 
   async findPublicByLesson(
     lessonIdOrSlug: string,
   ): Promise<PublicChallenge[]> {
-    return (await this.findByLesson(lessonIdOrSlug)).map(toPublicChallenge);
+    const all = await this.fetchChallenges({ includeSecrets: false });
+    return filterChallengesByLesson(all, lessonIdOrSlug).map(toPublicChallenge);
   }
 
   async findUserProgress(

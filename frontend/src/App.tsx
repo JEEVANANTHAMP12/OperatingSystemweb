@@ -51,7 +51,12 @@ const AuthCallbackPage = lazy(() =>
     default: AuthCallbackPage,
   })),
 );
-import { AuthLayout, AuthPage, ForgotPasswordPage } from "@/src/pages/AuthPages";
+import {
+  AuthLayout,
+  AuthPage,
+  ForgotPasswordPage,
+  ResetPasswordPage,
+} from "@/src/pages/AuthPages";
 const CurriculumPage = lazy(() =>
   import("@/src/pages/CurriculumPage").then(({ CurriculumPage }) => ({
     default: CurriculumPage,
@@ -146,12 +151,26 @@ class RouteErrorBoundary extends Component<
   }
 }
 
+const RESET_PASSWORD_PATHS = [
+  "/forgot-password",
+  "/reset-password",
+  "/update-password",
+  "/auth/reset-password",
+] as const;
+
 function AppRoutes() {
   const location = useLocation();
-  const boundaryKey =
+  const isAuthTabRoute =
     location.pathname.startsWith("/login") ||
-    location.pathname.startsWith("/register")
-      ? "/auth"
+    location.pathname.startsWith("/register");
+  const isResetRoute = RESET_PASSWORD_PATHS.some(
+    (path) =>
+      location.pathname === path || location.pathname.startsWith(`${path}/`),
+  );
+  const boundaryKey = isAuthTabRoute
+    ? "/auth"
+    : isResetRoute
+      ? "/reset-password"
       : location.key;
 
   return (
@@ -164,7 +183,9 @@ function AppRoutes() {
             <Route path="/login" element={<AuthPage />} />
             <Route path="/register" element={<AuthPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-            <Route path="/reset-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/update-password" element={<ResetPasswordPage />} />
+            <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
           </Route>
           <Route path="/auth/callback" element={<AuthCallbackPage />} />
 

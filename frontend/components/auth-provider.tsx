@@ -85,7 +85,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<ProfileSummary>(defaultProfile);
-  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const searchParams = new URLSearchParams(window.location.search);
+    return (
+      hashParams.get("type") === "recovery" ||
+      searchParams.get("type") === "recovery"
+    );
+  });
   const [loading, setLoading] = useState(true);
 
   // Which user/token the profile request belongs to. Prevents a slow response
@@ -238,8 +246,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadProfile, session]);
 
   const isAdmin = Boolean(
-    user?.role === "admin" ||
-      user?.app_metadata?.role === "admin" ||
+    user?.app_metadata?.role === "admin" ||
       (Array.isArray(user?.app_metadata?.roles) &&
         user.app_metadata.roles.includes("admin")),
   );

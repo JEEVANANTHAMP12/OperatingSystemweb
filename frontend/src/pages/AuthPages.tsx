@@ -4,6 +4,7 @@ import {
   Award,
   BookOpen,
   Cpu,
+  Loader2,
   ShieldCheck,
   Terminal,
 } from "lucide-react";
@@ -104,13 +105,24 @@ function AuthModeTabs({
   );
 }
 
+const PASSWORD_RESET_ROUTES = [
+  "/forgot-password",
+  "/reset-password",
+  "/update-password",
+  "/auth/reset-password",
+] as const;
+
+function isPasswordResetPath(pathname: string): boolean {
+  return PASSWORD_RESET_ROUTES.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`),
+  );
+}
+
 export function AuthLayout() {
   const { user, isAdmin, isPasswordRecovery, loading } = useAuth();
   const { pathname } = useLocation();
   const isRegister = pathname.startsWith("/register");
-  const isRecoveryRoute =
-    pathname.startsWith("/forgot-password") ||
-    pathname.startsWith("/reset-password");
+  const isRecoveryRoute = isPasswordResetPath(pathname);
 
   if (!loading && user && !isRecoveryRoute) {
     return (
@@ -462,17 +474,22 @@ const RESET_COPY: Record<
   },
 };
 
-export function ForgotPasswordPage() {
-  const { isPasswordRecovery } = useAuth();
-  const { pathname, state } = useLocation();
-  const initialEmail =
-    typeof (state as { email?: unknown } | null)?.email === "string"
-      ? (state as { email: string }).email
-      : "";
-  const initialStep: PasswordResetStep =
-    pathname.startsWith("/reset-password") && isPasswordRecovery
-      ? "reset"
-      : "request";
+function resolveInitialEmail(
+  state: unknown,
+  searchParams: URLSearchParams,
+): string {
+  const stateEmail = (state as { email?: unknown } | null)?.email;
+  if (typeof stateEmail === "string") return stateEmail;
+  return searchParams.get("email") ?? "";
+}
+
+function PasswordResetCard({
+  initialStep,
+  initialEmail,
+}: {
+  initialStep: PasswordResetStep;
+  initialEmail: string;
+}) {
   const [step, setStep] = useState<PasswordResetStep>(initialStep);
   const copy = RESET_COPY[step];
 
@@ -514,5 +531,54 @@ export function ForgotPasswordPage() {
         </CardFooter>
       ) : null}
     </Card>
+  );
+}
+
+export function ForgotPasswordPage() {
+  const { isPasswordRecovery } = useAuth();
+  const { state } = useLocation();
+  const [searchParams] = useSearchParams();
+  const initialEmail = resolveInitialEmail(state, searchParams);
+  const initialStep: PasswordResetStep = isPasswordRecovery
+    ? "reset"
+    : "request";
+
+  return (
+    <PasswordResetCard
+      initialStep={initialStep}
+      initialEmail={initialEmail}
+    />
+  );
+}
+
+export function ResetPasswordPage() {
+  const { user, isPasswordRecovery, loading } = useAuth();
+  const { state } = useLocation();
+  const [searchParams] = useSearchParams();
+  const initialEmail = resolveInitialEmail(state, searchParams);
+
+  if (loading) {
+    return (
+      <Card className="animate-os-fade-up relative w-full overflow-hidden rounded-2xl border-border/70 bg-card/95 shadow-[0_24px_70px_-32px_rgba(15,23,42,0.28)] backdrop-blur-xl dark:shadow-[0_24px_70px_-32px_rgba(0,0,0,0.65)]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent"
+        />
+        <CardContent className="flex items-center justify-center gap-2 px-6 py-12 text-sm text-muted-foreground sm:px-8">
+          <Loader2 className="size-4 animate-spin" />
+          Checking recovery session...
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const initialStep: PasswordResetStep =
+    isPasswordRecovery || Boolean(user) ? "reset" : "request";
+
+  return (
+    <PasswordResetCard
+      initialStep={initialStep}
+      initialEmail={initialEmail}
+    />
   );
 }

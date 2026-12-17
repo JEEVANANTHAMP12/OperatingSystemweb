@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   AlertCircle,
@@ -50,20 +50,48 @@ export function ForgotPasswordForm({
   const [state, setState] = useState<AuthFormState>({});
   const [pending, setPending] = useState(false);
 
+  const onStepChangeRef = useRef(onStepChange);
+  const prevInitialStepRef = useRef(initialStep);
+  const prevInitialEmailRef = useRef(initialEmail);
+
   function changeStep(nextStep: PasswordResetStep) {
     setStep(nextStep);
-    onStepChange?.(nextStep);
   }
+
+  useEffect(() => {
+    onStepChangeRef.current = onStepChange;
+  }, [onStepChange]);
+
+  useEffect(() => {
+    onStepChangeRef.current?.(step);
+  }, [step]);
+
+  useEffect(() => {
+    if (prevInitialStepRef.current !== initialStep) {
+      prevInitialStepRef.current = initialStep;
+      if (initialStep === "reset" && step !== "reset" && step !== "done") {
+        setStep("reset");
+      }
+    }
+  }, [initialStep, step]);
+
+  useEffect(() => {
+    if (prevInitialEmailRef.current !== initialEmail) {
+      prevInitialEmailRef.current = initialEmail;
+      if (initialEmail) {
+        setEmail(initialEmail);
+      }
+    }
+  }, [initialEmail]);
 
   useEffect(() => {
     if (isPasswordRecovery && step !== "reset" && step !== "done") {
       setStep("reset");
-      onStepChange?.("reset");
       setState((prev) => ({
         message: prev.message ?? "Recovery verified. Choose a new password below.",
       }));
     }
-  }, [isPasswordRecovery, onStepChange, step]);
+  }, [isPasswordRecovery, step]);
 
   const emailError = state.fieldErrors?.email?.[0];
   const passwordError = state.fieldErrors?.password?.[0];
@@ -79,9 +107,7 @@ export function ForgotPasswordForm({
       return false;
     }
 
-    const { error } = await supabase.auth.resetPasswordForEmail(targetEmail, {
-      redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
-    });
+    const { error } = await supabase.auth.resetPasswordForEmail(targetEmail);
 
     if (error) {
       setState({ error: error.message });
@@ -127,6 +153,12 @@ export function ForgotPasswordForm({
 
   async function handleVerify(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (!email.trim()) {
+      changeStep("request");
+      setState({ error: "Enter your email address to receive a reset code." });
+      return;
+    }
 
     if (!/^\d{6}$/.test(code)) {
       setState({ error: "Enter the 6-digit code from your email." });
@@ -183,6 +215,12 @@ export function ForgotPasswordForm({
   }
 
   async function handleResend() {
+    if (!email.trim()) {
+      changeStep("request");
+      setState({ error: "Enter your email address to receive a reset code." });
+      return;
+    }
+
     setPending(true);
     setState({});
 

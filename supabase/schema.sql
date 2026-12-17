@@ -16,12 +16,15 @@ create extension if not exists "pgcrypto";
 create or replace function public.set_updated_at()
 returns trigger
 language plpgsql
+set search_path = ''
 as $$
 begin
   new.updated_at = now();
   return new;
 end;
 $$;
+
+revoke execute on function public.set_updated_at() from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Tables
@@ -116,7 +119,7 @@ create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 begin
   insert into public.profiles (id, full_name, avatar_url)
@@ -142,6 +145,8 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
+
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
 
 -- Backfill profiles for users who existed before this schema was applied.
 insert into public.profiles (id, full_name, avatar_url)
@@ -180,13 +185,15 @@ alter table public.progress enable row level security;
 drop policy if exists "Profiles are viewable by their owner" on public.profiles;
 create policy "Profiles are viewable by their owner"
   on public.profiles for select
-  using (auth.uid() = id);
+  to authenticated
+  using ((select auth.uid()) = id);
 
 drop policy if exists "Profiles are editable by their owner" on public.profiles;
 create policy "Profiles are editable by their owner"
   on public.profiles for update
-  using (auth.uid() = id)
-  with check (auth.uid() = id);
+  to authenticated
+  using ((select auth.uid()) = id)
+  with check ((select auth.uid()) = id);
 
 drop policy if exists "Curriculum modules are publicly readable" on public.modules;
 create policy "Curriculum modules are publicly readable"
@@ -201,23 +208,27 @@ create policy "Lessons are publicly readable"
 drop policy if exists "Users can view their own progress" on public.progress;
 create policy "Users can view their own progress"
   on public.progress for select
-  using (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id);
 
 drop policy if exists "Users can insert their own progress" on public.progress;
 create policy "Users can insert their own progress"
   on public.progress for insert
-  with check (auth.uid() = user_id);
+  to authenticated
+  with check ((select auth.uid()) = user_id);
 
 drop policy if exists "Users can update their own progress" on public.progress;
 create policy "Users can update their own progress"
   on public.progress for update
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 
 drop policy if exists "Users can delete their own progress" on public.progress;
 create policy "Users can delete their own progress"
   on public.progress for delete
-  using (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id);
 
 -- ---------------------------------------------------------------------------
 -- Challenge tables (freeCodeCamp-style interactive challenges)
@@ -288,8 +299,11 @@ create table if not exists public.user_badges (
 create index if not exists challenges_module_id_idx on public.challenges (module_id);
 create index if not exists challenges_lesson_id_idx on public.challenges (lesson_id);
 create index if not exists user_challenge_progress_user_id_idx on public.user_challenge_progress (user_id);
+create index if not exists user_challenge_progress_challenge_id_idx on public.user_challenge_progress (challenge_id);
 create index if not exists certifications_user_id_idx on public.certifications (user_id);
+create index if not exists certifications_module_id_idx on public.certifications (module_id);
 create index if not exists user_badges_user_id_idx on public.user_badges (user_id);
+create index if not exists user_badges_badge_id_idx on public.user_badges (badge_id);
 
 -- ---------------------------------------------------------------------------
 -- Triggers for new tables
@@ -309,7 +323,22 @@ create trigger user_challenge_progress_set_updated_at
 -- Grants + RLS for new tables
 -- ---------------------------------------------------------------------------
 
-grant select on public.challenges to anon, authenticated;
+revoke select on public.challenges from anon, authenticated;
+grant select (
+  id,
+  slug,
+  module_id,
+  lesson_id,
+  title,
+  description,
+  type,
+  instructions,
+  starter_code,
+  order_index,
+  xp_points,
+  created_at,
+  updated_at
+) on public.challenges to anon, authenticated;
 grant select, insert, update, delete on public.challenges to service_role;
 grant select, insert, update, delete on public.user_challenge_progress to authenticated;
 grant select, insert, update, delete on public.user_challenge_progress to service_role;
@@ -334,23 +363,27 @@ create policy "Challenges are publicly readable"
 drop policy if exists "Users can view their own challenge progress" on public.user_challenge_progress;
 create policy "Users can view their own challenge progress"
   on public.user_challenge_progress for select
-  using (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id);
 
 drop policy if exists "Users can insert their own challenge progress" on public.user_challenge_progress;
 create policy "Users can insert their own challenge progress"
   on public.user_challenge_progress for insert
-  with check (auth.uid() = user_id);
+  to authenticated
+  with check ((select auth.uid()) = user_id);
 
 drop policy if exists "Users can update their own challenge progress" on public.user_challenge_progress;
 create policy "Users can update their own challenge progress"
   on public.user_challenge_progress for update
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 
 drop policy if exists "Users can view their own certifications" on public.certifications;
 create policy "Users can view their own certifications"
   on public.certifications for select
-  using (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id);
 
 drop policy if exists "Certifications are publicly readable" on public.certifications;
 
@@ -362,6 +395,7 @@ create policy "Badges are publicly readable"
 drop policy if exists "Users can view their own badges" on public.user_badges;
 create policy "Users can view their own badges"
   on public.user_badges for select
-  using (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id);
 
 drop policy if exists "Users can insert their own badges" on public.user_badges;

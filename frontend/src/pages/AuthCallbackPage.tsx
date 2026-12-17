@@ -1,8 +1,18 @@
 import { useEffect } from "react";
+import type { EmailOtpType } from "@supabase/supabase-js";
 import { Cpu, Loader2 } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { createClient } from "@/lib/supabase/client";
+
+const EMAIL_OTP_TYPES = new Set<EmailOtpType>([
+  "signup",
+  "invite",
+  "magiclink",
+  "recovery",
+  "email_change",
+  "email",
+]);
 
 function safeNext(value: string | null): string {
   if (
@@ -23,10 +33,19 @@ export function AuthCallbackPage() {
   const navigate = useNavigate();
 
   useEffect(() => {
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
     const code = searchParams.get("code");
-    const next = safeNext(searchParams.get("next"));
+    const tokenHash = searchParams.get("token_hash");
+    const rawType = searchParams.get("type") ?? hashParams.get("type");
+    const next = safeNext(
+      searchParams.get("next") ??
+        (rawType === "recovery" ? "/reset-password" : null),
+    );
     const providerError =
-      searchParams.get("error_description") ?? searchParams.get("error");
+      searchParams.get("error_description") ??
+      searchParams.get("error") ??
+      hashParams.get("error_description") ??
+      hashParams.get("error");
 
     if (providerError) {
       navigate(`/login?error=${encodeURIComponent(providerError)}`, {
@@ -69,7 +88,61 @@ export function AuthCallbackPage() {
       };
     }
 
-    navigate(next, { replace: true });
+    if (tokenHash && rawType && EMAIL_OTP_TYPES.has(rawType as EmailOtpType)) {
+      supabase.auth
+        .verifyOtp({
+          token_hash: tokenHash,
+          type: rawType as EmailOtpType,
+        })
+        .then(({ error }) => {
+          if (!active) return;
+          if (!error) {
+            navigate(next, { replace: true });
+          } else {
+            navigate(
+              `/login?error=${encodeURIComponent(error.message)}`,
+              { replace: true },
+            );
+          }
+        })
+        .catch(() => {
+          if (!active) return;
+          navigate(
+            "/login?error=We+could+not+verify+that+link.+Please+request+a+new+one.",
+            { replace: true },
+          );
+        });
+      return () => {
+        active = false;
+      };
+    }
+
+    // Wait for Supabase client initialization to finish processing any
+    // implicit-flow URL hash tokens before navigating away from /auth/callback.
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          navigate(`/login?error=${encodeURIComponent(error.message)}`, {
+            replace: true,
+          });
+          return;
+        }
+        if (!data.session && next === "/reset-password") {
+          navigate(
+            "/forgot-password",
+            { replace: true },
+          );
+          return;
+        }
+        navigate(next, { replace: true });
+      })
+      .catch(() => {
+        if (!active) return;
+        navigate(next, { replace: true });
+      });
+
     return () => {
       active = false;
     };
