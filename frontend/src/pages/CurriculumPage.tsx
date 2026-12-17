@@ -142,7 +142,7 @@ export function CurriculumPage() {
   const totalXp = calculateTotalXp(completedCount, challengeXp);
 
   return (
-    <div className="mx-auto w-full max-w-none px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
+    <div className="mx-auto w-full max-w-[1440px] px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
       {/* Hero */}
       <div className="animate-os-fade-up flex flex-col gap-8 rounded-[32px] border border-border/80 bg-gradient-to-b from-[#f2f6fc] via-[#eff4fc] to-[#eaf1fb] p-6 shadow-xs dark:from-[#0f172a] dark:via-[#111c33] dark:to-[#13203b] sm:p-8 lg:flex-row lg:items-center lg:justify-between">
         <div className="max-w-2xl">

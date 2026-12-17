@@ -363,7 +363,7 @@ export function LearnPage() {
     <div className="bg-muted/15">
       <LearnHero />
 
-      <div className="mx-auto w-full max-w-none px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         {error || progressError ? (
           <div className="mb-6 space-y-3">
             {error ? <SetupNotice message={error} /> : null}

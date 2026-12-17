@@ -379,7 +379,7 @@ export function ProfilePage() {
       className={cn(
         isAdmin
           ? "animate-os-fade-up"
-          : "mx-auto w-full max-w-none px-4 py-8 sm:px-6 lg:px-8 lg:py-12",
+          : "mx-auto w-full max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8 lg:py-12",
       )}
     >
       <div className="animate-os-fade-up overflow-hidden rounded-[28px] border border-border/80 bg-card shadow-xs">

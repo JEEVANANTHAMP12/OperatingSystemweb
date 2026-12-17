@@ -106,7 +106,7 @@ export function DashboardPage() {
 
   if (loading && !data) {
     return (
-      <div className="mx-auto w-full max-w-none px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <DashboardSkeleton />
       </div>
     );
@@ -114,7 +114,7 @@ export function DashboardPage() {
 
   if (error && !data) {
     return (
-      <div className="mx-auto flex w-full max-w-none flex-col items-center px-4 py-16 text-center sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col items-center px-4 py-16 text-center sm:px-6 lg:px-8">
         <span className="grid size-12 place-items-center rounded-2xl bg-destructive/10 text-destructive">
           <RotateCw className="size-5" />
         </span>
@@ -205,7 +205,7 @@ export function DashboardPage() {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-none px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+    <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       {error ? (
         <div className="mb-5">
           <SetupNotice message={error} />
