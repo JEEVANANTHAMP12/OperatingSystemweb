@@ -113,7 +113,7 @@ export function SiteHeader() {
       </div>
 
       <header className="sticky top-0 z-50 h-16 w-full border-b border-[var(--landing-border)] bg-[var(--landing-bg)]/90 backdrop-blur-xl">
-        <div className="mx-auto flex h-full max-w-[1380px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           {/* Brand */}
           <Link
             to="/"
