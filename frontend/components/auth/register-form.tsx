@@ -3,9 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   AlertCircle,
   ArrowRight,
-  Check,
-  CheckCircle2,
-  Circle,
   Loader2,
   Lock,
   Mail,
@@ -13,6 +10,11 @@ import {
   User,
 } from "lucide-react";
 
+import {
+  AuthErrorMessage,
+  AuthStatusMessage,
+  PasswordRequirementsList,
+} from "@/components/auth/auth-feedback";
 import { PasswordInput } from "@/components/auth/password-input";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -57,25 +59,6 @@ export function RegisterForm({
     setStep(nextStep);
     onStepChange(nextStep);
   }
-
-  const passwordRules = [
-    {
-      label: "8 to 72 characters",
-      satisfied: password.length >= 8 && password.length <= 72,
-    },
-    {
-      label: "One uppercase letter",
-      satisfied: /[A-Z]/.test(password),
-    },
-    {
-      label: "One lowercase letter",
-      satisfied: /[a-z]/.test(password),
-    },
-    {
-      label: "One number",
-      satisfied: /[0-9]/.test(password),
-    },
-  ];
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -237,7 +220,7 @@ export function RegisterForm({
   if (step === "verified") {
     return (
       <div className="animate-os-fade-up space-y-5">
-        <StatusMessage message={state.message} />
+        <AuthStatusMessage message={state.message} />
         <Link
           to="/login"
           className={cn(buttonVariants({ className: "h-11 w-full rounded-xl" }))}
@@ -298,8 +281,8 @@ export function RegisterForm({
             </p>
           </div>
 
-          <ErrorMessage message={state.error} />
-          <StatusMessage message={state.message} />
+          <AuthErrorMessage message={state.error} />
+          <AuthStatusMessage message={state.message} />
 
           <Button
             type="submit"
@@ -447,43 +430,14 @@ export function RegisterForm({
             {passwordError}
           </p>
         ) : null}
-        <ul
+        <PasswordRequirementsList
           id="register-password-rules"
-          aria-label="Password requirements"
-          className="grid grid-cols-2 gap-x-3 gap-y-1.5 pt-1"
-        >
-          {passwordRules.map((rule) => (
-            <li
-              key={rule.label}
-              aria-label={`${rule.label}: ${rule.satisfied ? "met" : "not met"}`}
-              className={cn(
-                "flex items-center gap-2 text-xs transition-colors duration-200 motion-reduce:transition-none",
-                rule.satisfied
-                  ? "text-emerald-600 dark:text-emerald-400"
-                  : "text-muted-foreground",
-              )}
-            >
-              <span
-                className={cn(
-                  "grid size-4 shrink-0 place-items-center rounded-full transition-colors duration-200 motion-reduce:transition-none",
-                  rule.satisfied ? "bg-emerald-500/15" : "bg-muted",
-                )}
-                aria-hidden="true"
-              >
-                {rule.satisfied ? (
-                  <Check className="size-3 animate-os-pop-in" />
-                ) : (
-                  <Circle className="size-2.5" />
-                )}
-              </span>
-              {rule.label}
-            </li>
-          ))}
-        </ul>
+          password={password}
+        />
       </div>
 
-      <ErrorMessage message={state.error} />
-      <StatusMessage message={state.message} />
+      <AuthErrorMessage message={state.error} />
+      <AuthStatusMessage message={state.message} />
 
       <Button
         type="submit"
@@ -503,33 +457,5 @@ export function RegisterForm({
         )}
       </Button>
     </form>
-  );
-}
-
-function ErrorMessage({ message }: { message?: string }) {
-  if (!message) return null;
-
-  return (
-    <div
-      role="alert"
-      className="animate-os-slide-down flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs leading-relaxed text-destructive"
-    >
-      <AlertCircle className="mt-0.5 size-4 shrink-0" />
-      <span>{message}</span>
-    </div>
-  );
-}
-
-function StatusMessage({ message }: { message?: string }) {
-  if (!message) return null;
-
-  return (
-    <div
-      role="status"
-      className="animate-os-slide-down flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-700 dark:text-emerald-300"
-    >
-      <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
-      <span>{message}</span>
-    </div>
   );
 }

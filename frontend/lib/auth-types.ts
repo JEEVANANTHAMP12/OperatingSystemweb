@@ -1,4 +1,4 @@
-export type AuthField = "name" | "email" | "password";
+export type AuthField = "name" | "email" | "password" | "confirmPassword";
 
 export type AuthFormState = {
   error?: string;

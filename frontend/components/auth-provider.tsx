@@ -85,6 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<ProfileSummary>(defaultProfile);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
   const [loading, setLoading] = useState(true);
 
   // Which user/token the profile request belongs to. Prevents a slow response
@@ -164,8 +165,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!mounted) return;
+      if (event === "PASSWORD_RECOVERY") {
+        setIsPasswordRecovery(true);
+      } else if (!nextSession || event === "SIGNED_OUT") {
+        setIsPasswordRecovery(false);
+      }
       if (!nextSession) {
         clearAdminCache();
       }
@@ -217,9 +223,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     profileTokenRef.current = null;
     if (signedOutUserId) clearCachedProfile(signedOutUserId);
     clearAdminCache();
+    setIsPasswordRecovery(false);
     setSession(null);
     setUser(null);
     setProfile(defaultProfile);
+  }, []);
+
+  const clearPasswordRecovery = useCallback(() => {
+    setIsPasswordRecovery(false);
   }, []);
 
   const refreshProfile = useCallback(async () => {
@@ -241,11 +252,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       initials: getInitials(profile.fullName),
       isAdmin,
+      isPasswordRecovery,
       loading,
+      clearPasswordRecovery,
       refreshProfile,
       signOut,
     }),
-    [user, session, profile, isAdmin, loading, refreshProfile, signOut],
+    [
+      user,
+      session,
+      profile,
+      isAdmin,
+      isPasswordRecovery,
+      loading,
+      clearPasswordRecovery,
+      refreshProfile,
+      signOut,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

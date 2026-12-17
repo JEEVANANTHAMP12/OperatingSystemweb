@@ -11,7 +11,7 @@ import { SiteHeader } from "@/components/site-header";
 import { useAuth } from "@/lib/auth-context";
 
 export function HomePage() {
-  const { user, isAdmin, loading } = useAuth();
+  const { user, isAdmin, isPasswordRecovery, loading } = useAuth();
 
   if (loading) {
     return (
@@ -25,7 +25,12 @@ export function HomePage() {
   }
 
   if (user) {
-    return <Navigate to={isAdmin ? "/admin" : "/dashboard"} replace />;
+    return (
+      <Navigate
+        to={isPasswordRecovery ? "/reset-password" : isAdmin ? "/admin" : "/dashboard"}
+        replace
+      />
+    );
   }
 
   return (

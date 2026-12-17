@@ -16,6 +16,10 @@ import {
   useSearchParams,
 } from "react-router-dom";
 
+import {
+  ForgotPasswordForm,
+  type PasswordResetStep,
+} from "@/components/auth/forgot-password-form";
 import { LoginForm } from "@/components/auth/login-form";
 import {
   RegisterForm,
@@ -101,12 +105,20 @@ function AuthModeTabs({
 }
 
 export function AuthLayout() {
-  const { user, isAdmin, loading } = useAuth();
+  const { user, isAdmin, isPasswordRecovery, loading } = useAuth();
   const { pathname } = useLocation();
   const isRegister = pathname.startsWith("/register");
+  const isRecoveryRoute =
+    pathname.startsWith("/forgot-password") ||
+    pathname.startsWith("/reset-password");
 
-  if (!loading && user) {
-    return <Navigate to={isAdmin ? "/admin" : "/dashboard"} replace />;
+  if (!loading && user && !isRecoveryRoute) {
+    return (
+      <Navigate
+        to={isPasswordRecovery ? "/reset-password" : isAdmin ? "/admin" : "/dashboard"}
+        replace
+      />
+    );
   }
 
   return (
@@ -154,9 +166,11 @@ export function AuthLayout() {
             </p>
 
             <h1 className="mt-4 min-h-[2.24em] max-w-lg text-balance text-4xl font-semibold leading-[1.12] tracking-[-0.03em]">
-              {isRegister
-                ? "Start mastering the systems beneath every program."
-                : "Pick up your kernel journey right where you left off."}
+              {isRecoveryRoute
+                ? "Recover access to your kernel workspace."
+                : isRegister
+                  ? "Start mastering the systems beneath every program."
+                  : "Pick up your kernel journey right where you left off."}
             </h1>
 
             <p className="mt-3 max-w-md text-pretty text-sm leading-relaxed text-muted-foreground">
@@ -424,4 +438,81 @@ export function LoginPage() {
 
 export function RegisterPage() {
   return <AuthPage />;
+}
+
+const RESET_COPY: Record<
+  PasswordResetStep,
+  { title: string; description: string }
+> = {
+  request: {
+    title: "Reset your password",
+    description: "Enter your email and we will send a 6-digit verification code.",
+  },
+  verify: {
+    title: "Enter reset code",
+    description: "Confirm the 6-digit code sent to your inbox.",
+  },
+  reset: {
+    title: "Choose a new password",
+    description: "Set a strong password to secure your OS.learn account.",
+  },
+  done: {
+    title: "Password updated",
+    description: "Your account is ready. Sign in with your new password.",
+  },
+};
+
+export function ForgotPasswordPage() {
+  const { isPasswordRecovery } = useAuth();
+  const { pathname, state } = useLocation();
+  const initialEmail =
+    typeof (state as { email?: unknown } | null)?.email === "string"
+      ? (state as { email: string }).email
+      : "";
+  const initialStep: PasswordResetStep =
+    pathname.startsWith("/reset-password") && isPasswordRecovery
+      ? "reset"
+      : "request";
+  const [step, setStep] = useState<PasswordResetStep>(initialStep);
+  const copy = RESET_COPY[step];
+
+  return (
+    <Card className="animate-os-fade-up relative w-full overflow-hidden rounded-2xl border-border/70 bg-card/95 shadow-[0_24px_70px_-32px_rgba(15,23,42,0.28)] backdrop-blur-xl dark:shadow-[0_24px_70px_-32px_rgba(0,0,0,0.65)]">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent"
+      />
+
+      <CardHeader className="space-y-1.5 px-6 pt-5 sm:px-8 sm:pt-6">
+        <CardTitle className="text-2xl font-semibold tracking-tight sm:text-[1.75rem]">
+          <h2>{copy.title}</h2>
+        </CardTitle>
+        <CardDescription className="text-sm text-muted-foreground">
+          {copy.description}
+        </CardDescription>
+      </CardHeader>
+
+      <CardContent className="px-6 pb-5 sm:px-8">
+        <ForgotPasswordForm
+          initialStep={initialStep}
+          initialEmail={initialEmail}
+          onStepChange={setStep}
+        />
+      </CardContent>
+
+      {step === "request" || step === "verify" ? (
+        <CardFooter className="justify-center border-t border-border/60 bg-muted/25 px-6 py-3.5 text-xs text-muted-foreground sm:px-8">
+          <p>
+            Remembered your password?{" "}
+            <Link
+              to="/login"
+              className="font-medium text-foreground underline-offset-4 hover:underline"
+            >
+              Back to sign in
+            </Link>
+          </p>
+        </CardFooter>
+      ) : null}
+    </Card>
+  );
 }

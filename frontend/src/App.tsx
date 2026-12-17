@@ -51,7 +51,7 @@ const AuthCallbackPage = lazy(() =>
     default: AuthCallbackPage,
   })),
 );
-import { AuthLayout, AuthPage } from "@/src/pages/AuthPages";
+import { AuthLayout, AuthPage, ForgotPasswordPage } from "@/src/pages/AuthPages";
 const CurriculumPage = lazy(() =>
   import("@/src/pages/CurriculumPage").then(({ CurriculumPage }) => ({
     default: CurriculumPage,
@@ -163,6 +163,8 @@ function AppRoutes() {
           <Route element={<AuthLayout />}>
             <Route path="/login" element={<AuthPage />} />
             <Route path="/register" element={<AuthPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ForgotPasswordPage />} />
           </Route>
           <Route path="/auth/callback" element={<AuthCallbackPage />} />
 

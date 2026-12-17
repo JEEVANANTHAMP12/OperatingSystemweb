@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { AlertCircle, ArrowRight, Loader2, Lock, Mail } from "lucide-react";
 
+import { AuthErrorMessage } from "@/components/auth/auth-feedback";
 import { PasswordInput } from "@/components/auth/password-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -148,9 +149,18 @@ export function LoginForm({
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="login-password" className="text-xs font-medium text-foreground/90">
-            Password
-          </Label>
+          <div className="flex items-center justify-between gap-2">
+            <Label htmlFor="login-password" className="text-xs font-medium text-foreground/90">
+              Password
+            </Label>
+            <Link
+              to="/forgot-password"
+              state={emailValue ? { email: emailValue } : undefined}
+              className="text-xs font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </div>
           <PasswordInput
             id="login-password"
             name="password"
@@ -174,15 +184,7 @@ export function LoginForm({
           ) : null}
         </div>
 
-        {state.error ? (
-          <div
-            role="alert"
-            className="animate-os-slide-down flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs leading-relaxed text-destructive"
-          >
-            <AlertCircle className="mt-0.5 size-4 shrink-0" />
-            <span>{state.error}</span>
-          </div>
-        ) : null}
+        <AuthErrorMessage message={state.error} />
       </div>
 
       <div className="space-y-3">
