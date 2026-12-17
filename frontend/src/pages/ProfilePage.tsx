@@ -193,7 +193,18 @@ export function ProfilePage() {
     setError(null);
 
     try {
-      const account = await getMyProfile(accessToken).catch(() => null);
+      let account: MyProfile | null = null;
+      try {
+        account = await getMyProfile(accessToken);
+      } catch (accountError) {
+        if (mountedRef.current) {
+          setError(
+            accountError instanceof Error
+              ? accountError.message
+              : "Failed to load your account details.",
+          );
+        }
+      }
       if (!mountedRef.current) return;
       if (account) {
         setMyProfile(account);
@@ -536,9 +547,17 @@ export function ProfilePage() {
       {error ? (
         <div
           role="alert"
-          className="mt-4 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-xs font-medium text-destructive"
+          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-xs font-medium text-destructive"
         >
-          {error}
+          <span>{error}</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void loadData()}
+          >
+            Retry
+          </Button>
         </div>
       ) : null}
 
@@ -632,6 +651,7 @@ export function ProfilePage() {
           verified={verified}
           provider={provider}
           email={user.email ?? null}
+          userId={user.id}
         />
       )}
     </div>
@@ -772,6 +792,7 @@ function LearnerProfile({
   verified,
   provider,
   email,
+  userId,
 }: {
   modules: ModuleWithLessons[];
   moduleProgress: (ModuleWithLessons & {
@@ -798,6 +819,7 @@ function LearnerProfile({
   verified: boolean;
   provider: string;
   email: string | null;
+  userId: string;
 }) {
   const stats = [
     {
@@ -817,6 +839,12 @@ function LearnerProfile({
       value: String(streak),
       hint: streak === 1 ? "day in a row" : "days in a row",
       icon: Flame,
+    },
+    {
+      label: "Total XP",
+      value: String(totalXp),
+      hint: `level ${level}`,
+      icon: Sparkles,
     },
     {
       label: "Certifications",
@@ -855,7 +883,7 @@ function LearnerProfile({
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {stats.map((stat) => {
           const Icon = stat.icon;
           return (
@@ -943,6 +971,7 @@ function LearnerProfile({
               />
               <DetailRow label="Member since" value={formatDate(memberSince)} />
               <DetailRow label="Last sign-in" value={formatRelative(lastSignIn)} />
+              <DetailRow label="Account ID" value={userId} mono />
             </dl>
           </CardContent>
         </Card>

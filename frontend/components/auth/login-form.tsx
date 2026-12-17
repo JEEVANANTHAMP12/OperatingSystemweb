@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { AlertCircle, ArrowRight, Loader2, Lock, Mail } from "lucide-react";
 
 import { PasswordInput } from "@/components/auth/password-input";
@@ -148,9 +148,17 @@ export function LoginForm({
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="login-password" className="text-xs font-medium text-foreground/90">
-            Password
-          </Label>
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor="login-password" className="text-xs font-medium text-foreground/90">
+              Password
+            </Label>
+            <Link
+              to="/reset-password"
+              className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </div>
           <PasswordInput
             id="login-password"
             name="password"

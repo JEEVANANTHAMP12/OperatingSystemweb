@@ -80,6 +80,11 @@ const ProfilePage = lazy(() =>
     default: ProfilePage,
   })),
 );
+const ResetPasswordPage = lazy(() =>
+  import("@/src/pages/ResetPasswordPage").then(({ ResetPasswordPage }) => ({
+    default: ResetPasswordPage,
+  })),
+);
 
 /** Admins see their profile inside the console shell; learners stay here. */
 function ProfileRoute() {
@@ -164,6 +169,7 @@ function AppRoutes() {
             <Route path="/login" element={<AuthPage />} />
             <Route path="/register" element={<AuthPage />} />
           </Route>
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/auth/callback" element={<AuthCallbackPage />} />
 
           <Route element={<ProtectedLayout section="dashboard" />}>

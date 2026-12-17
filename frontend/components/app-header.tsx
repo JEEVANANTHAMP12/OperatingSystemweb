@@ -91,13 +91,22 @@ export function AppHeader({ section }: AppHeaderProps) {
             OS<span className="text-muted-foreground">.learn</span>
           </span>
         </Link>
-        <nav className="hidden items-center justify-center md:flex">
+        <nav className="hidden items-center justify-center gap-1 rounded-full border border-border/60 bg-muted/30 p-1 md:flex">
           {navItems.map((item) => (
             <Link
               key={item.href}
               to={item.href}
-              className={topNavLinkClass(item.active)}
+              aria-current={item.active ? "page" : undefined}
+              className={topNavLinkClass(
+                item.active,
+                `h-9 gap-2 rounded-full px-3 text-xs after:hidden ${
+                  item.active
+                    ? "bg-background text-foreground shadow-sm"
+                    : "hover:bg-background/60"
+                }`,
+              )}
             >
+              <item.icon className="size-3.5" />
               {item.label}
             </Link>
           ))}
@@ -113,7 +122,7 @@ export function AppHeader({ section }: AppHeaderProps) {
                 <button
                   type="button"
                   aria-label="Account menu"
-                  className="group/account hidden h-9 cursor-pointer items-center gap-2 rounded-full pl-1 pr-2 outline-none sm:flex"
+                  className="group/account flex h-9 cursor-pointer items-center gap-2 rounded-full pl-1 pr-2 outline-none transition-colors hover:bg-muted/60"
                 />
               }
             >
@@ -144,6 +153,9 @@ export function AppHeader({ section }: AppHeaderProps) {
                       </p>
                       <p className="mt-0.5 truncate text-xs text-muted-foreground">
                         {user?.email}
+                      </p>
+                      <p className="mt-0.5 text-[10px] text-muted-foreground">
+                        {isAdmin ? "Administrator" : "Learner"}
                       </p>
                     </div>
                   </div>

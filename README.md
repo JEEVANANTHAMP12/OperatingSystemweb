@@ -70,7 +70,7 @@ npm run dev
 | Health check | [http://localhost:3001/api/health](http://localhost:3001/api/health) |
 
 > [!NOTE]
-> Signup verification uses a one-time email code. In Supabase **Authentication → Email Templates → Confirm signup**, include `{{ .Token }}` in the message body; the registration page accepts the default 6-digit code. OTP signup does not use the `/auth/callback` redirect. Add that redirect URL if you enable a separate link-based auth flow.
+> Signup verification and password recovery use one-time email codes. In Supabase **Authentication → Email Templates**, include `{{ .Token }}` in the **Confirm signup** and **Reset Password** message bodies so users can enter the 6-digit code in the app. Add your app origin and `/reset-password` to the Supabase redirect URL allow list so recovery links can return to the app.
 
 > [!TIP]
 > The frontend reads `VITE_*` variables. The legacy `NEXT_PUBLIC_*` names still work as fallbacks, but new local config should use `VITE_*` only.

@@ -53,6 +53,7 @@ flowchart LR
 | --- | --- | --- |
 | `/` | Public | `HomePage` |
 | `/login`, `/register` | Public (redirects if signed in) | `AuthLayout` (`LoginPage`, `RegisterPage`) |
+| `/reset-password` | Public | OTP or recovery-link verification and password update |
 | `/auth/callback` | Public | `AuthCallbackPage` |
 | `/dashboard` | Authenticated Learner | `DashboardPage` |
 | `/learn`, `/learn/:slug` | Authenticated Learner | `LearnPage` |
