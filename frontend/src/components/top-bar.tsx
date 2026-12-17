@@ -11,7 +11,10 @@ export function TopBar({
 }) {
   return (
     <header
-      className={cn("sticky top-0 z-50 border-b border-border/70 bg-background", className)}
+      className={cn(
+        "sticky top-0 z-50 border-b border-border/70 bg-background/85 backdrop-blur-xl",
+        className,
+      )}
     >
       {children}
     </header>
