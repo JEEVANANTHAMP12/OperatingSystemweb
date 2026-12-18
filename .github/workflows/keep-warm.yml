@@ -18,16 +18,32 @@ jobs:
         env:
           HEALTH_URL: ${{ vars.RENDER_HEALTH_URL || 'https://os-learn-api.onrender.com/api/health' }}
         run: |
-          response=$(curl --silent --show-error --location \
-            --max-time 75 \
-            --retry 2 \
-            --retry-delay 8 \
-            --retry-all-errors \
-            --write-out "\n%{http_code}" \
-            "$HEALTH_URL")
+          request_health() {
+            response=$(curl --silent --show-error --location \
+              --max-time 75 \
+              --retry 2 \
+              --retry-delay 8 \
+              --retry-all-errors \
+              --write-out "\n%{http_code}" \
+              "$1")
 
-          http_code=$(echo "$response" | tail -n1)
-          body=$(echo "$response" | sed '$d')
+            http_code=$(echo "$response" | tail -n1)
+            body=$(echo "$response" | sed '$d')
+          }
+
+          request_health "$HEALTH_URL"
+          if [ "$http_code" = "404" ]; then
+            case "$HEALTH_URL" in
+              */api/health) fallback_url="${HEALTH_URL%/api/health}/health" ;;
+              */health) fallback_url="${HEALTH_URL%/health}/api/health" ;;
+              *) fallback_url="" ;;
+            esac
+
+            if [ -n "$fallback_url" ]; then
+              echo "Health endpoint returned 404; retrying alternate route: $fallback_url"
+              request_health "$fallback_url"
+            fi
+          fi
 
           echo "HTTP Status: $http_code"
           echo "Response: $body"
