@@ -32,11 +32,35 @@ describe("Boot without Supabase & rate-limit classification", () => {
     try {
       const { port } = server.address() as AddressInfo;
 
-      const healthRes = await fetch(`http://127.0.0.1:${port}/api/health`);
-      assert.equal(healthRes.status, 200);
-      assert.equal(healthRes.headers.get("ratelimit-limit"), "120");
-      const healthBody = (await healthRes.json()) as { status: string };
-      assert.equal(healthBody.status, "ok");
+      for (const path of ["/health", "/api/health"]) {
+        const healthRes = await fetch(`http://127.0.0.1:${port}${path}`);
+        assert.equal(healthRes.status, 200);
+        if (path === "/api/health") {
+          assert.equal(healthRes.headers.get("ratelimit-limit"), "120");
+        }
+
+        const healthBody = (await healthRes.json()) as {
+          status: string;
+          database: { reachable: boolean; latencyMs: number };
+          version: string;
+          timestamp: string;
+        };
+        assert.deepEqual(Object.keys(healthBody).sort(), [
+          "database",
+          "status",
+          "timestamp",
+          "version",
+        ]);
+        assert.equal(healthBody.status, "ok");
+        assert.deepEqual(Object.keys(healthBody.database).sort(), [
+          "latencyMs",
+          "reachable",
+        ]);
+        assert.equal(healthBody.database.reachable, false);
+        assert.equal(typeof healthBody.database.latencyMs, "number");
+        assert.equal(healthBody.version, "1.0.0");
+        assert.ok(Number.isFinite(Date.parse(healthBody.timestamp)));
+      }
 
       const modulesRes = await fetch(`http://127.0.0.1:${port}/api/modules`);
       assert.equal(modulesRes.status, 200);
