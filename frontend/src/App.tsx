@@ -1,4 +1,5 @@
 import { Component, lazy, Suspense, type ErrorInfo, type ReactNode } from "react";
+import { AlertTriangle, ArrowLeft, PlugZap, RefreshCw } from "lucide-react";
 import {
   BrowserRouter,
   Navigate,
@@ -142,21 +143,98 @@ class RouteErrorBoundary extends Component<
     if (this.state.hasError) {
       return (
         <main
-          className="grid min-h-dvh place-items-center bg-background px-6 text-center"
+          className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-[#eef6ef] px-4 py-10 font-['Figtree',system-ui,sans-serif] text-[#1f2a24] dark:bg-background dark:text-foreground"
           role="alert"
         >
-          <div className="max-w-md">
-            <h1 className="text-xl font-semibold">This page couldn't load</h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Reload the page to try again.
-            </p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="mt-5 inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 left-1/4 size-[360px] rounded-full bg-[#ff7a59]/15 blur-[90px]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-24 right-1/4 size-[340px] rounded-full bg-[#2fa866]/15 blur-[90px]"
+          />
+
+          {/* Floating animated icon badges */}
+          <div
+            aria-hidden="true"
+            className="animate-os-float pointer-events-none absolute left-[12%] top-[20%] hidden size-12 items-center justify-center rounded-[16px] border-2 border-b-4 border-solid border-[#ffd8c7] bg-[#fff1ec] text-[#c2410c] shadow-sm md:flex dark:border-orange-500/30 dark:bg-orange-500/15 dark:text-orange-200"
+          >
+            <PlugZap className="size-6" />
+          </div>
+          <div
+            aria-hidden="true"
+            style={{ animationDelay: "1.4s" }}
+            className="animate-os-float pointer-events-none absolute bottom-[22%] right-[12%] hidden size-12 items-center justify-center rounded-[16px] border-2 border-b-4 border-solid border-[#f5d98b] bg-[#fff4d6] text-[#8a5a00] shadow-sm md:flex dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200"
+          >
+            <AlertTriangle className="size-6" />
+          </div>
+
+          <div className="animate-os-pop-in relative z-10 flex w-full max-w-[500px] flex-col items-center rounded-[28px] border-2 border-b-[6px] border-solid border-[#d6e6d9] bg-white px-6 py-10 text-center shadow-[0px_24px_60px_-24px_rgba(31,42,36,0.2)] sm:px-10 sm:py-12 dark:border-border dark:bg-card">
+            <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-solid border-[#ffd8c7] bg-[#fff1ec] px-3.5 py-1 font-['DM_Mono','JetBrains_Mono',monospace] text-[12px] font-medium uppercase tracking-[0.14em] text-[#c2410c] dark:border-orange-500/30 dark:bg-orange-500/15 dark:text-orange-200">
+              Runtime hiccup
+            </span>
+
+            {/* Animated worried coral blob mascot */}
+            <svg
+              className="animate-os-float mt-6 h-[92px] w-[78px]"
+              viewBox="0 0 64 76"
+              aria-hidden="true"
             >
-              Reload page
-            </button>
+              <path
+                d="M32 6c15.2 0 25.2 10.8 25.2 26 0 16.2-10.6 26.2-25.8 26.2S6.8 48.4 6.8 33.2 17.2 6 32 6"
+                fill="#ff7a59"
+              />
+              <ellipse cx="24" cy="30" rx="3.4" ry="4.1" fill="#1f2a24" />
+              <ellipse cx="40" cy="30" rx="3.4" ry="4.1" fill="#1f2a24" />
+              <circle cx="25.2" cy="28.6" r="1.2" fill="#ffffff" />
+              <circle cx="41.2" cy="28.6" r="1.2" fill="#ffffff" />
+              <path
+                d="M25 44q7-5 14 0"
+                fill="none"
+                stroke="#1f2a24"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+              />
+              <rect
+                x="14"
+                y="64"
+                width="36"
+                height="5"
+                rx="2.5"
+                fill="#1f2a24"
+                opacity="0.14"
+              />
+            </svg>
+
+            <h1 className="mt-5 text-balance font-['Gabarito',system-ui,sans-serif] text-[28px] font-bold leading-[34px] tracking-[-0.02em] text-[#1f2a24] sm:text-[32px] sm:leading-[38px] dark:text-foreground">
+              This page couldn&apos;t load
+            </h1>
+            <p className="mx-auto mt-2.5 max-w-[36ch] text-[15.5px] leading-[24px] text-[#5b6b62] dark:text-muted-foreground">
+              A process hit an unexpected snag while rendering. Reload to give
+              it a fresh start.
+            </p>
+
+            <div className="mt-7 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="group inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full border-b-4 border-solid border-[#46a302] bg-[#58cc02] px-6 font-['Nunito',system-ui,sans-serif] text-[15px] font-extrabold text-[#173a00] transition-all duration-150 hover:bg-[#61d800] active:translate-y-[2px] active:border-b-2"
+              >
+                <RefreshCw
+                  className="size-4 stroke-[2.5] transition-transform duration-500 group-hover:rotate-180"
+                  aria-hidden="true"
+                />
+                <span>Reload page</span>
+              </button>
+              <a
+                href="/"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-full border-2 border-solid border-[#c4dbc9] bg-white px-6 font-['Nunito',system-ui,sans-serif] text-[15px] font-extrabold text-[#1f2a24] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#2fa866] dark:border-border dark:bg-card dark:text-foreground"
+              >
+                <ArrowLeft className="size-4 stroke-[2.5]" aria-hidden="true" />
+                <span>Back home</span>
+              </a>
+            </div>
           </div>
         </main>
       );

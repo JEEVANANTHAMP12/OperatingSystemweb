@@ -29,10 +29,10 @@ function BrandMark() {
   return (
     <Link
       to="/"
-      className="inline-flex w-fit items-center gap-2.5 rounded-[12px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1cb0f6]"
+      className="book-logo inline-flex w-fit items-center gap-2.5 rounded-[12px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1cb0f6]"
     >
       <svg
-        className="size-[30px] flex-none"
+        className="book-logo-mark size-[30px] flex-none"
         viewBox="0 0 24 24"
         aria-hidden="true"
       >

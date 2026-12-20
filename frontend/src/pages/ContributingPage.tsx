@@ -70,28 +70,30 @@ const TOC_ITEMS = [
 
 function BrandLogo() {
   return (
-    <span className="inline-flex flex-none items-end gap-0.5">
+    <span className="blob-logo inline-flex flex-none items-end gap-0.5">
       <svg
-        className="h-[34px] w-[30px] flex-none"
+        className="blob-logo-mark h-[34px] w-[30px] flex-none"
         viewBox="0 0 32 36"
         aria-hidden="true"
       >
         <path
+          className="blob-logo-body"
           d="M16 3.2c7.6 0 12.6 5.4 12.6 13 0 8.1-5.3 13.1-12.9 13.1S3.4 24.2 3.4 16.6 8.6 3.2 16 3.2"
           fill="#2fa866"
         />
-        <ellipse cx="12.2" cy="15.6" rx="1.9" ry="2.3" fill="#1f2a24" />
-        <ellipse cx="19.8" cy="15.6" rx="1.9" ry="2.3" fill="#1f2a24" />
+        <ellipse className="blob-logo-eye" cx="12.2" cy="15.6" rx="1.9" ry="2.3" fill="#1f2a24" />
+        <ellipse className="blob-logo-eye" cx="19.8" cy="15.6" rx="1.9" ry="2.3" fill="#1f2a24" />
         <path
+          className="blob-logo-smile"
           d="M13.4 21.2q2.6 2 5.2 0"
           fill="none"
           stroke="#1f2a24"
           strokeWidth="1.6"
           strokeLinecap="round"
         />
-        <rect x="5" y="32" width="22" height="3.2" rx="1.6" fill="#1f2a24" />
+        <rect className="blob-logo-underline" x="5" y="32" width="22" height="3.2" rx="1.6" fill="#1f2a24" />
       </svg>
-      <span className="pb-[4px] font-['Gabarito',system-ui,sans-serif] text-[25px] font-bold leading-[28px] tracking-[-0.01em] text-[#1f2a24]">
+      <span className="blob-logo-text pb-[4px] font-['Gabarito',system-ui,sans-serif] text-[25px] font-bold leading-[28px] tracking-[-0.01em] text-[#1f2a24]">
         SLearn
       </span>
     </span>
