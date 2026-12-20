@@ -95,6 +95,11 @@ const CookiePolicyPage = lazy(() =>
     default: CookiePolicyPage,
   })),
 );
+const ContributingPage = lazy(() =>
+  import("@/src/pages/ContributingPage").then(({ ContributingPage }) => ({
+    default: ContributingPage,
+  })),
+);
 
 /** Admins see their profile inside the console shell; learners stay here. */
 function ProfileRoute() {
@@ -200,6 +205,7 @@ function AppRoutes() {
           <Route path="/auth/callback" element={<AuthCallbackPage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/cookies" element={<CookiePolicyPage />} />
+          <Route path="/contributing" element={<ContributingPage />} />
 
           <Route path="/learn" element={<LearnPage />} />
           <Route path="/learn/:slug" element={<LearnPage />} />

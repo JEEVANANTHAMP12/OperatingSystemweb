@@ -539,3 +539,127 @@
 .lesson-prose :where(blockquote p:last-of-type)::after {
   content: none;
 }
+
+/* Interactive animations for the three Blob Cast feature cards */
+.feature-reader-blob,
+.feature-page,
+.feature-wave-1,
+.feature-wave-2,
+.feature-wave-3,
+.feature-cursor,
+.feature-check-blob,
+.feature-check-box {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.feature-highlight {
+  stroke-dasharray: 28;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.35s ease;
+}
+
+.feature-check-mark {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 0;
+}
+
+.group:hover .feature-reader-blob {
+  transform: translate(3px, -5px) rotate(5deg);
+}
+
+.group:hover .feature-page {
+  transform: translateY(-3px) rotate(3deg);
+}
+
+.group:hover .feature-highlight {
+  animation: feature-highlight-draw 0.65s ease-out both;
+}
+
+.group:hover .feature-wave-1 {
+  animation: feature-blob-hop 0.7s ease-in-out both;
+}
+
+.group:hover .feature-wave-2 {
+  animation: feature-blob-hop 0.7s ease-in-out 0.12s both;
+}
+
+.group:hover .feature-wave-3 {
+  animation: feature-blob-hop 0.7s ease-in-out 0.24s both;
+}
+
+.group:hover .feature-cursor {
+  animation: feature-cursor-sweep 0.9s ease-in-out both;
+}
+
+.group:hover .feature-check-blob {
+  animation: feature-blob-hop 0.65s ease-in-out both;
+}
+
+.group:hover .feature-check-box {
+  transform: scale(1.1) rotate(-6deg);
+}
+
+.group:hover .feature-check-mark {
+  animation: feature-check-draw 0.55s ease-out both;
+}
+
+@keyframes feature-blob-hop {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  40% {
+    transform: translateY(-9px) scale(1.04);
+  }
+  70% {
+    transform: translateY(1px) scale(0.98);
+  }
+}
+
+@keyframes feature-highlight-draw {
+  0% {
+    stroke-dashoffset: 28;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes feature-cursor-sweep {
+  0% {
+    transform: translateX(-54px);
+  }
+  50% {
+    transform: translateX(54px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes feature-check-draw {
+  0% {
+    stroke-dashoffset: 32;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .group:hover .feature-reader-blob,
+  .group:hover .feature-page,
+  .group:hover .feature-highlight,
+  .group:hover .feature-wave-1,
+  .group:hover .feature-wave-2,
+  .group:hover .feature-wave-3,
+  .group:hover .feature-cursor,
+  .group:hover .feature-check-blob,
+  .group:hover .feature-check-box,
+  .group:hover .feature-check-mark {
+    animation: none !important;
+    transform: none !important;
+  }
+}

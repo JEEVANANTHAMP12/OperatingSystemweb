@@ -863,18 +863,28 @@ export function BlobCastLanding() {
           </div>
 
           <div className="grid w-full grid-cols-1 gap-6 md:grid-cols-3">
-            {/* Card 1 */}
-            <div className="flex flex-col items-start gap-5 rounded-[24px] bg-white px-6 py-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg lg:px-7 lg:py-7">
-              <div className="flex h-[132px] w-full flex-none items-end justify-center rounded-[16px] bg-[#eef6ef] pb-3">
-                <svg className="h-[96px] w-[150px]" viewBox="0 0 150 96" aria-hidden="true">
-                  <rect x="70" y="20" width="58" height="70" rx="6" fill="#ffffff" stroke="#1f2a24" strokeWidth="2.5" />
-                  <path d="M80 36 L118 36" stroke="#c4dbc9" strokeWidth="3" strokeLinecap="round" />
-                  <path d="M80 48 L118 48" stroke="#c4dbc9" strokeWidth="3" strokeLinecap="round" />
-                  <path d="M80 60 L106 60" stroke="#f6c744" strokeWidth="6" strokeLinecap="round" />
-                  <path d="M44 26c14 0 24 11 24 30 0 20-10 34-25 34S18 76 18 56c0-18 11-30 26-30" fill="#2fa866" />
-                  <ellipse cx="48" cy="52" rx="2.6" ry="3.2" fill="#1f2a24" />
-                  <ellipse cx="60" cy="52" rx="2.6" ry="3.2" fill="#1f2a24" />
-                  <path d="M50 62q4 3 8 0" fill="none" stroke="#1f2a24" strokeWidth="2" strokeLinecap="round" />
+            {/* Card 1: Read a short explanation */}
+            <div className="group flex flex-col items-start gap-5 rounded-[24px] bg-white px-6 py-6 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_20px_45px_-20px_rgba(31,42,36,0.22)] lg:px-7 lg:py-7">
+              <div className="flex h-[132px] w-full flex-none items-end justify-center rounded-[16px] bg-[#eef6ef] pb-3 transition-colors duration-300 group-hover:bg-[#e3f4e9]">
+                <svg className="h-[96px] w-[150px] overflow-visible" viewBox="0 0 150 96" aria-hidden="true">
+                  <g className="feature-page">
+                    <rect x="70" y="20" width="58" height="70" rx="6" fill="#ffffff" stroke="#1f2a24" strokeWidth="2.5" />
+                    <path d="M80 36 L118 36" stroke="#c4dbc9" strokeWidth="3" strokeLinecap="round" />
+                    <path d="M80 48 L118 48" stroke="#c4dbc9" strokeWidth="3" strokeLinecap="round" />
+                    <path
+                      className="feature-highlight"
+                      d="M80 60 L106 60"
+                      stroke="#f6c744"
+                      strokeWidth="6"
+                      strokeLinecap="round"
+                    />
+                  </g>
+                  <g className="feature-reader-blob">
+                    <path d="M44 26c14 0 24 11 24 30 0 20-10 34-25 34S18 76 18 56c0-18 11-30 26-30" fill="#2fa866" />
+                    <ellipse cx="48" cy="52" rx="2.6" ry="3.2" fill="#1f2a24" />
+                    <ellipse cx="60" cy="52" rx="2.6" ry="3.2" fill="#1f2a24" />
+                    <path d="M50 62q4 3 8 0" fill="none" stroke="#1f2a24" strokeWidth="2" strokeLinecap="round" />
+                  </g>
                 </svg>
               </div>
               <div className="flex w-full flex-col items-start gap-1.5">
@@ -889,24 +899,38 @@ export function BlobCastLanding() {
               </div>
             </div>
 
-            {/* Card 2 */}
-            <div className="flex flex-col items-start gap-5 rounded-[24px] bg-white px-6 py-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg lg:px-7 lg:py-7">
-              <div className="flex h-[132px] w-full flex-none items-end justify-center rounded-[16px] bg-[#eef6ef] pb-3">
-                <svg className="h-[96px] w-[190px]" viewBox="0 0 190 96" aria-hidden="true">
-                  <path d="M38 14c12 0 20 9 20 25s-8 27-20 27-21-11-21-27c0-15 9-25 21-25" fill="#ff7a59" />
-                  <ellipse cx="33" cy="36" rx="2.4" ry="3" fill="#1f2a24" />
-                  <ellipse cx="44" cy="36" rx="2.4" ry="3" fill="#1f2a24" />
-                  <path d="M86 10c12 0 20 9 20 25s-8 27-20 27-21-11-21-27c0-15 9-25 21-25" fill="#2fa866" />
-                  <ellipse cx="81" cy="32" rx="2.4" ry="3" fill="#1f2a24" />
-                  <ellipse cx="92" cy="32" rx="2.4" ry="3" fill="#1f2a24" />
-                  <path d="M82 42q4 3 8 0" fill="none" stroke="#1f2a24" strokeWidth="2" strokeLinecap="round" />
-                  <path d="M134 18c12 0 20 9 20 25s-8 25-20 25-21-9-21-25c0-15 9-25 21-25" fill="#f6c744" />
-                  <ellipse cx="129" cy="40" rx="2.4" ry="3" fill="#1f2a24" />
-                  <ellipse cx="140" cy="40" rx="2.4" ry="3" fill="#1f2a24" />
+            {/* Card 2: Watch it happen */}
+            <div className="group flex flex-col items-start gap-5 rounded-[24px] bg-white px-6 py-6 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_20px_45px_-20px_rgba(31,42,36,0.22)] lg:px-7 lg:py-7">
+              <div className="flex h-[132px] w-full flex-none items-end justify-center rounded-[16px] bg-[#eef6ef] pb-3 transition-colors duration-300 group-hover:bg-[#e3f4e9]">
+                <svg className="h-[96px] w-[190px] overflow-visible" viewBox="0 0 190 96" aria-hidden="true">
+                  <g className="feature-wave-1">
+                    <path d="M38 14c12 0 20 9 20 25s-8 27-20 27-21-11-21-27c0-15 9-25 21-25" fill="#ff7a59" />
+                    <ellipse cx="33" cy="36" rx="2.4" ry="3" fill="#1f2a24" />
+                    <ellipse cx="44" cy="36" rx="2.4" ry="3" fill="#1f2a24" />
+                  </g>
+                  <g className="feature-wave-2">
+                    <path d="M86 10c12 0 20 9 20 25s-8 27-20 27-21-11-21-27c0-15 9-25 21-25" fill="#2fa866" />
+                    <ellipse cx="81" cy="32" rx="2.4" ry="3" fill="#1f2a24" />
+                    <ellipse cx="92" cy="32" rx="2.4" ry="3" fill="#1f2a24" />
+                    <path d="M82 42q4 3 8 0" fill="none" stroke="#1f2a24" strokeWidth="2" strokeLinecap="round" />
+                  </g>
+                  <g className="feature-wave-3">
+                    <path d="M134 18c12 0 20 9 20 25s-8 25-20 25-21-9-21-25c0-15 9-25 21-25" fill="#f6c744" />
+                    <ellipse cx="129" cy="40" rx="2.4" ry="3" fill="#1f2a24" />
+                    <ellipse cx="140" cy="40" rx="2.4" ry="3" fill="#1f2a24" />
+                  </g>
                   <rect x="10" y="76" width="52" height="12" rx="4" fill="#ff7a59" />
                   <rect x="66" y="76" width="52" height="12" rx="4" fill="#2fa866" />
                   <rect x="122" y="76" width="52" height="12" rx="4" fill="#f6c744" />
-                  <rect x="90" y="70" width="3" height="24" rx="1.5" fill="#1e7a47" />
+                  <rect
+                    className="feature-cursor"
+                    x="90"
+                    y="70"
+                    width="3"
+                    height="24"
+                    rx="1.5"
+                    fill="#1e7a47"
+                  />
                 </svg>
               </div>
               <div className="flex w-full flex-col items-start gap-1.5">
@@ -921,16 +945,28 @@ export function BlobCastLanding() {
               </div>
             </div>
 
-            {/* Card 3 */}
-            <div className="flex flex-col items-start gap-5 rounded-[24px] bg-white px-6 py-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg lg:px-7 lg:py-7">
-              <div className="flex h-[132px] w-full flex-none items-end justify-center rounded-[16px] bg-[#eef6ef] pb-3">
-                <svg className="h-[96px] w-[150px]" viewBox="0 0 150 96" aria-hidden="true">
-                  <path d="M52 22c15 0 25 11 25 31S67 88 51 88 26 74 26 54c0-19 11-32 26-32" fill="#f6c744" />
-                  <ellipse cx="46" cy="50" rx="2.6" ry="3.2" fill="#1f2a24" />
-                  <ellipse cx="59" cy="50" rx="2.6" ry="3.2" fill="#1f2a24" />
-                  <path d="M48 60q5 4 10 0" fill="none" stroke="#1f2a24" strokeWidth="2" strokeLinecap="round" />
-                  <rect x="92" y="34" width="40" height="40" rx="10" fill="#2fa866" />
-                  <path d="m102 54 7 7 13-15" fill="none" stroke="#0b2414" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+            {/* Card 3: Check that it clicked */}
+            <div className="group flex flex-col items-start gap-5 rounded-[24px] bg-white px-6 py-6 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_20px_45px_-20px_rgba(31,42,36,0.22)] lg:px-7 lg:py-7">
+              <div className="flex h-[132px] w-full flex-none items-end justify-center rounded-[16px] bg-[#eef6ef] pb-3 transition-colors duration-300 group-hover:bg-[#e3f4e9]">
+                <svg className="h-[96px] w-[150px] overflow-visible" viewBox="0 0 150 96" aria-hidden="true">
+                  <g className="feature-check-blob">
+                    <path d="M52 22c15 0 25 11 25 31S67 88 51 88 26 74 26 54c0-19 11-32 26-32" fill="#f6c744" />
+                    <ellipse cx="46" cy="50" rx="2.6" ry="3.2" fill="#1f2a24" />
+                    <ellipse cx="59" cy="50" rx="2.6" ry="3.2" fill="#1f2a24" />
+                    <path d="M48 60q5 4 10 0" fill="none" stroke="#1f2a24" strokeWidth="2" strokeLinecap="round" />
+                  </g>
+                  <g className="feature-check-box">
+                    <rect x="92" y="34" width="40" height="40" rx="10" fill="#2fa866" />
+                    <path
+                      className="feature-check-mark"
+                      d="m102 54 7 7 13-15"
+                      fill="none"
+                      stroke="#0b2414"
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </g>
                 </svg>
               </div>
               <div className="flex w-full flex-col items-start gap-1.5">
@@ -1195,15 +1231,13 @@ export function BlobCastLanding() {
                 <GitPullRequest className="size-4" aria-hidden="true" />
                 <span>Contribute on GitHub</span>
               </a>
-              <a
-                href={`${GITHUB_URL}/blob/main/CONTRIBUTING.md`}
-                target="_blank"
-                rel="noreferrer"
+              <Link
+                to="/contributing"
                 className="flex h-12 items-center justify-center gap-2 rounded-full border-2 border-solid border-[#c4dbc9] bg-white px-6 font-['Figtree',system-ui,sans-serif] text-[15px] font-bold text-[#1f2a24] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2fa866]"
               >
                 <BookOpen className="size-4" aria-hidden="true" />
                 <span>Read the contributing guide</span>
-              </a>
+              </Link>
             </div>
 
           </div>
@@ -1459,14 +1493,12 @@ export function BlobCastLanding() {
                 >
                   GitHub repository
                 </a>
-                <a
-                  href={`${GITHUB_URL}/blob/main/CONTRIBUTING.md`}
-                  target="_blank"
-                  rel="noreferrer"
+                <Link
+                  to="/contributing"
                   className="font-['Figtree',system-ui,sans-serif] text-[15px] text-[#3d4a42] hover:text-[#1d7a47]"
                 >
                   Contributing guide
-                </a>
+                </Link>
                 <a
                   href={`${GITHUB_URL}/issues`}
                   target="_blank"

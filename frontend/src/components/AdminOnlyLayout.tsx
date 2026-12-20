@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import {
   Link,
+  Navigate,
   NavLink,
   Outlet,
   useLocation,
@@ -96,7 +97,11 @@ export function AdminOnlyLayout() {
     );
   }
 
-  if (!user || !isAdmin) {
+  if (!user) {
+    return <Navigate to="/" replace />;
+  }
+
+  if (!isAdmin) {
     return <NotFoundPage />;
   }
 
