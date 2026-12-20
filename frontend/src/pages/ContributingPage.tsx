@@ -1,14 +1,12 @@
 import { useState } from "react";
 import {
   ArrowLeft,
-  BookOpen,
   Check,
   Copy,
   ExternalLink,
   GitBranch,
   GitPullRequest,
   ShieldAlert,
-  Terminal,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -47,21 +45,8 @@ const WAYS_TO_CONTRIBUTE = [
   },
 ];
 
-const FRONTMATTER_FIELDS = [
-  { field: "title", required: "Yes", notes: "Display title (prefixed with <module>.<order>)" },
-  { field: "slug", required: "Yes", notes: "Unique across all lessons; matches the filename slug" },
-  { field: "module", required: "Yes", notes: "One of the canonical module slugs in curriculum.json" },
-  { field: "order", required: "Yes", notes: "1-based position inside the module" },
-  { field: "duration", required: "Yes", notes: 'Estimated reading time (e.g. "12 min")' },
-  { field: "level", required: "Yes", notes: "Beginner, Intermediate, or Advanced" },
-  { field: "description", required: "Yes", notes: "Concise summary displayed in curriculum previews" },
-];
-
 const TOC_ITEMS = [
   { id: "ways", label: "Ways to contribute" },
-  { id: "setup", label: "Local setup" },
-  { id: "layout", label: "Repo layout" },
-  { id: "lessons", label: "Authoring lessons" },
   { id: "workflow", label: "Branches & PRs" },
   { id: "verify", label: "Pre-PR checks" },
   { id: "standards", label: "Code standards" },
@@ -282,234 +267,6 @@ export function ContributingPage() {
             </code>
             , or open an issue describing what you plan to work on first.
           </p>
-        </section>
-
-        {/* Local Setup */}
-        <section
-          id="setup"
-          className="scroll-mt-24 space-y-5 rounded-[24px] border border-solid border-[#d6e6d9] bg-white p-6 sm:p-8"
-        >
-          <h2 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[24px] font-bold text-[#1f2a24]">
-            <Terminal className="size-5 text-[#2fa866]" aria-hidden="true" />
-            <span>Local setup</span>
-          </h2>
-
-          <div className="overflow-x-auto rounded-[16px] border border-solid border-[#d6e6d9]">
-            <table className="w-full text-left text-[14px]">
-              <thead className="border-b border-solid border-[#d6e6d9] bg-[#f6fbf7] font-['DM_Mono','JetBrains_Mono',monospace] text-[11px] uppercase tracking-wider text-[#5b6b62]">
-                <tr>
-                  <th className="px-4 py-3">Requirement</th>
-                  <th className="px-4 py-3">Notes</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#e6efe8]">
-                <tr>
-                  <td className="px-4 py-3 font-semibold">Node.js 22+</td>
-                  <td className="px-4 py-3 text-[#3d4a42]">Match .nvmrc (nvm use)</td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-3 font-semibold">npm 10+</td>
-                  <td className="px-4 py-3 text-[#3d4a42]">Included with Node 22</td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-3 font-semibold">Supabase (optional)</td>
-                  <td className="px-4 py-3 text-[#3d4a42]">
-                    Only needed for auth, saved progress, certificates, email OTP, or admin routes
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div className="space-y-4">
-            <div>
-              <p className="mb-2 text-[14.5px] font-semibold">
-                1. Fork, clone, and install dependencies
-              </p>
-              <CodeBlock
-                label="bash"
-                code={`git clone https://github.com/<your-username>/OperatingSystemweb.git
-cd OperatingSystemweb
-git remote add upstream https://github.com/JEEVANANTHAMP12/OperatingSystemweb.git
-npm install`}
-              />
-            </div>
-
-            <div>
-              <p className="mb-2 text-[14.5px] font-semibold">
-                2. Configure environment files
-              </p>
-              <div className="grid gap-3 md:grid-cols-2">
-                <CodeBlock
-                  label="macOS / Linux / Git Bash"
-                  code={`cp frontend/.env.example frontend/.env.local
-cp backend/.env.example backend/.env`}
-                />
-                <CodeBlock
-                  label="Windows PowerShell"
-                  code={`Copy-Item frontend/.env.example frontend/.env.local
-Copy-Item backend/.env.example backend/.env`}
-                />
-              </div>
-              <p className="mt-2.5 rounded-[12px] bg-[#eefbe3] px-4 py-2.5 text-[13.5px] text-[#1e5000]">
-                Working only on UI, landing sections, or Markdown lessons? You can
-                leave Supabase credentials blank — the backend still boots in local
-                content mode.
-              </p>
-            </div>
-
-            <div>
-              <p className="mb-2 text-[14.5px] font-semibold">
-                3. Start both dev servers
-              </p>
-              <CodeBlock label="bash" code="npm run dev" />
-              <div className="mt-3 grid gap-2 sm:grid-cols-3">
-                {[
-                  { name: "Frontend (Vite)", url: "http://localhost:3000" },
-                  { name: "Backend API (Express)", url: "http://localhost:3001" },
-                  { name: "Health check", url: "http://localhost:3001/api/health" },
-                ].map((svc) => (
-                  <div
-                    key={svc.name}
-                    className="rounded-[12px] bg-[#f6fbf7] px-3.5 py-2.5"
-                  >
-                    <p className="text-[12px] font-semibold text-[#5b6b62]">
-                      {svc.name}
-                    </p>
-                    <p className="truncate font-['DM_Mono','JetBrains_Mono',monospace] text-[12.5px] text-[#1f2a24]">
-                      {svc.url}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Repository Layout */}
-        <section
-          id="layout"
-          className="scroll-mt-24 space-y-4 rounded-[24px] border border-solid border-[#d6e6d9] bg-white p-6 sm:p-8"
-        >
-          <h2 className="font-['Gabarito',system-ui,sans-serif] text-[24px] font-bold text-[#1f2a24]">
-            Repository layout
-          </h2>
-          <CodeBlock
-            label="structure"
-            code={`.
-├── frontend/
-│   ├── content/
-│   │   ├── lessons/            # Bundled MDX lessons (discovered at build time)
-│   │   └── curriculum.json     # Canonical modules metadata
-│   ├── public/videos/          # Local lesson walkthrough MP4/poster/VTT assets
-│   ├── components/
-│   │   ├── ui/                 # @base-ui/react + shadcn primitives
-│   │   └── auth/               # Auth form helpers
-│   ├── src/
-│   │   ├── components/         # AdminOnlyLayout, ProtectedLayout, diagrams, landing
-│   │   ├── pages/              # Home, Learn, Login, Register, Privacy, Cookies, Admin
-│   │   └── globals.css         # Global palette tokens, fonts, keyframes
-│   ├── lib/                    # API client, AuthContext, XP helpers, lesson helpers
-│   └── scripts/seed.mjs        # Seeds lessons into Supabase
-├── backend/
-│   ├── src/                    # Express app, routes, middleware, services
-│   └── tests/                  # Node test runner suite
-├── docs/                       # ARCHITECTURE.md, DESIGN.md, ADMIN_DESIGN.md
-└── .github/                    # CI workflow, PR template, and issue templates`}
-          />
-        </section>
-
-        {/* Authoring Lessons */}
-        <section
-          id="lessons"
-          className="scroll-mt-24 space-y-4 rounded-[24px] border border-solid border-[#d6e6d9] bg-white p-6 sm:p-8"
-        >
-          <h2 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[24px] font-bold text-[#1f2a24]">
-            <BookOpen className="size-5 text-[#2fa866]" aria-hidden="true" />
-            <span>Authoring lessons &amp; diagrams</span>
-          </h2>
-          <p className="text-[15px] leading-[25px] text-[#3d4a42]">
-            Lessons live in{" "}
-            <code className="rounded bg-[#f6fbf7] px-1.5 py-0.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[13px]">
-              frontend/content/lessons/
-            </code>{" "}
-            and follow the{" "}
-            <code className="rounded bg-[#f6fbf7] px-1.5 py-0.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[13px]">
-              MM-LL-kebab-slug.mdx
-            </code>{" "}
-            naming convention (e.g.{" "}
-            <code className="rounded bg-[#f6fbf7] px-1.5 py-0.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[13px]">
-              06-03-paging.mdx
-            </code>{" "}
-            &rarr; route <code>/learn/paging</code>).
-          </p>
-
-          <CodeBlock
-            label="frontmatter"
-            code={`---
-title: "6.3 Paging"
-slug: "paging"
-module: "memory-management"
-order: 3
-duration: "14 min"
-level: "Beginner"
-description: "Page tables, address translation, and how the CPU walks them in hardware."
----`}
-          />
-
-          <div className="overflow-x-auto rounded-[16px] border border-solid border-[#d6e6d9]">
-            <table className="w-full text-left text-[14px]">
-              <thead className="border-b border-solid border-[#d6e6d9] bg-[#f6fbf7] font-['DM_Mono','JetBrains_Mono',monospace] text-[11px] uppercase tracking-wider text-[#5b6b62]">
-                <tr>
-                  <th className="px-4 py-3">Field</th>
-                  <th className="px-4 py-3">Required</th>
-                  <th className="px-4 py-3">Expected values</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#e6efe8]">
-                {FRONTMATTER_FIELDS.map((row) => (
-                  <tr key={row.field}>
-                    <td className="px-4 py-2.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[13px] font-medium">
-                      {row.field}
-                    </td>
-                    <td className="px-4 py-2.5 text-[#1e7a47] font-semibold">
-                      {row.required}
-                    </td>
-                    <td className="px-4 py-2.5 text-[#3d4a42]">{row.notes}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <ul className="list-disc space-y-1.5 pl-5 text-[14.5px] leading-[24px] text-[#3d4a42]">
-            <li>
-              <strong>Interactive SVG diagrams:</strong> Add complex visuals in{" "}
-              <code className="rounded bg-[#f6fbf7] px-1.5 py-0.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[12.5px]">
-                LessonDiagram.tsx
-              </code>{" "}
-              and map them in{" "}
-              <code className="rounded bg-[#f6fbf7] px-1.5 py-0.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[12.5px]">
-                frontend/lib/lesson.ts
-              </code>
-              .
-            </li>
-            <li>
-              <strong>Code examples:</strong> Prefer realistic C, POSIX CLI, or
-              pseudo-kernel examples with clear explanations.
-            </li>
-            <li>
-              <strong>Videos:</strong> Standard YouTube links render automatically
-              as privacy-enhanced 16:9 embeds.
-            </li>
-            <li>
-              If curriculum metadata changes in Supabase, run{" "}
-              <code className="rounded bg-[#f6fbf7] px-1.5 py-0.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[12.5px]">
-                npm run db:seed
-              </code>
-              .
-            </li>
-          </ul>
         </section>
 
         {/* Branches, Commits & PRs */}
