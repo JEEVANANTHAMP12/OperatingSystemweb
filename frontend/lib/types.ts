@@ -336,3 +336,60 @@ export type AdminSystem = {
     detail: string;
   }[];
 };
+
+export type AdminEmailUserRow = {
+  id: string;
+  email: string | null;
+  fullName: string | null;
+  isAdmin: boolean;
+  emailConfirmed: boolean;
+  createdAt: string;
+  welcomeEmailSentAt: string | null;
+  progressEmailSentAt: string | null;
+  completedLessons: number;
+  totalLessons: number;
+  completedChallenges: number;
+  totalXp: number;
+};
+
+export type AdminEmailsData = {
+  smtp: {
+    configured: boolean;
+    host: string | null;
+    port: number;
+    fromEmail: string | null;
+    fromName: string;
+  };
+  summary: {
+    totalUsers: number;
+    welcomeSentCount: number;
+    welcomePendingCount: number;
+    progressSentCount: number;
+    progressPendingCount: number;
+  };
+  users: AdminEmailUserRow[];
+};
+
+export type AdminCookieConsentRecord = {
+  visitorId: string;
+  userId: string | null;
+  userEmail: string | null;
+  essential: true;
+  preferences: boolean;
+  analytics: boolean;
+  action: "accept_all" | "reject_non_essential" | "custom";
+  policyVersion: string;
+  updatedAt: string;
+};
+
+export type AdminCookieConsentsData = {
+  summary: {
+    total: number;
+    acceptAll: number;
+    rejectNonEssential: number;
+    custom: number;
+    preferencesEnabled: number;
+    analyticsEnabled: number;
+  };
+  recent: AdminCookieConsentRecord[];
+};

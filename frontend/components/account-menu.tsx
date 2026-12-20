@@ -1,9 +1,9 @@
 import {
-  ArrowUpRight,
   Award,
   ChevronDown,
   ChevronRight,
-  Globe,
+  KeyRound,
+  Loader2,
   LogOut,
   ShieldCheck,
   User,
@@ -28,6 +28,7 @@ type AccountMenuProps = {
   initials: string;
   isAdmin: boolean;
   context?: "learner" | "admin";
+  signingOut?: boolean;
   onSignOut: () => void | Promise<void>;
 };
 
@@ -41,6 +42,7 @@ export function AccountMenu({
   initials,
   isAdmin,
   context = "learner",
+  signingOut = false,
   onSignOut,
 }: AccountMenuProps) {
   const navigate = useNavigate();
@@ -107,15 +109,7 @@ export function AccountMenu({
             <ChevronRight className="size-3.5 text-muted-foreground/70 transition-transform duration-150 group-data-[highlighted]/dropdown-menu-item:translate-x-0.5 group-data-[highlighted]/dropdown-menu-item:text-foreground" />
           </DropdownMenuItem>
 
-          {context === "admin" ? (
-            <DropdownMenuItem onClick={() => navigate("/")}>
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground transition-colors group-data-[highlighted]/dropdown-menu-item:bg-card group-data-[highlighted]/dropdown-menu-item:text-primary">
-                <Globe className="size-3.5" />
-              </span>
-              <span className="flex-1">Public site</span>
-              <ArrowUpRight className="size-3.5 text-muted-foreground/70 transition-transform duration-150 group-data-[highlighted]/dropdown-menu-item:translate-x-0.5 group-data-[highlighted]/dropdown-menu-item:-translate-y-0.5 group-data-[highlighted]/dropdown-menu-item:text-foreground" />
-            </DropdownMenuItem>
-          ) : isAdmin ? (
+          {context !== "admin" && isAdmin ? (
             <DropdownMenuItem onClick={() => navigate("/admin")}>
               <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground transition-colors group-data-[highlighted]/dropdown-menu-item:bg-card group-data-[highlighted]/dropdown-menu-item:text-primary">
                 <ShieldCheck className="size-3.5" />
@@ -123,7 +117,7 @@ export function AccountMenu({
               <span className="flex-1">Admin console</span>
               <ChevronRight className="size-3.5 text-muted-foreground/70 transition-transform duration-150 group-data-[highlighted]/dropdown-menu-item:translate-x-0.5 group-data-[highlighted]/dropdown-menu-item:text-foreground" />
             </DropdownMenuItem>
-          ) : (
+          ) : !isAdmin ? (
             <DropdownMenuItem onClick={() => navigate("/profile#certificates")}>
               <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground transition-colors group-data-[highlighted]/dropdown-menu-item:bg-card group-data-[highlighted]/dropdown-menu-item:text-primary">
                 <Award className="size-3.5" />
@@ -131,19 +125,32 @@ export function AccountMenu({
               <span className="flex-1">Certificates</span>
               <ChevronRight className="size-3.5 text-muted-foreground/70 transition-transform duration-150 group-data-[highlighted]/dropdown-menu-item:translate-x-0.5 group-data-[highlighted]/dropdown-menu-item:text-foreground" />
             </DropdownMenuItem>
-          )}
+          ) : null}
+
+          <DropdownMenuItem onClick={() => navigate("/reset-password")}>
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground transition-colors group-data-[highlighted]/dropdown-menu-item:bg-card group-data-[highlighted]/dropdown-menu-item:text-primary">
+              <KeyRound className="size-3.5" />
+            </span>
+            <span className="flex-1">Change password</span>
+            <ChevronRight className="size-3.5 text-muted-foreground/70 transition-transform duration-150 group-data-[highlighted]/dropdown-menu-item:translate-x-0.5 group-data-[highlighted]/dropdown-menu-item:text-foreground" />
+          </DropdownMenuItem>
         </DropdownMenuGroup>
 
         <DropdownMenuSeparator />
 
         <DropdownMenuItem
           variant="destructive"
+          disabled={signingOut}
           onClick={() => void onSignOut()}
         >
           <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
-            <LogOut className="size-3.5" />
+            {signingOut ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <LogOut className="size-3.5" />
+            )}
           </span>
-          <span className="flex-1">Sign out</span>
+          <span className="flex-1">{signingOut ? "Signing out…" : "Sign out"}</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -3,6 +3,7 @@ import {
   CircleAlert,
   CircleCheck,
   Clock3,
+  Cookie,
   Database,
   GitBranch,
   RefreshCw,
@@ -39,9 +40,9 @@ import {
   readAdminCache,
   readAdminCacheAt,
 } from "@/lib/admin-cache";
-import { getAdminSystem } from "@/lib/api-service";
+import { getAdminCookieConsents, getAdminSystem } from "@/lib/api-service";
 import { useAuth } from "@/lib/auth-context";
-import type { AdminSystem } from "@/lib/types";
+import type { AdminCookieConsentsData, AdminSystem } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const REFRESH_INTERVAL_MS = 30_000;
@@ -68,6 +69,7 @@ export function AdminSystemPage() {
   const [system, setSystem] = useState<AdminSystem | null>(() =>
     readAdminCache<AdminSystem>(SYSTEM_CACHE_KEY),
   );
+  const [consents, setConsents] = useState<AdminCookieConsentsData | null>(null);
   const [loading, setLoading] = useState(
     () => readAdminCache<AdminSystem>(SYSTEM_CACHE_KEY) === null,
   );
@@ -90,13 +92,17 @@ export function AdminSystemPage() {
       }
       setError(null);
       try {
-        const result = await fetchAdminCached(
-          SYSTEM_CACHE_KEY,
-          () => getAdminSystem(accessToken),
-          { maxAgeMs: initial ? 15_000 : 0 },
-        );
+        const [result, consentResult] = await Promise.all([
+          fetchAdminCached(
+            SYSTEM_CACHE_KEY,
+            () => getAdminSystem(accessToken),
+            { maxAgeMs: initial ? 15_000 : 0 },
+          ),
+          getAdminCookieConsents(accessToken).catch(() => null),
+        ]);
         if (!mountedRef.current) return;
         setSystem(result);
+        if (consentResult) setConsents(consentResult);
         setLastUpdated(new Date());
       } catch (err) {
         if (!mountedRef.current) return;
@@ -157,6 +163,7 @@ export function AdminSystemPage() {
               size="sm"
               onClick={() => void load(false)}
               disabled={refreshing || loading}
+              className="h-10 rounded-[10px] border-[#e5e7eb] bg-white px-4 font-['Nunito',system-ui,sans-serif] text-[14px] font-extrabold text-[#1f2430] hover:bg-[#f6f7f9] dark:border-border dark:bg-card dark:text-foreground"
             >
               <RefreshCw
                 className={cn(
@@ -184,7 +191,7 @@ export function AdminSystemPage() {
       ) : system ? (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card>
+            <Card className="rounded-[16px] border-[#e5e7eb] bg-white shadow-none dark:border-border dark:bg-card">
               <CardHeader className="pb-2">
                 <CardDescription className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5">
@@ -210,7 +217,7 @@ export function AdminSystemPage() {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="rounded-[16px] border-[#e5e7eb] bg-white shadow-none dark:border-border dark:bg-card">
               <CardHeader className="pb-2">
                 <CardDescription className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5">
@@ -249,7 +256,7 @@ export function AdminSystemPage() {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="rounded-[16px] border-[#e5e7eb] bg-white shadow-none dark:border-border dark:bg-card">
               <CardHeader className="pb-2">
                 <CardDescription className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5">
@@ -283,7 +290,7 @@ export function AdminSystemPage() {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="rounded-[16px] border-[#e5e7eb] bg-white shadow-none dark:border-border dark:bg-card">
               <CardHeader className="pb-2">
                 <CardDescription className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5">
@@ -312,7 +319,7 @@ export function AdminSystemPage() {
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <Card>
+            <Card className="rounded-[16px] border-[#e5e7eb] bg-white shadow-none dark:border-border dark:bg-card">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <ServerCog className="size-4" />
@@ -359,7 +366,7 @@ export function AdminSystemPage() {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="rounded-[16px] border-[#e5e7eb] bg-white shadow-none dark:border-border dark:bg-card">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <GitBranch className="size-4" />
@@ -591,6 +598,90 @@ export function AdminSystemPage() {
                     </tbody>
                   </table>
                 </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <Cookie className="size-4 text-primary" />
+                    Collected Cookie Consents
+                  </CardTitle>
+                  <CardDescription>
+                    Privacy choices saved by visitors and signed-in users.
+                  </CardDescription>
+                </div>
+                <Badge variant="outline" className="text-[11px] tabular-nums">
+                  {consents?.summary.total ?? 0} recorded
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                <Metric
+                  label="Total Saved"
+                  value={formatNumber(consents?.summary.total ?? 0)}
+                />
+                <Metric
+                  label="Accepted All"
+                  value={formatNumber(consents?.summary.acceptAll ?? 0)}
+                />
+                <Metric
+                  label="Essential Only"
+                  value={formatNumber(consents?.summary.rejectNonEssential ?? 0)}
+                />
+                <Metric
+                  label="Preferences On"
+                  value={formatNumber(consents?.summary.preferencesEnabled ?? 0)}
+                />
+                <Metric
+                  label="Analytics On"
+                  value={formatNumber(consents?.summary.analyticsEnabled ?? 0)}
+                />
+              </div>
+
+              {consents && consents.recent.length > 0 ? (
+                <div className="overflow-x-auto rounded-xl border border-border/70">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-border bg-muted/50 text-[11px] uppercase tracking-wider text-muted-foreground">
+                        <th className="px-3 py-2 font-medium">Visitor / User</th>
+                        <th className="px-3 py-2 font-medium">Action</th>
+                        <th className="px-3 py-2 font-medium">Categories</th>
+                        <th className="px-3 py-2 font-medium">Updated</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/60">
+                      {consents.recent.slice(0, 10).map((item) => (
+                        <tr key={item.visitorId}>
+                          <td className="px-3 py-2 font-mono text-[11px]">
+                            {item.userEmail ?? `${item.visitorId.slice(0, 12)}…`}
+                          </td>
+                          <td className="px-3 py-2">
+                            <Badge variant="secondary" className="text-[10px]">
+                              {item.action.replace(/_/g, " ")}
+                            </Badge>
+                          </td>
+                          <td className="px-3 py-2 text-muted-foreground">
+                            Essential
+                            {item.preferences ? ", Preferences" : ""}
+                            {item.analytics ? ", Analytics" : ""}
+                          </td>
+                          <td className="px-3 py-2 text-muted-foreground">
+                            {formatRelative(item.updatedAt)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  No visitor cookie choices collected on this worker yet.
+                </p>
               )}
             </CardContent>
           </Card>

@@ -1,45 +1,37 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import rehypeSlug from "rehype-slug";
-import { rehypeCHighlight } from "@/lib/rehype-c-highlight";
 import remarkGfm from "remark-gfm";
 import {
-  Award,
   ArrowLeft,
   ArrowRight,
-  BarChart3,
+  Award,
   BookOpen,
+  Check,
   CheckCircle2,
+  ChevronDown,
   Clock,
-  Code,
   Loader2,
-  Terminal,
+  Search,
 } from "lucide-react";
 
+import { AccountMenu } from "@/components/account-menu";
 import { mdxComponents } from "@/components/mdx-content";
 import { SetupNotice } from "@/components/setup-notice";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { buttonVariants } from "@/components/ui/button-variants";
-import { CurriculumSidebar } from "@/src/components/learn/CurriculumSidebar";
 import {
   Sheet,
   SheetContent,
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { LearnHero } from "@/src/components/learn/LearnHero";
-import { LessonDiagram } from "@/src/components/learn/LessonDiagram";
-import { KeyTakeaways, LessonVideo } from "@/src/components/learn/LessonMedia";
-import { TakeNotes } from "@/src/components/learn/TakeNotes";
 import {
-  getChallengesByLesson,
   getCurriculum,
   getLessonBySlug,
   getUserProgress,
   updateLessonProgress,
 } from "@/lib/api-service";
+import { useAuth } from "@/lib/auth-context";
 import {
   getLessonDiagramKey,
   getLessonLocalVideoUrl,
@@ -49,9 +41,8 @@ import {
   withoutDiagramSection,
   withoutVideoWalkthrough,
 } from "@/lib/lesson";
-import { useAuth } from "@/lib/auth-context";
+import { rehypeCHighlight } from "@/lib/rehype-c-highlight";
 import type {
-  ChallengeRecord,
   LessonDetail,
   LessonSummary,
   ModuleRecord,
@@ -59,36 +50,280 @@ import type {
   ProgressRecord,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { calculateTotalXp } from "@/lib/xp";
+import { LessonDiagram } from "@/src/components/learn/LessonDiagram";
+import { KeyTakeaways, LessonVideo } from "@/src/components/learn/LessonMedia";
+import { TakeNotes } from "@/src/components/learn/TakeNotes";
 import { NotFoundPage } from "@/src/pages/NotFoundPage";
 
 type FullLesson = LessonDetail & { module: ModuleRecord };
 
+function computeStreakDays(progress: ProgressRecord[]): number {
+  const days = new Set(
+    progress
+      .filter((row) => row.completed && row.completed_at)
+      .map((row) => new Date(row.completed_at as string).toDateString()),
+  );
+  if (days.size === 0) return 0;
+
+  let streak = 0;
+  const cursor = new Date();
+  if (!days.has(cursor.toDateString())) {
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  while (days.has(cursor.toDateString())) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+}
+
 function LessonPanelSkeleton() {
   return (
     <div className="animate-pulse space-y-5">
-      <div className="rounded-2xl border border-border/70 bg-card p-5">
-        <div className="h-5 w-24 rounded-full bg-muted" />
-        <div className="mt-4 h-8 w-2/3 rounded-lg bg-muted" />
-        <div className="mt-3 h-4 w-4/5 rounded bg-muted" />
-        <div className="mt-6 aspect-video rounded-2xl bg-muted" />
-        <div className="mt-5 flex justify-between">
-          <div className="h-9 w-32 rounded-xl bg-muted" />
-          <div className="h-9 w-32 rounded-xl bg-muted" />
+      <div className="rounded-[16px] border border-[#e5e7eb] bg-white p-6">
+        <div className="h-4 w-44 rounded-full bg-[#eef0f3]" />
+        <div className="mt-3 h-9 w-2/3 rounded-[10px] bg-[#eef0f3]" />
+        <div className="mt-5 h-2.5 w-full rounded-full bg-[#eef0f3]" />
+        <div className="mt-4 flex items-center justify-between">
+          <div className="h-4 w-40 rounded bg-[#eef0f3]" />
+          <div className="h-11 w-36 rounded-[12px] bg-[#eef0f3]" />
         </div>
       </div>
-      <div className="h-44 rounded-2xl border border-border/70 bg-card" />
+      <div className="h-24 rounded-[16px] bg-[#fff1ec]" />
+      <div className="h-72 rounded-[16px] border border-[#e5e7eb] bg-white" />
+    </div>
+  );
+}
+
+function ModernSidebar({
+  modules,
+  completedIds,
+  activeLessonId,
+  activeModuleId,
+  completedCount,
+  totalCount,
+  percent,
+  streakDays,
+  completedModulesCount,
+  onNavigateLesson,
+}: {
+  modules: ModuleWithLessons[];
+  completedIds: Set<string>;
+  activeLessonId: string | null;
+  activeModuleId: string | null;
+  completedCount: number;
+  totalCount: number;
+  percent: number;
+  streakDays: number;
+  completedModulesCount: number;
+  onNavigateLesson?: () => void;
+}) {
+  const [expandedId, setExpandedId] = useState<string | null>(activeModuleId);
+
+  useEffect(() => {
+    if (activeModuleId) setExpandedId(activeModuleId);
+  }, [activeModuleId]);
+
+  return (
+    <div className="flex w-full flex-col">
+      {/* Your progress section */}
+      <div className="flex w-full flex-col items-start gap-4 border-b border-solid border-[#e5e7eb] px-5 py-5">
+        <span className="font-['Nunito',system-ui,sans-serif] text-[16px] font-extrabold leading-[22px] text-[#1f2430]">
+          Your progress
+        </span>
+
+        <div className="flex w-full flex-col items-start gap-1">
+          <span className="font-['Nunito',system-ui,sans-serif] text-[30px] font-extrabold leading-[36px] tabular-nums text-[#1f2430]">
+            {completedCount} of {totalCount}
+          </span>
+          <span className="font-['Nunito',system-ui,sans-serif] text-[14px] font-semibold leading-[20px] text-[#6b7280]">
+            lessons completed
+          </span>
+        </div>
+
+        <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#e5e7eb]">
+          <div
+            className="h-2.5 rounded-full bg-[#58cc02] transition-all duration-300"
+            style={{ width: `${Math.max(percent, completedCount > 0 ? 4 : 0)}%` }}
+          />
+        </div>
+
+        <div className="grid w-full grid-cols-2 gap-3">
+          <div className="flex flex-col items-start gap-1 rounded-[12px] bg-[#f6f7f9] px-3 py-3">
+            <span className="font-['Nunito',system-ui,sans-serif] text-[18px] font-extrabold leading-[24px] tabular-nums text-[#1f2430]">
+              {percent}%
+            </span>
+            <span className="font-['Nunito',system-ui,sans-serif] text-[12px] font-bold leading-[16px] text-[#6b7280]">
+              Progress
+            </span>
+          </div>
+          <div className="flex flex-col items-start gap-1 rounded-[12px] bg-[#f6f7f9] px-3 py-3">
+            <span className="font-['Nunito',system-ui,sans-serif] text-[18px] font-extrabold leading-[24px] tabular-nums text-[#1f2430]">
+              {streakDays} {streakDays === 1 ? "day" : "days"}
+            </span>
+            <span className="font-['Nunito',system-ui,sans-serif] text-[12px] font-bold leading-[16px] text-[#6b7280]">
+              Streak
+            </span>
+          </div>
+          <div className="flex flex-col items-start gap-1 rounded-[12px] bg-[#f6f7f9] px-3 py-3">
+            <span className="whitespace-nowrap font-['Nunito',system-ui,sans-serif] text-[18px] font-extrabold leading-[24px] tabular-nums text-[#1f2430]">
+              {completedModulesCount}/{modules.length}
+            </span>
+            <span className="font-['Nunito',system-ui,sans-serif] text-[12px] font-bold leading-[16px] text-[#6b7280]">
+              Modules
+            </span>
+          </div>
+          <div className="flex flex-col items-start gap-1 rounded-[12px] bg-[#f6f7f9] px-3 py-3">
+            <span className="font-['Nunito',system-ui,sans-serif] text-[18px] font-extrabold leading-[24px] tabular-nums text-[#1f2430]">
+              {totalCount - completedCount}
+            </span>
+            <span className="font-['Nunito',system-ui,sans-serif] text-[12px] font-bold leading-[16px] text-[#6b7280]">
+              Left to read
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Modules section */}
+      <div className="flex w-full flex-col items-start gap-1 px-3 py-4">
+        <div className="flex w-full flex-col items-start gap-0.5 px-2 pb-2 pt-1">
+          <span className="font-['Nunito',system-ui,sans-serif] text-[16px] font-extrabold leading-[22px] text-[#1f2430]">
+            Modules
+          </span>
+          <span className="font-['Nunito',system-ui,sans-serif] text-[13px] font-semibold leading-[18px] text-[#6b7280]">
+            Choose a module or lesson
+          </span>
+        </div>
+
+        {modules.map((mod, mIdx) => {
+          const modCompleted = mod.lessons.filter((l) =>
+            completedIds.has(l.id),
+          ).length;
+          const allDone =
+            mod.lessons.length > 0 && modCompleted === mod.lessons.length;
+          const isCurrentModule = mod.id === activeModuleId;
+          const isExpanded = expandedId === mod.id;
+
+          return (
+            <div
+              key={mod.id}
+              className={cn(
+                "flex w-full flex-col rounded-[12px] transition-colors",
+                isCurrentModule && "bg-[#eefbe3] p-1.5",
+              )}
+            >
+              <button
+                type="button"
+                onClick={() =>
+                  setExpandedId((prev) => (prev === mod.id ? null : mod.id))
+                }
+                aria-expanded={isExpanded}
+                className="flex w-full cursor-pointer items-center gap-3 rounded-[10px] px-2 py-2 text-left transition-colors hover:bg-[#f6f7f9]/80"
+              >
+                {allDone ? (
+                  <span className="flex size-8 flex-none items-center justify-center rounded-full bg-[#58cc02] text-[#173a00]">
+                    <Check className="size-4 stroke-[3]" aria-hidden="true" />
+                  </span>
+                ) : isCurrentModule ? (
+                  <span className="flex size-8 flex-none rounded-full border-[3px] border-solid border-[#58cc02] bg-white" />
+                ) : (
+                  <span className="flex size-8 flex-none items-center justify-center rounded-full bg-[#e5e7eb] font-['Nunito',system-ui,sans-serif] text-[13px] font-extrabold text-[#6b7280]">
+                    {mIdx + 1}
+                  </span>
+                )}
+
+                <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
+                  <span className="w-full truncate font-['Nunito',system-ui,sans-serif] text-[15px] font-extrabold leading-[20px] text-[#1f2430]">
+                    {mIdx + 1}. {mod.title.replace(/^module\s+\d+\s*[:.-]?\s*/i, "")}
+                  </span>
+                  <span className="font-['Nunito',system-ui,sans-serif] text-[13px] font-semibold leading-[18px] tabular-nums text-[#6b7280]">
+                    {modCompleted} of {mod.lessons.length} lessons
+                  </span>
+                </div>
+
+                <ChevronDown
+                  className={cn(
+                    "size-4 shrink-0 text-[#6b7280] transition-transform duration-200",
+                    isExpanded && "rotate-180",
+                  )}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {isExpanded ? (
+                <div className="mt-1 flex flex-col gap-1 px-1 pb-1">
+                  {mod.lessons.map((item, lIdx) => {
+                    const done = completedIds.has(item.id);
+                    const isActive = item.id === activeLessonId;
+                    return (
+                      <Link
+                        key={item.id}
+                        to={`/learn/${item.slug}`}
+                        onClick={onNavigateLesson}
+                        className={cn(
+                          "flex w-full items-center gap-2.5 rounded-[8px] px-1.5 py-1.5 transition-colors",
+                          isActive ? "bg-white" : "hover:bg-white/60",
+                        )}
+                      >
+                        {done ? (
+                          <span className="flex size-6 flex-none items-center justify-center rounded-full bg-[#58cc02] text-[#173a00]">
+                            <Check className="size-3 stroke-[3]" aria-hidden="true" />
+                          </span>
+                        ) : isActive ? (
+                          <span className="flex size-6 flex-none rounded-full border-[3px] border-solid border-[#58cc02] bg-white" />
+                        ) : (
+                          <span className="flex size-6 flex-none rounded-full border-2 border-solid border-[#d1d5db] bg-white" />
+                        )}
+                        <span
+                          className={cn(
+                            "min-w-0 flex-1 truncate font-['Nunito',system-ui,sans-serif] text-[14px] leading-[20px]",
+                            isActive
+                              ? "font-extrabold text-[#1f2430]"
+                              : done
+                                ? "font-bold text-[#1f2430]"
+                                : "font-semibold text-[#6b7280]",
+                          )}
+                        >
+                          {mIdx + 1}.{lIdx + 1}{" "}
+                          {item.title.replace(/^\d+(?:\.\d+)?\s+/, "")}
+                        </span>
+                        <span
+                          className={cn(
+                            "shrink-0 font-['Nunito',system-ui,sans-serif] text-[12px] font-bold tabular-nums",
+                            done || isActive ? "text-[#2b6b00]" : "text-[#6b7280]",
+                          )}
+                        >
+                          {done ? "Done" : item.duration}
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
 
 export function LearnPage() {
   const { slug } = useParams<{ slug?: string }>();
-  // Older bookmarks use the seeded "01-…" slugs; the bundled lessons use the
-  // bare slug, so accept both.
   const requestedSlug = slug?.replace(/^\d+-/, "");
-  const { hash } = useLocation();
+  const location = useLocation();
   const navigate = useNavigate();
-  const { accessToken, user } = useAuth();
+  const {
+    user,
+    profile,
+    initials,
+    isAdmin,
+    loading: authLoading,
+    signingOut,
+    signOut,
+    accessToken,
+  } = useAuth();
 
   const [modules, setModules] = useState<ModuleWithLessons[]>([]);
   const [lessons, setLessons] = useState<LessonSummary[]>([]);
@@ -99,14 +334,15 @@ export function LearnPage() {
   const [fallbackSlug, setFallbackSlug] = useState<string | null>(null);
 
   const [lesson, setLesson] = useState<FullLesson | null>(null);
-  const [lessonChallenge, setLessonChallenge] = useState<ChallengeRecord | null>(
-    null,
-  );
   const [detailError, setDetailError] = useState<string | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [rewardNotice, setRewardNotice] = useState<string | null>(null);
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  const [scrollPct, setScrollPct] = useState(0);
 
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   const previousSlugRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -168,9 +404,30 @@ export function LearnPage() {
   const percent = lessons.length
     ? Math.round((completedCount / lessons.length) * 100)
     : 0;
+  const streakDays = useMemo(() => computeStreakDays(progress), [progress]);
+  const xp = calculateTotalXp(completedCount, 0);
+  const completedModulesCount = useMemo(
+    () =>
+      modules.filter(
+        (m) =>
+          m.lessons.length > 0 &&
+          m.lessons.every((l) => completedIds.has(l.id)),
+      ).length,
+    [modules, completedIds],
+  );
 
-  // Keep the current lesson around when the user lands on /learn (for example
-  // from the main nav) and pick the next unfinished lesson the first time.
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    return lessons
+      .filter(
+        (l) =>
+          l.title.toLowerCase().includes(q) ||
+          l.description.toLowerCase().includes(q),
+      )
+      .slice(0, 8);
+  }, [searchQuery, lessons]);
+
   useEffect(() => {
     if (requestedSlug) {
       setFallbackSlug(requestedSlug);
@@ -184,7 +441,6 @@ export function LearnPage() {
     const nextLesson =
       lessons.find((item) => !completedIds.has(item.id)) ?? lessons[0];
     setFallbackSlug(nextLesson.slug);
-    // Give the learner a canonical, shareable URL for the lesson being shown.
     navigate(`/learn/${nextLesson.slug}`, { replace: true });
   }, [requestedSlug, fallbackSlug, lessons, completedIds, navigate]);
 
@@ -205,16 +461,12 @@ export function LearnPage() {
     setDetailLoading(true);
     setDetailError(null);
     setLesson(null);
-    setLessonChallenge(null);
+    setScrollPct(0);
 
-    Promise.all([
-      getLessonBySlug(activeSlug),
-      getChallengesByLesson(activeSlug).catch(() => [] as ChallengeRecord[]),
-    ]).then(([result, challenges]) => {
+    getLessonBySlug(activeSlug).then((result) => {
       if (!active) return;
       setLesson(result.lesson);
       setDetailError(result.error);
-      setLessonChallenge(challenges[0] ?? null);
       setDetailLoading(false);
     });
 
@@ -225,27 +477,53 @@ export function LearnPage() {
 
   useEffect(() => {
     if (previousSlugRef.current && previousSlugRef.current !== activeSlug) {
-      document.getElementById("lesson-panel")?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
     previousSlugRef.current = activeSlug;
   }, [activeSlug]);
 
   useEffect(() => {
-    if (loading || hash !== "#curriculum") return;
-    const timer = window.setTimeout(() => {
-      document.getElementById("curriculum")?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
-    }, 80);
-    return () => window.clearTimeout(timer);
-  }, [hash, loading]);
+    const onScroll = () => {
+      const doc = document.documentElement;
+      const scrollable = Math.max(1, doc.scrollHeight - window.innerHeight);
+      const nextPct = Math.min(
+        100,
+        Math.max(0, Math.round((window.scrollY / scrollable) * 100)),
+      );
+      setScrollPct(nextPct);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
+  // Standalone Auth Guards
+  if (authLoading) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-[#f6f7f9] font-['Nunito',system-ui,sans-serif] text-[#4b5263]">
+        <Loader2 className="mr-2 size-4 animate-spin text-[#58cc02]" />
+        Loading your workspace...
+      </div>
+    );
+  }
+  if (signingOut) {
+    return <Navigate to="/login" replace />;
+  }
+  if (!user) {
+    const callbackUrl = encodeURIComponent(
+      `${location.pathname}${location.search}${location.hash}`,
+    );
+    return <Navigate to={`/login?callbackUrl=${callbackUrl}`} replace />;
+  }
+  if (isAdmin) {
+    return <Navigate to="/admin" replace />;
+  }
   if (!slugIsValid) {
     return <NotFoundPage />;
+  }
+
+  async function handleSignOut() {
+    await signOut();
+    navigate("/login", { replace: true });
   }
 
   const activeIndex = activeSummary
@@ -261,10 +539,19 @@ export function LearnPage() {
   const moduleIndex = activeModuleId
     ? modules.findIndex((module) => module.id === activeModuleId)
     : -1;
+  const activeModule = moduleIndex >= 0 ? modules[moduleIndex] : null;
+  const lessonIndexInModule =
+    activeModule && activeSummary
+      ? Math.max(
+          1,
+          activeModule.lessons.findIndex((l) => l.id === activeSummary.id) + 1,
+        )
+      : 1;
 
   const isCompleted = lesson
     ? progress.some((row) => row.lesson_id === lesson.id && row.completed)
     : false;
+  const lessonProgressPct = isCompleted ? 100 : scrollPct;
 
   const videoId = lesson ? getLessonVideoId(lesson.content) : null;
   const localVideoUrl = lesson ? getLessonLocalVideoUrl(lesson.content) : null;
@@ -274,18 +561,15 @@ export function LearnPage() {
       ? withoutVideoWalkthrough(lesson.content)
       : lesson.content
     : "";
-  // The bundled lessons store diagrams as ASCII art; the rendered SVG replaces
-  // the main section, and any leftover box art is removed from the prose.
   const readingContent = withoutAsciiArt(
     diagramKey ? withoutDiagramSection(displayContent) : displayContent,
   );
-
   const takeaways = lesson
     ? getLessonTakeaways(readingContent, {
-      title: lesson.title,
-      module: lesson.module.title,
-      description: lesson.description,
-    })
+        title: lesson.title,
+        module: lesson.module.title,
+        description: lesson.description,
+      })
     : [];
 
   async function handleToggleProgress() {
@@ -360,70 +644,165 @@ export function LearnPage() {
   }
 
   return (
-    <div className="bg-muted/15">
-      <LearnHero />
+    <div className="flex min-h-dvh w-full flex-col bg-[#f6f7f9] font-['Nunito',system-ui,sans-serif] text-[#1f2430]">
+      {/* Standalone OS Lesson – Modern Header */}
+      <header className="sticky top-0 z-40 flex h-16 w-full flex-none items-center gap-3 border-b border-solid border-[#e5e7eb] bg-white px-4 sm:gap-6 sm:px-8">
+        <Link
+          to="/learn"
+          className="shrink-0 font-['Nunito',system-ui,sans-serif] text-[22px] font-extrabold leading-[28px] text-[#3c8c02]"
+        >
+          OS 101
+        </Link>
 
-      <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        {/* Live Lesson Search */}
+        <div className="relative hidden flex-1 items-center justify-center md:flex">
+          <div className="relative w-full max-w-[420px]">
+            <div className="flex h-10 w-full items-center gap-2 rounded-[12px] border border-solid border-[#e5e7eb] bg-[#f6f7f9] px-3 transition-colors focus-within:border-[#58cc02] focus-within:bg-white">
+              <Search className="size-[18px] shrink-0 text-[#6b7280]" aria-hidden="true" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(event) => {
+                  setSearchQuery(event.target.value);
+                  setSearchOpen(true);
+                }}
+                onFocus={() => setSearchOpen(true)}
+                onBlur={() => window.setTimeout(() => setSearchOpen(false), 160)}
+                placeholder="Search lessons"
+                aria-label="Search lessons"
+                className="min-w-0 grow bg-transparent font-['Nunito',system-ui,sans-serif] text-[15px] font-semibold leading-[20px] text-[#1f2430] outline-none placeholder:text-[#6b7280]"
+              />
+            </div>
+
+            {searchOpen && searchQuery.trim().length > 0 ? (
+              <div className="absolute inset-x-0 top-12 z-50 overflow-hidden rounded-[14px] border border-solid border-[#e5e7eb] bg-white p-1.5 shadow-lg">
+                {searchResults.length > 0 ? (
+                  searchResults.map((item) => (
+                    <Link
+                      key={item.id}
+                      to={`/learn/${item.slug}`}
+                      onClick={() => {
+                        setSearchQuery("");
+                        setSearchOpen(false);
+                      }}
+                      className="flex items-center justify-between gap-3 rounded-[10px] px-3 py-2 text-left transition-colors hover:bg-[#eefbe3]"
+                    >
+                      <span className="min-w-0 truncate text-[14px] font-bold text-[#1f2430]">
+                        {item.title}
+                      </span>
+                      <span className="shrink-0 text-[12px] font-bold text-[#6b7280]">
+                        {item.duration}
+                      </span>
+                    </Link>
+                  ))
+                ) : (
+                  <p className="px-3 py-2 text-[13px] font-semibold text-[#6b7280]">
+                    No lessons found for &ldquo;{searchQuery}&rdquo;
+                  </p>
+                )}
+              </div>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="ml-auto flex shrink-0 items-center gap-2.5 sm:gap-3 md:ml-0">
+          <span
+            title="Current streak"
+            className="inline-flex items-center rounded-[12px] bg-[#fff4d6] px-3 py-1.5 font-['Nunito',system-ui,sans-serif] text-[15px] font-extrabold leading-[20px] text-[#8a5a00] tabular-nums"
+          >
+            🔥 {streakDays}
+          </span>
+          <span
+            title="Total XP"
+            className="inline-flex items-center rounded-[12px] bg-[#f1eaff] px-3 py-1.5 font-['Nunito',system-ui,sans-serif] text-[15px] font-extrabold leading-[20px] text-[#5b2bb5] tabular-nums"
+          >
+            {xp} XP
+          </span>
+          <AccountMenu
+            fullName={profile.fullName}
+            email={user.email}
+            avatarUrl={profile.avatarUrl}
+            initials={initials}
+            isAdmin={isAdmin}
+            context="learner"
+            signingOut={signingOut}
+            onSignOut={handleSignOut}
+          />
+        </div>
+      </header>
+
+      {/* Main Workspace */}
+      <div className="w-full flex-1 px-4 pb-24 pt-6 sm:px-8 lg:pl-[332px] lg:pr-8">
         {error || progressError ? (
-          <div className="mb-6 space-y-3">
+          <div className="mx-auto mb-5 max-w-[1040px] space-y-3">
             {error ? <SetupNotice message={error} /> : null}
             {progressError ? <SetupNotice message={progressError} /> : null}
           </div>
         ) : null}
 
         {loading ? (
-          <div className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" />
-            Loading your curriculum...
+          <div className="mx-auto flex max-w-[1040px] items-center gap-2 py-12 text-sm text-[#6b7280]">
+            <Loader2 className="size-4 animate-spin text-[#58cc02]" />
+            Loading your lessons...
           </div>
         ) : modules.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border/70 bg-card p-10 text-center">
-            <BookOpen className="mx-auto size-6 text-muted-foreground" />
-            <p className="mt-3 text-sm font-medium">No lessons yet</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Run <code className="rounded bg-muted px-1 py-0.5">npm run db:seed</code>{" "}
+          <div className="mx-auto max-w-[1040px] rounded-[16px] border border-dashed border-[#e5e7eb] bg-white p-10 text-center">
+            <BookOpen className="mx-auto size-6 text-[#6b7280]" />
+            <p className="mt-3 text-sm font-bold">No lessons yet</p>
+            <p className="mt-1 text-sm text-[#6b7280]">
+              Run <code className="rounded bg-[#f6f7f9] px-1.5 py-0.5">npm run db:seed</code>{" "}
               to load the curriculum.
             </p>
           </div>
         ) : (
-          <div className="grid items-start gap-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-6 xl:grid-cols-[280px_minmax(0,1fr)_320px]">
-            <aside className="hidden min-w-0 lg:sticky lg:top-20 lg:order-1 lg:block lg:max-h-[calc(100dvh-6rem)] lg:w-full lg:overflow-y-auto lg:pr-1">
-              <CurriculumSidebar
+          <>
+            {/* Fixed Full-Height Left Sidebar */}
+            <aside className="fixed bottom-0 left-0 top-16 z-20 hidden w-[300px] overflow-y-auto overscroll-contain border-r border-solid border-[#e5e7eb] bg-white [scrollbar-color:#d1d5db_transparent] [scrollbar-width:thin] lg:block">
+              <ModernSidebar
                 modules={modules}
                 completedIds={completedIds}
                 activeLessonId={lesson?.id ?? activeSummary?.id ?? null}
                 activeModuleId={activeModuleId}
+                completedCount={completedCount}
+                totalCount={lessons.length}
                 percent={percent}
+                streakDays={streakDays}
+                completedModulesCount={completedModulesCount}
               />
             </aside>
 
-            <main
-              id="lesson-panel"
-              className="order-1 min-w-0 scroll-mt-24 space-y-5 lg:order-2"
-            >
+            {/* Main Lesson Area */}
+            <main id="lesson-panel" className="mx-auto min-w-0 max-w-[1040px] space-y-6">
+              {/* Mobile Modules Drawer Trigger */}
               <div className="flex items-center justify-between lg:hidden">
-                <Sheet>
-                  <SheetTrigger
-                    className={cn(
-                      buttonVariants({ variant: "outline", size: "sm" }),
-                      "gap-2 rounded-xl",
-                    )}
-                  >
-                    <BookOpen className="size-4" />
-                    Curriculum ({percent}%)
+                <Sheet open={mobileSheetOpen} onOpenChange={setMobileSheetOpen}>
+                  <SheetTrigger className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[12px] border border-solid border-[#e5e7eb] bg-white px-4 font-['Nunito',system-ui,sans-serif] text-[14px] font-extrabold text-[#1f2430]">
+                    <BookOpen className="size-4 text-[#58cc02]" />
+                    <span>
+                      Modules ({completedCount}/{lessons.length})
+                    </span>
                   </SheetTrigger>
-                  <SheetContent side="left" className="w-[320px] overflow-y-auto p-4 sm:w-[360px]">
-                    <SheetTitle className="sr-only">Curriculum</SheetTitle>
-                    <CurriculumSidebar
+                  <SheetContent
+                    side="left"
+                    className="w-[320px] overflow-y-auto bg-[#f6f7f9] p-4 sm:w-[360px]"
+                  >
+                    <SheetTitle className="sr-only">Modules</SheetTitle>
+                    <ModernSidebar
                       modules={modules}
                       completedIds={completedIds}
                       activeLessonId={lesson?.id ?? activeSummary?.id ?? null}
                       activeModuleId={activeModuleId}
+                      completedCount={completedCount}
+                      totalCount={lessons.length}
                       percent={percent}
+                      streakDays={streakDays}
+                      completedModulesCount={completedModulesCount}
+                      onNavigateLesson={() => setMobileSheetOpen(false)}
                     />
                   </SheetContent>
                 </Sheet>
               </div>
+
               {detailLoading ? <LessonPanelSkeleton /> : null}
 
               {!detailLoading && detailError ? (
@@ -432,42 +811,105 @@ export function LearnPage() {
 
               {!detailLoading && !detailError && lesson ? (
                 <>
-                  <section className="rounded-2xl border border-border/70 bg-card p-4 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.35)] sm:p-5 lg:p-6">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="inline-flex h-6 items-center rounded-full bg-primary/10 px-2.5 text-xs font-semibold text-primary">
-                            Module {Math.max(1, moduleIndex + 1)}
-                          </span>
-                          {isCompleted ? (
-                            <span className="inline-flex h-6 items-center gap-1 rounded-full bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
-                              <CheckCircle2 className="size-3.5" />
-                              Completed
-                            </span>
-                          ) : null}
-                        </div>
-                        <h2 className="mt-3 text-balance text-2xl font-bold tracking-tight sm:text-3xl">
-                          {lesson.title}
-                        </h2>
-                        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                          {lesson.description}
-                        </p>
-                      </div>
+                  {/* Lesson Header Card */}
+                  <section className="flex w-full flex-col gap-4 rounded-[16px] border border-solid border-[#e5e7eb] bg-white px-5 py-5 sm:px-6 sm:py-6">
+                    <div className="flex flex-col gap-2">
+                      <span className="font-['Nunito',system-ui,sans-serif] text-[14px] font-bold leading-[20px] text-[#6b7280]">
+                        Module {Math.max(1, moduleIndex + 1)} · Lesson{" "}
+                        {lessonIndexInModule} of{" "}
+                        {activeModule?.lessons.length ?? 1} · {lesson.duration}
+                      </span>
+                      <h1 className="font-['Nunito',system-ui,sans-serif] text-[28px] font-extrabold leading-[34px] text-[#1f2430] sm:text-[34px] sm:leading-[40px]">
+                        {lesson.title}
+                      </h1>
+                    </div>
 
-                      <div className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground sm:text-sm">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Clock className="size-4" />
-                          {lesson.duration}
+                    <div className="flex flex-col gap-2">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="font-['Nunito',system-ui,sans-serif] text-[14px] font-bold leading-[20px] text-[#4b5263]">
+                          Lesson progress
                         </span>
-                        <span className="h-4 w-px bg-border" />
-                        <span className="inline-flex items-center gap-1.5 font-medium text-primary">
-                          <BarChart3 className="size-4" />
-                          {lesson.level}
+                        <span className="font-['Nunito',system-ui,sans-serif] text-[14px] font-extrabold leading-[20px] tabular-nums text-[#2b6b00]">
+                          {lessonProgressPct}%
                         </span>
+                      </div>
+                      <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#e5e7eb]">
+                        <div
+                          className="h-2.5 rounded-full bg-[#58cc02] transition-all duration-300"
+                          style={{ width: `${lessonProgressPct}%` }}
+                        />
                       </div>
                     </div>
 
-                    <div className="mt-5 grid gap-4 xl:grid-cols-[minmax(0,1fr)_270px]">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <span className="inline-flex items-center gap-1.5 font-['Nunito',system-ui,sans-serif] text-[15px] font-semibold leading-[22px] text-[#4b5263]">
+                        <Clock className="size-4" aria-hidden="true" />
+                        {lesson.duration} read · {lesson.level}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleToggleProgress}
+                        disabled={saving}
+                        className={cn(
+                          "inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[12px] px-5 font-['Nunito',system-ui,sans-serif] text-[15px] font-extrabold leading-[20px] transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-70",
+                          isCompleted
+                            ? "border-2 border-solid border-[#cdeeb0] bg-[#eefbe3] text-[#2b6b00] hover:bg-[#e1f6ce]"
+                            : "bg-[#58cc02] text-[#173a00] hover:bg-[#61d800] active:translate-y-[1px]",
+                        )}
+                      >
+                        {saving ? (
+                          <Loader2 className="size-4 animate-spin" />
+                        ) : isCompleted ? (
+                          <CheckCircle2 className="size-4" />
+                        ) : null}
+                        <span>{isCompleted ? "Done ✓" : "Mark as done"}</span>
+                      </button>
+                    </div>
+
+                    {rewardNotice ? (
+                      <div
+                        role="status"
+                        className="flex items-center gap-2 rounded-[12px] bg-[#fff4d6] px-4 py-3 font-['Nunito',system-ui,sans-serif] text-[14px] font-bold text-[#8a5a00]"
+                      >
+                        <Award className="size-4 shrink-0" />
+                        <span>{rewardNotice}</span>
+                      </div>
+                    ) : null}
+                  </section>
+
+                  {/* Coral Blob Callout Card */}
+                  {lesson.description ? (
+                    <section className="flex w-full items-center gap-4 rounded-[16px] bg-[#fff1ec] px-5 py-5">
+                      <svg
+                        className="size-12 flex-none"
+                        viewBox="0 0 48 48"
+                        aria-hidden="true"
+                      >
+                        <ellipse cx="24" cy="27" rx="20" ry="18" fill="#ff6b4a" />
+                        <ellipse cx="17" cy="24" rx="3" ry="3" fill="#1f2430" />
+                        <ellipse cx="31" cy="24" rx="3" ry="3" fill="#1f2430" />
+                        <path
+                          d="M18 32q6 5 12 0"
+                          fill="none"
+                          stroke="#1f2430"
+                          strokeWidth="2.5"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                      <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                        <span className="font-['Nunito',system-ui,sans-serif] text-[17px] font-extrabold leading-[24px] text-[#1f2430]">
+                          Quick overview
+                        </span>
+                        <span className="font-['Nunito',system-ui,sans-serif] text-[15px] leading-[22px] text-[#4b5263]">
+                          {lesson.description}
+                        </span>
+                      </div>
+                    </section>
+                  ) : null}
+
+                  {/* Video & Key Takeaways */}
+                  {videoId || localVideoUrl ? (
+                    <section className="grid gap-4 rounded-[16px] border border-solid border-[#e5e7eb] bg-white p-5 xl:grid-cols-[minmax(0,1fr)_270px]">
                       <LessonVideo
                         title={lesson.title}
                         moduleTitle={lesson.module.title}
@@ -484,176 +926,86 @@ export function LearnPage() {
                         }}
                       />
                       <KeyTakeaways takeaways={takeaways} />
+                    </section>
+                  ) : null}
+
+                  {/* Interactive Diagram */}
+                  <LessonDiagram slug={lesson.slug} />
+
+                  {/* Lesson Content Card */}
+                  <section
+                    id="lesson-content"
+                    className="scroll-mt-24 rounded-[16px] border border-solid border-[#e5e7eb] bg-white px-5 py-6 sm:px-7 sm:py-7"
+                  >
+                    <div className="lesson-prose prose prose-neutral max-w-none prose-headings:scroll-mt-24 prose-headings:font-['Nunito',system-ui,sans-serif] prose-headings:font-extrabold prose-headings:text-[#1f2430] prose-p:text-[#1f2430] prose-a:text-[#0e7ac0] prose-code:rounded prose-code:bg-[#f6f7f9] prose-code:px-1.5 prose-code:py-0.5 prose-code:font-mono prose-code:text-[0.85em] prose-code:font-normal prose-code:before:content-none prose-code:after:content-none prose-pre:bg-transparent prose-pre:p-0">
+                      <ReactMarkdown
+                        remarkPlugins={[remarkGfm]}
+                        rehypePlugins={[rehypeSlug, rehypeCHighlight]}
+                        components={mdxComponents}
+                      >
+                        {readingContent}
+                      </ReactMarkdown>
                     </div>
                   </section>
 
-                  <LessonDiagram slug={lesson.slug} />
-
-                  <section
-                    id="lesson-content"
-                    className="scroll-mt-24 rounded-2xl border border-border/70 bg-card p-4 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.35)] sm:p-6 lg:p-8"
-                      >
-                        <div className="flex flex-col gap-3 border-b border-border/60 pb-4 sm:flex-row sm:items-center sm:justify-between">
-                          <div className="flex items-center gap-2.5">
-                            <span className="grid size-8 place-items-center rounded-lg bg-muted text-muted-foreground">
-                              <BookOpen className="size-4" />
-                            </span>
-                            <div>
-                              <h3 className="text-lg font-semibold tracking-tight">
-                                Lesson content
-                              </h3>
-                              <p className="text-xs text-muted-foreground">
-                                Read the full lesson below.
-                              </p>
-                            </div>
-                          </div>
-                          <Badge
-                            variant="outline"
-                            className="w-fit gap-1 text-[10px] text-muted-foreground"
-                          >
-                            <Clock className="size-3" />
-                            {lesson.duration} read
-                          </Badge>
-                        </div>
-
-                        <div className="lesson-prose prose prose-neutral mt-6 max-w-none dark:prose-invert prose-headings:scroll-mt-24 prose-headings:font-semibold prose-a:text-foreground prose-code:rounded prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:font-mono prose-code:text-[0.85em] prose-code:font-normal prose-code:before:content-none prose-code:after:content-none prose-pre:bg-transparent prose-pre:p-0">
-                          <ReactMarkdown
-                            remarkPlugins={[remarkGfm]}
-                            rehypePlugins={[rehypeSlug, rehypeCHighlight]}
-                            components={mdxComponents}
-                          >
-                            {readingContent}
-                          </ReactMarkdown>
-                        </div>
-
-                        <div className="mt-8 flex flex-col gap-4 rounded-xl border border-border/70 bg-muted/30 p-4 sm:flex-row sm:items-center sm:justify-between">
-                          <div>
-                            <p className="text-sm font-medium">
-                              {isCompleted
-                                ? "You have completed this lesson"
-                                : "Finished reading?"}
-                            </p>
-                            <p className="mt-0.5 text-xs text-muted-foreground">
-                              {isCompleted
-                                ? "Mark it incomplete if you want to revisit it later."
-                                : "Mark it complete to update your dashboard and streak."}
-                            </p>
-                          </div>
-                          <Button
-                            type="button"
-                            variant={isCompleted ? "outline" : "default"}
-                            onClick={handleToggleProgress}
-                            disabled={saving}
-                            className="gap-2"
-                          >
-                            {saving ? (
-                              <Loader2 className="size-4 animate-spin" />
-                            ) : isCompleted ? (
-                              <CheckCircle2 className="size-4 text-emerald-500" />
-                            ) : null}
-                            {isCompleted ? "Completed" : "Mark as complete"}
-                          </Button>
-                        </div>
-
-                        {rewardNotice ? (
-                          <div
-                            role="status"
-                            className="mt-4 flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs font-medium text-amber-800 dark:text-amber-300"
-                          >
-                            <Award className="size-4 shrink-0" />
-                            <span>{rewardNotice}</span>
-                          </div>
-                        ) : null}
-
-                        {lessonChallenge ? (
-                          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-border/50 bg-muted/20 p-4">
-                            <span className="text-[11px] font-medium text-muted-foreground">
-                              Want to practice?
-                            </span>
-                            <Link
-                              to={`/challenge/${lessonChallenge.slug}`}
-                              className="flex items-center gap-1 text-sm text-primary hover:underline"
-                            >
-                              {lessonChallenge.type === "terminal" ? (
-                                <Terminal className="size-3" />
-                              ) : (
-                                <Code className="size-3" />
-                              )}
-                              Try the interactive challenge: {lessonChallenge.title}
-                            </Link>
-                          </div>
-                        ) : null}
-                      </section>
-
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        {previous ? (
-                          <Link
-                            to={`/learn/${previous.slug}`}
-                            className={cn(
-                              buttonVariants({ variant: "outline", size: "lg" }),
-                              "h-10 w-full min-w-0 gap-2 rounded-xl px-5 text-sm font-medium sm:w-auto",
-                            )}
-                          >
-                            <ArrowLeft className="size-4 shrink-0" />
-                            <span className="truncate">Previous: {previous.title}</span>
-                          </Link>
-                        ) : (
-                          <span className="hidden sm:inline" />
-                        )}
-
-                        {next ? (
-                          <Link
-                            to={`/learn/${next.slug}`}
-                            className={cn(
-                              buttonVariants({ size: "lg" }),
-                              "h-10 w-full min-w-0 gap-2 rounded-xl px-5 text-sm font-medium sm:w-auto",
-                            )}
-                          >
-                            <span className="truncate">Next: {next.title}</span>
-                            <ArrowRight className="size-4 shrink-0" />
-                          </Link>
-                        ) : null}
-                      </div>
+                  {/* Notes */}
+                  <TakeNotes
+                    storageKey={`os-learn-note:${user.id}:${lesson.id}`}
+                  />
                 </>
               ) : null}
 
               {!detailLoading && !detailError && !lesson ? (
-                <div className="rounded-2xl border border-dashed border-border/70 bg-card p-10 text-center">
-                  <BookOpen className="mx-auto size-6 text-muted-foreground" />
-                  <p className="mt-3 text-sm font-medium">Lesson unavailable</p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Pick a lesson from the curriculum to get started.
+                <div className="rounded-[16px] border border-dashed border-[#e5e7eb] bg-white p-10 text-center">
+                  <BookOpen className="mx-auto size-6 text-[#6b7280]" />
+                  <p className="mt-3 text-sm font-bold">Lesson unavailable</p>
+                  <p className="mt-1 text-sm text-[#6b7280]">
+                    Pick a lesson from the sidebar to get started.
                   </p>
                 </div>
               ) : null}
             </main>
-
-            {!detailLoading && !detailError && lesson ? (
-              <aside className="order-3 w-full min-w-0 space-y-4 xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6rem)] xl:overflow-y-auto">
-                <TakeNotes
-                  storageKey={`os-learn-note:${user?.id ?? "guest"}:${lesson.id}`}
-                />
-                <div className="flex items-center justify-between gap-2">
-                  {previous ? (
-                    <Link
-                      to={`/learn/${previous.slug}`}
-                      className={cn(
-                        buttonVariants({ variant: "outline", size: "lg" }),
-                        "h-10 flex-1 gap-1.5 rounded-xl px-3 text-sm font-medium",
-                      )}
-                    >
-                      <ArrowLeft className="size-4" />
-                      Previous
-                    </Link>
-                  ) : (
-                    <span className="flex-1" />
-                  )}
-                </div>
-              </aside>
-            ) : null}
-          </div>
+          </>
         )}
       </div>
+
+      {/* Sticky Bottom Lesson Navigation Bar */}
+      {!loading && lesson ? (
+        <footer className="fixed bottom-0 left-0 right-0 z-30 border-t border-solid border-[#e5e7eb] bg-white lg:left-[300px]">
+          <div className="mx-auto flex h-[72px] max-w-[1040px] items-center justify-between gap-3 px-4 sm:px-8">
+            {previous ? (
+              <Link
+                to={`/learn/${previous.slug}`}
+                className="inline-flex h-11 min-w-0 max-w-[46%] items-center gap-2 rounded-[12px] border border-solid border-[#e5e7eb] bg-white px-4 font-['Nunito',system-ui,sans-serif] text-[14px] font-extrabold text-[#1f2430] transition-colors hover:bg-[#f6f7f9]"
+              >
+                <ArrowLeft className="size-4 shrink-0" />
+                <span className="truncate">Previous: {previous.title}</span>
+              </Link>
+            ) : (
+              <span />
+            )}
+
+            {next ? (
+              <div className="flex flex-col items-end">
+                <Link
+                  to={`/learn/${next.slug}`}
+                  className={cn(
+                    "inline-flex h-11 min-w-0 items-center gap-2 rounded-[12px] px-4 font-['Nunito',system-ui,sans-serif] text-[14px] font-extrabold transition-colors sm:px-5",
+                    isCompleted
+                      ? "bg-[#58cc02] text-[#173a00] hover:bg-[#61d800]"
+                      : "bg-[#e5e7eb] text-[#4b5263] hover:bg-[#d1d5db]",
+                  )}
+                >
+                  <span className="max-w-[160px] truncate sm:max-w-[260px]">
+                    Next: {next.title}
+                  </span>
+                  <ArrowRight className="size-4 shrink-0" />
+                </Link>
+              </div>
+            ) : null}
+          </div>
+        </footer>
+      ) : null}
     </div>
   );
 }

@@ -1,12 +1,12 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Cpu } from "lucide-react";
+import { MotionConfig, motion } from "motion/react";
 
 import { AccountMenu } from "@/components/account-menu";
 import { MobileNavSheet } from "@/components/mobile-nav-sheet";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { TopBar } from "@/src/components/top-bar";
 import { useAuth } from "@/lib/auth-context";
-import { landingNavLinkClass } from "@/lib/nav";
+import { cn } from "@/lib/utils";
 
 type AppHeaderProps = {
   section: "dashboard" | "learn";
@@ -15,11 +15,11 @@ type AppHeaderProps = {
 export function AppHeader({ section }: AppHeaderProps) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { user, profile, initials, isAdmin, signOut } = useAuth();
+  const { user, profile, initials, isAdmin, signingOut, signOut } = useAuth();
 
   async function handleSignOut() {
     await signOut();
-    navigate("/");
+    navigate("/login", { replace: true });
   }
 
   const navItems = isAdmin
@@ -58,31 +58,63 @@ export function AppHeader({ section }: AppHeaderProps) {
       <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] lg:px-8">
         <Link
           to={isAdmin ? "/admin" : "/dashboard"}
-          className="group flex shrink-0 items-center justify-self-start gap-2 whitespace-nowrap text-foreground transition-opacity hover:opacity-85"
+          aria-label="OSLearn Home"
+          className="group flex shrink-0 items-end justify-self-start gap-0.5 whitespace-nowrap text-foreground transition-opacity hover:opacity-85"
         >
-          <span className="flex size-8 items-center justify-center rounded-xl bg-accent text-accent-foreground shadow-xs transition-transform duration-300 ease-out group-hover:scale-[1.03]">
-            <Cpu className="size-4" />
-          </span>
-          <span className="font-heading text-[17px] font-medium tracking-[-0.02em]">
-            OS.learn
+          <svg
+            className="h-[30px] w-[26px] flex-none transition-transform duration-300 ease-out group-hover:scale-[1.04]"
+            viewBox="0 0 32 36"
+            aria-hidden="true"
+          >
+            <path
+              d="M16 3.2c7.6 0 12.6 5.4 12.6 13 0 8.1-5.3 13.1-12.9 13.1S3.4 24.2 3.4 16.6 8.6 3.2 16 3.2"
+              fill="#2fa866"
+            />
+            <ellipse cx="12.2" cy="15.6" rx="1.9" ry="2.3" fill="#1f2a24" />
+            <ellipse cx="19.8" cy="15.6" rx="1.9" ry="2.3" fill="#1f2a24" />
+            <path
+              d="M13.4 21.2q2.6 2 5.2 0"
+              fill="none"
+              stroke="#1f2a24"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+            />
+            <rect x="5" y="32" width="22" height="3.2" rx="1.6" fill="#1f2a24" />
+          </svg>
+          <span className="pb-[3px] font-heading text-[22px] font-bold leading-[24px] tracking-[-0.01em]">
+            SLearn
           </span>
         </Link>
 
-        <nav
-          aria-label="Workspace navigation"
-          className="hidden items-center justify-center gap-6 whitespace-nowrap md:flex xl:gap-7"
-        >
-          {navItems.map((item) => (
-            <Link
-              key={item.href}
-              to={item.href}
-              aria-current={item.active ? "page" : undefined}
-              className={landingNavLinkClass(item.active)}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+        <MotionConfig reducedMotion="user">
+          <nav
+            aria-label="Workspace navigation"
+            className="hidden items-center justify-center gap-6 whitespace-nowrap md:flex xl:gap-7"
+          >
+            {navItems.map((item) => (
+              <Link
+                key={item.href}
+                to={item.href}
+                aria-current={item.active ? "page" : undefined}
+                className={cn(
+                  "relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap py-1 text-[14px] font-medium transition-colors duration-200",
+                  item.active
+                    ? "text-foreground"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {item.label}
+                {item.active ? (
+                  <motion.span
+                    layoutId="learner-nav-indicator"
+                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                    className="pointer-events-none absolute inset-x-0 -bottom-0.5 h-[1.5px] rounded-full bg-foreground"
+                  />
+                ) : null}
+              </Link>
+            ))}
+          </nav>
+        </MotionConfig>
 
         <div className="flex shrink-0 items-center justify-self-end gap-2 whitespace-nowrap">
           <ThemeToggle />
@@ -94,6 +126,7 @@ export function AppHeader({ section }: AppHeaderProps) {
             initials={initials}
             isAdmin={isAdmin}
             context="learner"
+            signingOut={signingOut}
             onSignOut={handleSignOut}
           />
 
@@ -116,6 +149,7 @@ export function AppHeader({ section }: AppHeaderProps) {
                   ]
                 : []),
             ]}
+            signingOut={signingOut}
             onSignOut={handleSignOut}
           />
         </div>

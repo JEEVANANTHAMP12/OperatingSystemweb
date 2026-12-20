@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Session, User } from "@supabase/supabase-js";
+import { Loader2 } from "lucide-react";
 
 import { clearAdminCache } from "@/lib/admin-cache";
 import {
@@ -20,6 +21,10 @@ import {
   type AuthContextValue,
   type ProfileSummary,
 } from "@/lib/auth-context";
+import {
+  COOKIE_CONSENT_CHANGED_EVENT,
+  hasCookieConsent,
+} from "@/lib/cookie-consent";
 import { createClient } from "@/lib/supabase/client";
 
 const defaultProfile: ProfileSummary = { fullName: "Learner", avatarUrl: null };
@@ -126,11 +131,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
   });
   const [loading, setLoading] = useState(true);
+  const [signingOut, setSigningOut] = useState(false);
+  const signingOutRef = useRef(false);
 
   // Which user/token the profile request belongs to. Prevents a slow response
   // from overwriting the profile after the learner signs out or switches users.
   const profileUserIdRef = useRef<string | null>(null);
   const profileTokenRef = useRef<string | null>(null);
+  const welcomeInFlightRef = useRef<string | null>(null);
 
   const loadProfile = useCallback(
     async (nextSession: Session | null, options: { force?: boolean } = {}) => {
@@ -165,10 +173,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (
           nextUser.email_confirmed_at &&
           !hasUserAdminRole(nextUser) &&
-          !hasCheckedWelcome(nextUser.id)
+          !hasCheckedWelcome(nextUser.id) &&
+          welcomeInFlightRef.current !== nextUser.id
         ) {
-          markCheckedWelcome(nextUser.id);
-          void triggerWelcomeEmail(token).catch(() => {});
+          welcomeInFlightRef.current = nextUser.id;
+          void triggerWelcomeEmail(token)
+            .then((res) => {
+              if (res?.sent) {
+                markCheckedWelcome(nextUser.id);
+              }
+            })
+            .catch(() => {})
+            .finally(() => {
+              if (welcomeInFlightRef.current === nextUser.id) {
+                welcomeInFlightRef.current = null;
+              }
+            });
         }
       } catch {
         // Keep the cached/metadata fallback if the backend fetch fails, and let
@@ -237,13 +257,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const accessToken = session?.access_token ?? null;
 
   // Presence heartbeat: keeps the admin console's "live users" accurate while
-  // the app is open, even when the user is only reading static pages.
+  // the app is open, respecting the user's analytics cookie preference.
   useEffect(() => {
     if (!accessToken) return;
 
     let cancelled = false;
     const beat = () => {
-      if (cancelled) return;
+      if (cancelled || !hasCookieConsent("analytics")) return;
       void sendPresenceHeartbeat(accessToken).catch(() => {
         // Presence is best-effort; ignore network errors.
       });
@@ -251,29 +271,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     beat();
     const interval = window.setInterval(beat, 60_000);
+    window.addEventListener(COOKIE_CONSENT_CHANGED_EVENT, beat);
 
     return () => {
       cancelled = true;
       window.clearInterval(interval);
+      window.removeEventListener(COOKIE_CONSENT_CHANGED_EVENT, beat);
     };
   }, [accessToken]);
 
   const signOut = useCallback(async () => {
+    if (signingOutRef.current) return;
+    signingOutRef.current = true;
+    setSigningOut(true);
+
     const supabase = createClient();
     try {
-      await supabase?.auth.signOut();
+      // Clear local session immediately and bound remote revocation so logout never hangs.
+      await Promise.race([
+        (async () => {
+          await supabase?.auth.signOut({ scope: "local" });
+          await supabase?.auth.signOut();
+        })(),
+        new Promise<void>((resolve) => window.setTimeout(resolve, 450)),
+      ]);
     } catch {
       // Clear local state regardless of network errors.
+    } finally {
+      const signedOutUserId = profileUserIdRef.current;
+      profileUserIdRef.current = null;
+      profileTokenRef.current = null;
+      if (signedOutUserId) clearCachedProfile(signedOutUserId);
+      clearAdminCache();
+      setIsPasswordRecovery(false);
+      setSession(null);
+      setUser(null);
+      setProfile(defaultProfile);
+      signingOutRef.current = false;
+      setSigningOut(false);
     }
-    const signedOutUserId = profileUserIdRef.current;
-    profileUserIdRef.current = null;
-    profileTokenRef.current = null;
-    if (signedOutUserId) clearCachedProfile(signedOutUserId);
-    clearAdminCache();
-    setIsPasswordRecovery(false);
-    setSession(null);
-    setUser(null);
-    setProfile(defaultProfile);
   }, []);
 
   const clearPasswordRecovery = useCallback(() => {
@@ -296,6 +332,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAdmin,
       isPasswordRecovery,
       loading,
+      signingOut,
       clearPasswordRecovery,
       refreshProfile,
       signOut,
@@ -307,11 +344,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAdmin,
       isPasswordRecovery,
       loading,
+      signingOut,
       clearPasswordRecovery,
       refreshProfile,
       signOut,
     ],
   );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+      {signingOut ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-background/70 backdrop-blur-sm animate-os-fade-in"
+        >
+          <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-5 py-3.5 text-sm font-medium text-foreground shadow-lg">
+            <Loader2 className="size-4 animate-spin text-primary" />
+            <span>Signing out…</span>
+          </div>
+        </div>
+      ) : null}
+    </AuthContext.Provider>
+  );
 }

@@ -5,8 +5,12 @@ import { AlertCircle, ArrowRight, Loader2, Lock, Mail } from "lucide-react";
 import { AuthErrorMessage } from "@/components/auth/auth-feedback";
 import { PasswordInput } from "@/components/auth/password-input";
 import { Button } from "@/components/ui/button";
+import {
+  Field,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import type { AuthFormState } from "@/lib/auth-types";
 import { safeRedirectPath } from "@/lib/redirect";
 import { createClient } from "@/lib/supabase/client";
@@ -95,11 +99,14 @@ export function LoginForm({
       noValidate
       className="flex h-full grow flex-col justify-between gap-4"
     >
-      <div className="space-y-3.5">
-        <div className="space-y-1.5">
-          <Label htmlFor="login-email" className="text-xs font-medium text-foreground/90">
+      <FieldGroup className="gap-3.5">
+        <Field>
+          <FieldLabel
+            htmlFor="login-email"
+            className="text-xs font-medium text-foreground/90"
+          >
             Email address
-          </Label>
+          </FieldLabel>
           <div className="group relative">
             <Mail
               aria-hidden="true"
@@ -132,13 +139,16 @@ export function LoginForm({
               {emailError}
             </p>
           ) : null}
-        </div>
+        </Field>
 
-        <div className="space-y-1.5">
+        <Field>
           <div className="flex items-center justify-between gap-3">
-            <Label htmlFor="login-password" className="text-xs font-medium text-foreground/90">
+            <FieldLabel
+              htmlFor="login-password"
+              className="text-xs font-medium text-foreground/90"
+            >
               Password
-            </Label>
+            </FieldLabel>
             <Link
               to="/forgot-password"
               state={emailValue ? { email: emailValue } : undefined}
@@ -168,10 +178,10 @@ export function LoginForm({
               {passwordError}
             </p>
           ) : null}
-        </div>
+        </Field>
 
         <AuthErrorMessage message={state.error} />
-      </div>
+      </FieldGroup>
 
       <div className="space-y-3">
         <p className="rounded-xl border border-border/60 bg-muted/30 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">

@@ -15,6 +15,7 @@ export type AuthContextValue = {
   isAdmin: boolean;
   isPasswordRecovery: boolean;
   loading: boolean;
+  signingOut: boolean;
   clearPasswordRecovery: () => void;
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;

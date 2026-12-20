@@ -1,27 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  Activity,
-  Award,
-  BookOpenCheck,
-  BarChart3,
-  BadgeCheck,
-  RefreshCw,
-  TrendingUp,
-  UserCheck,
-} from "lucide-react";
+import { RefreshCw } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   AdminPageSkeleton,
-  Metric,
   PageHeading,
 } from "@/src/components/admin/AdminUi";
 import { formatDate, formatNumber, formatRelative } from "@/lib/format";
@@ -89,30 +70,32 @@ export function AdminAnalyticsPage() {
   const peak = data
     ? Math.max(1, ...data.signupsByDay.map((day) => day.count))
     : 1;
+  const totalSignups30d = data
+    ? data.signupsByDay.reduce((sum, day) => sum + day.count, 0)
+    : 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 font-['Nunito',system-ui,sans-serif]">
       <PageHeading
         title="Analytics"
         description="Signups, engagement, and learning progress across the course."
         actions={
-          <Button
+          <button
             type="button"
-            variant="outline"
-            size="sm"
             onClick={() => void load(true)}
             disabled={loading}
+            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[10px] border border-solid border-[#e5e7eb] bg-white px-4 text-[14px] font-extrabold text-[#1f2430] transition-colors hover:bg-[#f6f7f9] disabled:opacity-60 dark:border-border dark:bg-card dark:text-foreground dark:hover:bg-muted"
           >
             <RefreshCw className={cn("size-3.5", loading && "animate-spin")} />
             Refresh
-          </Button>
+          </button>
         }
       />
 
       {error ? (
         <div
           role="alert"
-          className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-xs font-medium text-destructive"
+          className="rounded-[12px] border border-[#fecdca] bg-[#fef3f2] px-4 py-3 text-[13px] font-bold text-[#b42318]"
         >
           {error}
         </div>
@@ -122,280 +105,249 @@ export function AdminAnalyticsPage() {
         <AdminPageSkeleton />
       ) : data ? (
         <>
+          {/* Top 4 KPI Cards */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription className="flex items-center gap-1.5">
-                  <UserCheck className="size-3.5" />
-                  Total users
-                </CardDescription>
-                <CardTitle className="text-2xl tabular-nums">
-                  {formatNumber(data.users.total)}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Metric
-                  label="Confirmed"
-                  value={formatNumber(data.users.confirmed)}
-                  hint={`${data.users.admins} admin${data.users.admins === 1 ? "" : "s"}`}
-                />
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription className="flex items-center gap-1.5">
-                  <Activity className="size-3.5" />
-                  Active users
-                </CardDescription>
-                <CardTitle className="text-2xl tabular-nums">
-                  {formatNumber(data.users.active7d)}
-                  <span className="ml-1 text-xs font-normal text-muted-foreground">
-                    last 7d
-                  </span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Metric
-                  label="Last 30 days"
-                  value={formatNumber(data.users.active30d)}
-                  hint="signed in at least once"
-                />
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription className="flex items-center gap-1.5">
-                  <TrendingUp className="size-3.5" />
-                  New signups
-                </CardDescription>
-                <CardTitle className="text-2xl tabular-nums">
-                  {formatNumber(data.users.new7d)}
-                  <span className="ml-1 text-xs font-normal text-muted-foreground">
-                    last 7d
-                  </span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Metric
-                  label="Last 30 days"
-                  value={formatNumber(data.users.new30d)}
-                  hint="new accounts"
-                />
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription className="flex items-center gap-1.5">
-                  <BookOpenCheck className="size-3.5" />
-                  Lessons completed
-                </CardDescription>
-                <CardTitle className="text-2xl tabular-nums">
-                  {formatNumber(data.learning.lessonsCompleted)}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Metric
-                  label="Completion rate"
-                  value={`${data.learning.completionRatePct}%`}
-                  hint={`${data.learning.learnersWithProgress} learners active`}
-                />
-              </CardContent>
-            </Card>
-          </div>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <BarChart3 className="size-4" />
-                Signups · last 30 days
-              </CardTitle>
-              <CardDescription>
-                New Supabase accounts per day. Peak: {peak}.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ul className="flex h-32 items-end gap-1" aria-label="Daily signups for the last 30 days">
-                {data.signupsByDay.map((day) => {
-                  const height =
-                    day.count === 0 ? 3 : Math.max(6, (day.count / peak) * 100);
-                  const summary = `${day.date}: ${day.count} signup${day.count === 1 ? "" : "s"}`;
-                  return (
-                    <li
-                      key={day.date}
-                      tabIndex={0}
-                      aria-label={summary}
-                      className="group relative flex h-full flex-1 flex-col items-center justify-end rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      title={summary}
-                    >
-                      <span className="sr-only">{summary}</span>
-                      <div
-                        className={cn(
-                          "w-full rounded-sm transition-colors",
-                          day.count === 0
-                            ? "bg-border"
-                            : "bg-primary/70 group-hover:bg-primary group-focus-visible:bg-primary",
-                        )}
-                        style={{ height: `${height}%` }}
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
-              <div className="mt-2 flex justify-between text-[10px] text-muted-foreground">
-                <span>{formatDate(data.signupsByDay[0]?.date ?? null)}</span>
-                <span>
-                  {formatDate(
-                    data.signupsByDay[data.signupsByDay.length - 1]?.date ??
-                      null,
-                  )}
+            <div className="rounded-[16px] border border-solid border-[#e5e7eb] bg-white p-5 dark:border-border dark:bg-card">
+              <p className="text-[13.5px] font-bold text-[#6b7280] dark:text-muted-foreground">
+                Total users
+              </p>
+              <p className="mt-2 text-[28px] font-extrabold leading-[34px] tabular-nums text-[#1f2430] dark:text-foreground">
+                {formatNumber(data.users.total)}
+              </p>
+              <div className="mt-4 flex items-center justify-between border-t border-solid border-[#eef0f3] pt-3 text-[13px] dark:border-border">
+                <span className="font-semibold text-[#6b7280] dark:text-muted-foreground">
+                  Confirmed
+                </span>
+                <span className="font-extrabold tabular-nums text-[#1f2430] dark:text-foreground">
+                  {formatNumber(data.users.confirmed)} · {data.users.admins}{" "}
+                  admin{data.users.admins === 1 ? "" : "s"}
                 </span>
               </div>
-            </CardContent>
-          </Card>
+            </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>Challenges</CardDescription>
-                <CardTitle className="text-xl tabular-nums">
-                  {formatNumber(data.learning.challengesCompleted)}
-                  <span className="ml-1 text-xs font-normal text-muted-foreground">
-                    completed
-                  </span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Metric
-                  label="Attempts"
-                  value={formatNumber(data.learning.challengesAttempted)}
-                />
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription className="flex items-center gap-1.5">
-                  <Award className="size-3.5" />
-                  Certifications
-                </CardDescription>
-                <CardTitle className="text-xl tabular-nums">
-                  {formatNumber(data.learning.certifications)}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Metric label="Issued" value="all time" />
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription className="flex items-center gap-1.5">
-                  <BadgeCheck className="size-3.5" />
-                  Badges
-                </CardDescription>
-                <CardTitle className="text-xl tabular-nums">
-                  {formatNumber(data.learning.badgesAwarded)}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Metric label="Awarded" value="all time" />
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>Curriculum</CardDescription>
-                <CardTitle className="text-xl tabular-nums">
-                  {formatNumber(data.learning.lessonsTotal)}
-                  <span className="ml-1 text-xs font-normal text-muted-foreground">
-                    lessons
-                  </span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Metric
-                  label="Modules"
-                  value={formatNumber(data.learning.modulesTotal)}
-                />
-              </CardContent>
-            </Card>
+            <div className="rounded-[16px] border border-solid border-[#e5e7eb] bg-white p-5 dark:border-border dark:bg-card">
+              <p className="text-[13.5px] font-bold text-[#6b7280] dark:text-muted-foreground">
+                Active users, last 7 days
+              </p>
+              <p className="mt-2 text-[28px] font-extrabold leading-[34px] tabular-nums text-[#1f2430] dark:text-foreground">
+                {formatNumber(data.users.active7d)}
+              </p>
+              <div className="mt-4 flex items-center justify-between border-t border-solid border-[#eef0f3] pt-3 text-[13px] dark:border-border">
+                <span className="font-semibold text-[#6b7280] dark:text-muted-foreground">
+                  Last 30 days
+                </span>
+                <span className="font-extrabold tabular-nums text-[#1f2430] dark:text-foreground">
+                  {formatNumber(data.users.active30d)}
+                </span>
+              </div>
+            </div>
+
+            <div className="rounded-[16px] border border-solid border-[#e5e7eb] bg-white p-5 dark:border-border dark:bg-card">
+              <p className="text-[13.5px] font-bold text-[#6b7280] dark:text-muted-foreground">
+                New signups, last 7 days
+              </p>
+              <p className="mt-2 text-[28px] font-extrabold leading-[34px] tabular-nums text-[#1f2430] dark:text-foreground">
+                {formatNumber(data.users.new7d)}
+              </p>
+              <div className="mt-4 flex items-center justify-between border-t border-solid border-[#eef0f3] pt-3 text-[13px] dark:border-border">
+                <span className="font-semibold text-[#6b7280] dark:text-muted-foreground">
+                  Last 30 days
+                </span>
+                <span className="font-extrabold tabular-nums text-[#1f2430] dark:text-foreground">
+                  {formatNumber(data.users.new30d)}
+                </span>
+              </div>
+            </div>
+
+            <div className="rounded-[16px] border border-solid border-[#e5e7eb] bg-white p-5 dark:border-border dark:bg-card">
+              <p className="text-[13.5px] font-bold text-[#6b7280] dark:text-muted-foreground">
+                Lessons completed
+              </p>
+              <p className="mt-2 text-[28px] font-extrabold leading-[34px] tabular-nums text-[#1f2430] dark:text-foreground">
+                {formatNumber(data.learning.lessonsCompleted)}
+              </p>
+              <div className="mt-4 flex items-center justify-between border-t border-solid border-[#eef0f3] pt-3 text-[13px] dark:border-border">
+                <span className="font-semibold text-[#6b7280] dark:text-muted-foreground">
+                  Completion rate
+                </span>
+                <span className="font-extrabold tabular-nums text-[#1f2430] dark:text-foreground">
+                  {data.learning.completionRatePct}% ·{" "}
+                  {data.learning.learnersWithProgress} active
+                </span>
+              </div>
+            </div>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Completion by module</CardTitle>
-                <CardDescription>
-                  Completed lessons across all registered accounts.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
+          {/* 30-day Signups Bar Chart */}
+          <div className="rounded-[16px] border border-solid border-[#e5e7eb] bg-white p-5 sm:p-6 dark:border-border dark:bg-card">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 className="text-[18px] font-extrabold text-[#1f2430] dark:text-foreground">
+                  Signups, last 30 days
+                </h2>
+                <p className="text-[13px] font-semibold text-[#6b7280] dark:text-muted-foreground">
+                  Peak: {peak} signup{peak === 1 ? "" : "s"}
+                </p>
+              </div>
+              <span className="text-[14px] font-extrabold tabular-nums text-[#1f2430] dark:text-foreground">
+                {formatNumber(totalSignups30d)} total
+              </span>
+            </div>
+
+            <ul
+              className="mt-6 flex h-36 items-end gap-1.5"
+              aria-label="Daily signups for the last 30 days"
+            >
+              {data.signupsByDay.map((day, index) => {
+                const isLast = index === data.signupsByDay.length - 1;
+                const height =
+                  day.count === 0 ? 6 : Math.max(12, (day.count / peak) * 100);
+                const summary = `${day.date}: ${day.count} signup${day.count === 1 ? "" : "s"}`;
+                return (
+                  <li
+                    key={day.date}
+                    tabIndex={0}
+                    aria-label={summary}
+                    title={summary}
+                    className="group flex h-full flex-1 flex-col items-center justify-end focus-visible:outline-none"
+                  >
+                    <span className="sr-only">{summary}</span>
+                    <div
+                      className={cn(
+                        "w-full rounded-t-[6px] transition-opacity group-hover:opacity-85",
+                        day.count === 0
+                          ? "bg-[#e5e7eb] dark:bg-border"
+                          : isLast
+                            ? "bg-[#2b6b00] dark:bg-emerald-400"
+                            : "bg-[#58cc02] dark:bg-emerald-500",
+                      )}
+                      style={{ height: `${height}%` }}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+
+            <div className="mt-2.5 flex justify-between text-[12px] font-semibold text-[#6b7280] dark:text-muted-foreground">
+              <span>{formatDate(data.signupsByDay[0]?.date ?? null)}</span>
+              <span>
+                {formatDate(
+                  data.signupsByDay[data.signupsByDay.length - 1]?.date ?? null,
+                )}
+              </span>
+            </div>
+          </div>
+
+          {/* Secondary Metric Cards */}
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="rounded-[16px] border border-solid border-[#e5e7eb] bg-white p-5 dark:border-border dark:bg-card">
+              <p className="text-[13.5px] font-bold text-[#6b7280] dark:text-muted-foreground">
+                Certifications issued
+              </p>
+              <p className="mt-2 text-[26px] font-extrabold tabular-nums text-[#1f2430] dark:text-foreground">
+                {formatNumber(data.learning.certifications)}
+              </p>
+              <p className="mt-1 text-[13px] font-semibold text-[#6b7280] dark:text-muted-foreground">
+                All time
+              </p>
+            </div>
+
+            <div className="rounded-[16px] border border-solid border-[#e5e7eb] bg-white p-5 dark:border-border dark:bg-card">
+              <p className="text-[13.5px] font-bold text-[#6b7280] dark:text-muted-foreground">
+                Badges awarded
+              </p>
+              <p className="mt-2 text-[26px] font-extrabold tabular-nums text-[#1f2430] dark:text-foreground">
+                {formatNumber(data.learning.badgesAwarded)}
+              </p>
+              <p className="mt-1 text-[13px] font-semibold text-[#6b7280] dark:text-muted-foreground">
+                All time
+              </p>
+            </div>
+
+            <div className="rounded-[16px] border border-solid border-[#e5e7eb] bg-white p-5 dark:border-border dark:bg-card">
+              <p className="text-[13.5px] font-bold text-[#6b7280] dark:text-muted-foreground">
+                Curriculum
+              </p>
+              <p className="mt-2 text-[26px] font-extrabold tabular-nums text-[#1f2430] dark:text-foreground">
+                {formatNumber(data.learning.lessonsTotal)} lessons
+              </p>
+              <p className="mt-1 text-[13px] font-semibold text-[#6b7280] dark:text-muted-foreground">
+                {formatNumber(data.learning.modulesTotal)} modules
+              </p>
+            </div>
+          </div>
+
+          {/* Completion by module & Recent completions */}
+          <div className="grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
+            <div className="rounded-[16px] border border-solid border-[#e5e7eb] bg-white p-5 sm:p-6 dark:border-border dark:bg-card">
+              <h2 className="text-[18px] font-extrabold text-[#1f2430] dark:text-foreground">
+                Completion by module
+              </h2>
+              <div className="mt-4 space-y-4">
                 {data.modules.length === 0 ? (
-                  <p className="rounded-lg border border-dashed border-border/70 px-3 py-6 text-center text-xs text-muted-foreground">
+                  <p className="py-6 text-center text-[13px] font-semibold text-[#6b7280]">
                     No modules available.
                   </p>
                 ) : (
                   data.modules.map((mod) => (
                     <div key={mod.id} className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="truncate font-medium">
+                      <div className="flex items-center justify-between gap-3 text-[14px]">
+                        <span className="truncate font-extrabold text-[#1f2430] dark:text-foreground">
                           {mod.title}
                         </span>
-                        <span className="shrink-0 tabular-nums text-muted-foreground">
-                          {formatNumber(mod.completed)} ·{" "}
-                          {mod.completionRatePct}%
+                        <span className="shrink-0 font-bold tabular-nums text-[#4b5263] dark:text-muted-foreground">
+                          {formatNumber(mod.completed)} · {mod.completionRatePct}%
                         </span>
                       </div>
-                      <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-[#e5e7eb] dark:bg-muted">
                         <div
-                          className="h-full rounded-full bg-primary"
+                          className="h-full rounded-full bg-[#58cc02]"
                           style={{
                             width: `${Math.min(100, Math.max(mod.completed > 0 ? 3 : 0, mod.completionRatePct))}%`,
                           }}
                         />
                       </div>
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-[12px] font-semibold text-[#6b7280] dark:text-muted-foreground">
                         {mod.lessons} lesson{mod.lessons === 1 ? "" : "s"} ·{" "}
                         {mod.slug}
                       </p>
                     </div>
                   ))
                 )}
-              </CardContent>
-            </Card>
+              </div>
+            </div>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Recent completions</CardTitle>
-                <CardDescription>Latest lesson activity.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-2">
+            <div className="rounded-[16px] border border-solid border-[#e5e7eb] bg-white p-5 sm:p-6 dark:border-border dark:bg-card">
+              <h2 className="text-[18px] font-extrabold text-[#1f2430] dark:text-foreground">
+                Recent completions
+              </h2>
+              <div className="mt-4 divide-y divide-[#eef0f3] dark:divide-border">
                 {data.recentActivity.length === 0 ? (
-                  <p className="rounded-lg border border-dashed border-border/70 px-3 py-6 text-center text-xs text-muted-foreground">
+                  <p className="py-6 text-center text-[13px] font-semibold text-[#6b7280]">
                     No lesson completions recorded yet.
                   </p>
                 ) : (
                   data.recentActivity.map((item, index) => (
                     <div
                       key={`${item.lessonTitle}-${item.completedAt}-${index}`}
-                      className="flex items-start justify-between gap-3 rounded-lg border border-border/60 px-3 py-2"
+                      className="flex items-center justify-between gap-3 py-3"
                     >
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-medium">
-                          {item.lessonTitle}
-                        </p>
-                        <p className="truncate text-[11px] text-muted-foreground">
-                          {item.userEmail ?? "unknown user"}
-                        </p>
+                      <span className="min-w-0 truncate text-[14px] font-extrabold text-[#1f2430] dark:text-foreground">
+                        {item.lessonTitle}
+                      </span>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span className="hidden max-w-[140px] truncate text-[12.5px] font-semibold text-[#6b7280] sm:inline dark:text-muted-foreground">
+                          {item.userEmail ?? "unknown"}
+                        </span>
+                        <span className="rounded-[8px] bg-[#eefbe3] px-2.5 py-0.5 text-[11.5px] font-extrabold text-[#2b6b00] dark:bg-emerald-500/20 dark:text-emerald-300">
+                          {formatRelative(item.completedAt)}
+                        </span>
                       </div>
-                      <Badge variant="outline" className="shrink-0 text-[10px]">
-                        {formatRelative(item.completedAt)}
-                      </Badge>
                     </div>
                   ))
                 )}
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           </div>
         </>
       ) : null}

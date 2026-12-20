@@ -14,6 +14,7 @@ import { CertificationsService } from "./services/certifications.service";
 import { BadgesService } from "./services/badges.service";
 import { EmailService, OnboardingEmailService } from "./services/email.service";
 import { PresenceService } from "./services/presence.service";
+import { CookieConsentService } from "./services/privacy.service";
 import { AdminService } from "./services/admin.service";
 import { RequestLogService } from "./services/request-log.service";
 import { createCacheStore } from "./services/cache.service";
@@ -23,6 +24,8 @@ import { requestIdMiddleware } from "./middleware/request-id";
 import { requestLogger } from "./middleware/request-log";
 import { enforceHttps } from "./middleware/https";
 import {
+  adminSendEmailSchema,
+  adminTestEmailSchema,
   adminUserIdParamsSchema,
   adminUsersQuerySchema,
   setUserRoleSchema,
@@ -46,6 +49,7 @@ import {
   createCertificationSchema,
   verifyCertificateParamsSchema,
 } from "./schemas/challenges.schema";
+import { cookieConsentSchema } from "./schemas/privacy.schema";
 import { healthRoutes } from "./routes/health";
 import { authRoutes } from "./routes/auth";
 import { userRoutes } from "./routes/users";
@@ -57,6 +61,7 @@ import { challengeRoutes, certificationRoutes } from "./routes/challenges";
 import { badgeRoutes } from "./routes/badges";
 import { adminRoutes } from "./routes/admin";
 import { presenceRoutes } from "./routes/presence";
+import { privacyRoutes } from "./routes/privacy";
 
 type RouteDef = {
   method: "get" | "post" | "put" | "patch" | "delete";
@@ -177,6 +182,7 @@ export function createApp(options: CreateAppOptions = {}): Application {
     options.onboardingEmails ??
     new OnboardingEmailService(supabase, emailService);
   const presence = new PresenceService();
+  const cookieConsents = new CookieConsentService(supabase);
   const admin = new AdminService(
     supabase,
     presence,
@@ -327,10 +333,25 @@ export function createApp(options: CreateAppOptions = {}): Application {
   }
   app.use("/api/presence", presenceRouter);
 
+  // Privacy & cookie consent collection (public + optional bearer token) — /api/privacy/*
+  const privacyRouter = express.Router();
+  for (const route of privacyRoutes(cookieConsents, sharedVerifier)) {
+    const handler = route.handler as express.RequestHandler;
+    (privacyRouter as any)[route.method](
+      route.path,
+      validate(cookieConsentSchema),
+      handler,
+    );
+  }
+  app.use("/api/privacy", privacyRouter);
+
   // Admin operations console (protected + admin only) — /api/admin/*
   const adminRouter = express.Router();
   for (const route of adminRoutes(admin, {
     onRoleUpdated: (userId) => adminGuard.invalidateUser(userId),
+    emailService,
+    onboardingEmails,
+    cookieConsents,
   })) {
     const handler = route.handler as express.RequestHandler;
     const mw: express.RequestHandler[] = [authMiddleware, adminGuard.middleware];
@@ -342,6 +363,19 @@ export function createApp(options: CreateAppOptions = {}): Application {
         validateParams(adminUserIdParamsSchema),
         validate(setUserRoleSchema),
       );
+    }
+    if (route.method === "post" && route.path === "/emails/test") {
+      mw.push(validate(adminTestEmailSchema));
+    }
+    if (route.method === "post" && route.path === "/emails/send") {
+      mw.push(validate(adminSendEmailSchema));
+    }
+    if (
+      route.method === "post" &&
+      (route.path.startsWith("/emails/welcome/") ||
+        route.path.startsWith("/emails/progress/"))
+    ) {
+      mw.push(validateParams(adminUserIdParamsSchema));
     }
     (adminRouter as any)[route.method](route.path, ...mw, handler);
   }

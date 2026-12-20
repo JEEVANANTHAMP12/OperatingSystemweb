@@ -61,15 +61,17 @@ export function PageHeading({
   actions?: ReactNode;
 }) {
   return (
-    <div className="animate-os-fade-up flex flex-col gap-4 rounded-[28px] border border-border/80 bg-gradient-to-b from-[#f2f6fc] via-[#eff4fc] to-[#eaf1fb] px-6 py-6 shadow-xs dark:from-[#0f172a] dark:via-[#111c33] dark:to-[#13203b] sm:flex-row sm:items-center sm:justify-between">
+    <div className="animate-os-fade-in flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h1 className="text-2xl font-medium tracking-[-0.03em] sm:text-3xl">
+        <h1 className="font-['Nunito',system-ui,sans-serif] text-[28px] font-extrabold leading-[34px] tracking-[-0.02em] text-[#1f2430] dark:text-foreground sm:text-[32px] sm:leading-[38px]">
           {title}
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+        <p className="mt-1 font-['Nunito',system-ui,sans-serif] text-[15px] font-semibold text-[#6b7280] dark:text-muted-foreground">
+          {description}
+        </p>
       </div>
       {actions ? (
-        <div className="flex shrink-0 items-center gap-3">{actions}</div>
+        <div className="flex shrink-0 flex-wrap items-center gap-3">{actions}</div>
       ) : null}
     </div>
   );

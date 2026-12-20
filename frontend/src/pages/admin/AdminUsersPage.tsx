@@ -1,26 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Loader2,
-  RefreshCw,
-  Search,
-  ShieldCheck,
-  ShieldMinus,
-  ShieldPlus,
-  Users,
-} from "lucide-react";
+import { Check, Loader2, RefreshCw, Search } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { PageHeading, Skeleton } from "@/src/components/admin/AdminUi";
 import { formatDate, formatNumber, formatRelative } from "@/lib/format";
 import {
@@ -126,7 +106,7 @@ export function AdminUsersPage() {
       setFeedback({
         type: "ok",
         text: makeAdmin
-          ? `${row.email ?? "User"} is now an admin.`
+          ? `Admin role granted to ${row.email ?? "User"}. It applies on their next sign-in.`
           : `${row.email ?? "User"} is no longer an admin.`,
       });
       await load({ force: true });
@@ -141,21 +121,20 @@ export function AdminUsersPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 font-['Nunito',system-ui,sans-serif]">
       <PageHeading
         title="Users"
         description="Accounts, roles, and learning activity across the course."
         actions={
-          <Button
+          <button
             type="button"
-            variant="outline"
-            size="sm"
             onClick={() => void load({ force: true })}
             disabled={loading}
+            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[10px] border border-solid border-[#e5e7eb] bg-white px-4 text-[14px] font-extrabold text-[#1f2430] transition-colors hover:bg-[#f6f7f9] disabled:opacity-60 dark:border-border dark:bg-card dark:text-foreground dark:hover:bg-muted"
           >
             <RefreshCw className={cn("size-3.5", loading && "animate-spin")} />
             Refresh
-          </Button>
+          </button>
         }
       />
 
@@ -163,199 +142,193 @@ export function AdminUsersPage() {
         <div
           role="status"
           className={cn(
-            "rounded-xl border px-4 py-3 text-xs font-medium",
+            "flex items-center gap-2 rounded-[12px] border border-solid px-4 py-3 text-[13.5px] font-bold",
             feedback.type === "ok"
-              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-              : "border-destructive/30 bg-destructive/10 text-destructive",
+              ? "border-[#58cc02] bg-[#eefbe3] text-[#173a00] dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200"
+              : "border-[#fecdca] bg-[#fef3f2] text-[#b42318]",
           )}
         >
-          {feedback.text}
+          {feedback.type === "ok" ? (
+            <Check className="size-4 shrink-0 text-[#2b6b00] dark:text-emerald-300" />
+          ) : null}
+          <span>{feedback.text}</span>
         </div>
       ) : null}
 
       {error ? (
         <div
           role="alert"
-          className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-xs font-medium text-destructive"
+          className="rounded-[12px] border border-[#fecdca] bg-[#fef3f2] px-4 py-3 text-[13px] font-bold text-[#b42318]"
         >
           {error}
         </div>
       ) : null}
 
-      <Card>
-        <CardHeader className="gap-3">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <Users className="size-4" />
-                Registered accounts
-              </CardTitle>
-              <CardDescription>
-                {data
-                  ? `${formatNumber(data.total)} account${data.total === 1 ? "" : "s"} · ${data.admins} admin${data.admins === 1 ? "" : "s"}`
-                  : "Loading accounts…"}
-              </CardDescription>
-            </div>
-            <form onSubmit={handleSearch} className="flex gap-2">
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search email or name"
-                  className="h-9 w-full pl-8 sm:w-56"
-                />
-              </div>
-              <Button type="submit" size="sm" variant="secondary">
-                Search
-              </Button>
-            </form>
+      <div className="rounded-[16px] border border-solid border-[#e5e7eb] bg-white p-5 sm:p-6 dark:border-border dark:bg-card">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-[18px] font-extrabold text-[#1f2430] dark:text-foreground">
+              Registered accounts
+            </h2>
+            <p className="text-[13px] font-semibold text-[#6b7280] dark:text-muted-foreground">
+              {data
+                ? `${formatNumber(data.total)} account${data.total === 1 ? "" : "s"} · ${data.admins} admin${data.admins === 1 ? "" : "s"}`
+                : "Loading accounts…"}
+            </p>
           </div>
-        </CardHeader>
-
-        <CardContent>
-          {loading && !data ? (
-            <div
-              className="space-y-2 py-2"
-              aria-busy="true"
-              aria-live="polite"
+          <form onSubmit={handleSearch} className="flex gap-2">
+            <div className="flex h-10 items-center gap-2 rounded-[10px] border border-solid border-[#e5e7eb] bg-[#f6f7f9] px-3 focus-within:border-[#58cc02] focus-within:bg-white dark:border-border dark:bg-muted">
+              <Search className="size-4 shrink-0 text-[#6b7280]" />
+              <input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search email or name"
+                className="w-full min-w-0 bg-transparent text-[14px] font-semibold text-[#1f2430] outline-none placeholder:text-[#6b7280] sm:w-52 dark:text-foreground"
+              />
+            </div>
+            <button
+              type="submit"
+              className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-[10px] bg-[#58cc02] px-4 text-[14px] font-extrabold text-[#173a00] transition-colors hover:bg-[#61d800]"
             >
+              Search
+            </button>
+          </form>
+        </div>
+
+        <div className="mt-5">
+          {loading && !data ? (
+            <div className="space-y-2 py-2" aria-busy="true" aria-live="polite">
               <span className="sr-only">Loading users…</span>
               {Array.from({ length: 6 }).map((_, index) => (
                 <div
                   key={index}
-                  className="flex items-center gap-3 rounded-lg px-3 py-2"
+                  className="flex items-center gap-3 rounded-[10px] px-3 py-2"
                 >
-                  <Skeleton className="size-8 rounded-full" />
                   <div className="flex-1 space-y-1.5">
-                    <Skeleton className="h-3 w-1/3" />
+                    <Skeleton className="h-3.5 w-1/3" />
                     <Skeleton className="h-2.5 w-1/5" />
                   </div>
                   <Skeleton className="h-5 w-14 rounded-full" />
                   <Skeleton className="hidden h-3 w-16 sm:block" />
-                  <Skeleton className="hidden h-3 w-20 md:block" />
-                  <Skeleton className="h-7 w-16 rounded-md" />
+                  <Skeleton className="h-8 w-20 rounded-[10px]" />
                 </div>
               ))}
             </div>
           ) : data && data.users.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-border/70 px-3 py-8 text-center text-xs text-muted-foreground">
-              No accounts matched “{appliedSearch}”.
+            <p className="rounded-[12px] border border-dashed border-[#e5e7eb] px-3 py-8 text-center text-[14px] font-semibold text-[#6b7280] dark:border-border dark:text-muted-foreground">
+              No accounts matched &ldquo;{appliedSearch}&rdquo;.
             </p>
           ) : data ? (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] text-left text-xs">
-                <thead className="border-b border-border/60 text-[11px] uppercase tracking-wider text-muted-foreground">
+              <table className="w-full min-w-[740px] text-left">
+                <thead className="border-b border-solid border-[#eef0f3] text-[12px] font-extrabold text-[#6b7280] dark:border-border dark:text-muted-foreground">
                   <tr>
-                    <th className="px-3 py-2 font-medium">User</th>
-                    <th className="px-3 py-2 font-medium">Role</th>
-                    <th className="px-3 py-2 font-medium">Lessons</th>
-                    <th className="px-3 py-2 font-medium">Challenges</th>
-                    <th className="px-3 py-2 font-medium">Joined</th>
-                    <th className="px-3 py-2 font-medium">Last sign-in</th>
-                    <th className="px-3 py-2 text-right font-medium">
-                      Actions
-                    </th>
+                    <th className="py-2.5 pr-4">User</th>
+                    <th className="px-3 py-2.5">Role</th>
+                    <th className="px-3 py-2.5">Lessons</th>
+                    <th className="px-3 py-2.5">Joined</th>
+                    <th className="px-3 py-2.5">Last sign-in</th>
+                    <th className="py-2.5 pl-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border/60">
+                <tbody className="divide-y divide-[#eef0f3] dark:divide-border">
                   {data.users.map((row) => {
                     const isSelf = row.id === currentUser?.id;
                     const busy = actionId === row.id;
 
                     return (
                       <tr key={row.id} className="align-middle">
-                        <td className="px-3 py-3">
-                          <p className="font-medium">{row.email ?? "—"}</p>
-                          <p className="text-[11px] text-muted-foreground">
+                        <td className="py-3.5 pr-4">
+                          <p className="text-[14px] font-extrabold text-[#1f2430] dark:text-foreground">
+                            {row.email ?? "—"}
+                          </p>
+                          <p className="text-[12.5px] font-semibold text-[#6b7280] dark:text-muted-foreground">
                             {row.fullName ?? "No profile name"}
                             {isSelf ? " · you" : ""}
                           </p>
                         </td>
-                        <td className="px-3 py-3">
-                          <div className="flex flex-wrap items-center gap-1">
-                            {row.isAdmin ? (
-                              <Badge
-                                variant="secondary"
-                                className="gap-1 text-[10px]"
-                              >
-                                <ShieldCheck className="size-3" />
-                                admin
-                              </Badge>
-                            ) : (
-                              <Badge variant="outline" className="text-[10px]">
-                                learner
-                              </Badge>
-                            )}
-                            <Badge
-                              variant={row.confirmed ? "outline" : "destructive"}
-                              className="text-[10px]"
+                        <td className="px-3 py-3.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span
+                              className={cn(
+                                "rounded-[8px] px-2.5 py-0.5 text-[11.5px] font-extrabold",
+                                row.isAdmin
+                                  ? "bg-[#f1eaff] text-[#5b2bb5] dark:bg-purple-500/20 dark:text-purple-200"
+                                  : "bg-[#f3f4f6] text-[#4b5263] dark:bg-muted dark:text-muted-foreground",
+                              )}
                             >
-                              {row.confirmed ? "confirmed" : "pending"}
-                            </Badge>
+                              {row.isAdmin ? "Admin" : "Learner"}
+                            </span>
+                            <span
+                              className={cn(
+                                "rounded-[8px] px-2.5 py-0.5 text-[11.5px] font-extrabold",
+                                row.confirmed
+                                  ? "bg-[#eefbe3] text-[#2b6b00] dark:bg-emerald-500/20 dark:text-emerald-300"
+                                  : "bg-[#fff4d6] text-[#8a5a00] dark:bg-amber-500/20 dark:text-amber-200",
+                              )}
+                            >
+                              {row.confirmed ? "Confirmed" : "Pending"}
+                            </span>
                           </div>
                         </td>
-                        <td className="px-3 py-3 tabular-nums">
+                        <td className="px-3 py-3.5 text-[14px] font-extrabold tabular-nums text-[#1f2430] dark:text-foreground">
                           {formatNumber(row.lessonsCompleted)}
                         </td>
-                        <td className="px-3 py-3 tabular-nums">
-                          {formatNumber(row.challengesCompleted)}
-                        </td>
-                        <td className="px-3 py-3 text-muted-foreground">
+                        <td className="px-3 py-3.5 text-[13.5px] font-semibold text-[#4b5263] dark:text-muted-foreground">
                           {formatDate(row.createdAt)}
                         </td>
-                        <td className="px-3 py-3 text-muted-foreground">
+                        <td className="px-3 py-3.5 text-[13.5px] font-semibold text-[#4b5263] dark:text-muted-foreground">
                           {formatRelative(row.lastSignInAt)}
                         </td>
-                        <td className="px-3 py-3 text-right">
+                        <td className="py-3.5 pl-3 text-right">
                           {confirmRevokeId === row.id ? (
-                            <div className="inline-flex items-center gap-1.5">
-                              <Button
+                            <div className="inline-flex items-center gap-2">
+                              <button
                                 type="button"
-                                size="sm"
-                                variant="destructive"
                                 disabled={busy}
                                 onClick={() => void toggleAdmin(row)}
+                                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[10px] bg-[#dc2626] px-3.5 text-[13px] font-extrabold text-white hover:bg-[#b91c1c] disabled:opacity-60"
                               >
                                 {busy ? (
                                   <Loader2 className="size-3.5 animate-spin" />
                                 ) : null}
                                 Confirm revoke
-                              </Button>
-                              <Button
+                              </button>
+                              <button
                                 type="button"
-                                size="sm"
-                                variant="ghost"
                                 disabled={busy}
                                 onClick={() => setConfirmRevokeId(null)}
+                                className="inline-flex h-9 cursor-pointer items-center rounded-[10px] border border-solid border-[#e5e7eb] bg-white px-3 text-[13px] font-extrabold text-[#1f2430] hover:bg-[#f6f7f9] dark:border-border dark:bg-card dark:text-foreground"
                               >
                                 Cancel
-                              </Button>
+                              </button>
+                            </div>
+                          ) : isSelf && row.isAdmin ? (
+                            <div className="inline-flex items-center gap-2.5">
+                              <span className="inline-flex h-9 items-center rounded-[10px] bg-[#f3f4f6] px-3.5 text-[13px] font-extrabold text-[#9ca3af] dark:bg-muted">
+                                Revoke admin
+                              </span>
+                              <span className="text-[12px] font-semibold text-[#6b7280] dark:text-muted-foreground">
+                                Your own account
+                              </span>
                             </div>
                           ) : (
-                            <Button
+                            <button
                               type="button"
-                              size="sm"
-                              variant={row.isAdmin ? "outline" : "secondary"}
-                              disabled={busy || (isSelf && row.isAdmin)}
-                              title={
-                                isSelf && row.isAdmin
-                                  ? "You cannot remove your own admin role"
-                                  : row.isAdmin
-                                    ? "Remove admin access"
-                                    : "Grant admin access"
-                              }
+                              disabled={busy}
                               onClick={() => void toggleAdmin(row)}
+                              className={cn(
+                                "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[10px] px-3.5 text-[13px] font-extrabold transition-colors disabled:opacity-60",
+                                row.isAdmin
+                                  ? "border border-solid border-[#e5e7eb] bg-white text-[#4b5263] hover:border-[#dc2626] hover:text-[#dc2626] dark:border-border dark:bg-card dark:text-foreground"
+                                  : "border border-solid border-[#58cc02] bg-white text-[#2b6b00] hover:bg-[#eefbe3] dark:border-emerald-500/40 dark:bg-card dark:text-emerald-300",
+                              )}
                             >
                               {busy ? (
                                 <Loader2 className="size-3.5 animate-spin" />
-                              ) : row.isAdmin ? (
-                                <ShieldMinus className="size-3.5" />
-                              ) : (
-                                <ShieldPlus className="size-3.5" />
-                              )}
+                              ) : null}
                               {row.isAdmin ? "Revoke admin" : "Make admin"}
-                            </Button>
+                            </button>
                           )}
                         </td>
                       </tr>
@@ -367,44 +340,41 @@ export function AdminUsersPage() {
           ) : null}
 
           {data && data.totalPages > 1 ? (
-            <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
+            <div className="mt-4 flex items-center justify-between border-t border-solid border-[#eef0f3] pt-4 text-[13px] font-semibold text-[#6b7280] dark:border-border dark:text-muted-foreground">
               <span>
                 Page {data.page} of {data.totalPages}
               </span>
               <div className="flex gap-2">
-                <Button
+                <button
                   type="button"
-                  size="sm"
-                  variant="outline"
                   disabled={data.page <= 1 || loading}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="inline-flex h-9 cursor-pointer items-center rounded-[10px] border border-solid border-[#e5e7eb] bg-white px-3.5 text-[13px] font-extrabold text-[#1f2430] hover:bg-[#f6f7f9] disabled:opacity-40 dark:border-border dark:bg-card dark:text-foreground"
                 >
-                  <ChevronLeft className="size-3.5" />
                   Previous
-                </Button>
-                <Button
+                </button>
+                <button
                   type="button"
-                  size="sm"
-                  variant="outline"
                   disabled={data.page >= data.totalPages || loading}
                   onClick={() =>
                     setPage((p) => Math.min(data.totalPages, p + 1))
                   }
+                  className="inline-flex h-9 cursor-pointer items-center rounded-[10px] border border-solid border-[#e5e7eb] bg-white px-3.5 text-[13px] font-extrabold text-[#1f2430] hover:bg-[#f6f7f9] disabled:opacity-40 dark:border-border dark:bg-card dark:text-foreground"
                 >
                   Next
-                  <ChevronRight className="size-3.5" />
-                </Button>
+                </button>
               </div>
             </div>
           ) : null}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
-      <p className="text-[11px] leading-relaxed text-muted-foreground">
-        Granting admin updates the user's Supabase{" "}
-        <code className="rounded bg-muted px-1">app_metadata.role</code>. The
-        change applies on their next sign-in or token refresh. You cannot remove
-        your own admin role.
+      <p className="text-[12.5px] font-semibold text-[#6b7280] dark:text-muted-foreground">
+        Granting admin updates the role in Supabase{" "}
+        <code className="rounded bg-[#e5e7eb]/70 px-1.5 py-0.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[12px] text-[#1f2430] dark:bg-muted dark:text-foreground">
+          app_metadata
+        </code>
+        . It applies on the user&apos;s next sign-in or token refresh.
       </p>
     </div>
   );

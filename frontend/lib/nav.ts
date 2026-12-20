@@ -34,3 +34,21 @@ export function topNavLinkClass(active: boolean, className?: string): string {
 export function pillNavLinkClass(active: boolean, className?: string): string {
   return landingNavLinkClass(active, className);
 }
+
+export function getLearnerRouteOrder(pathname: string): number {
+  if (pathname.startsWith("/dashboard")) return 0;
+  if (pathname.startsWith("/learn") || pathname.startsWith("/challenge")) return 1;
+  if (pathname.startsWith("/curriculum")) return 2;
+  if (pathname.startsWith("/profile")) return 3;
+  return -1;
+}
+
+export function getAdminRouteOrder(pathname: string): number {
+  if (pathname === "/admin") return 0;
+  if (pathname.startsWith("/admin/users")) return 1;
+  if (pathname.startsWith("/admin/analytics")) return 2;
+  if (pathname.startsWith("/admin/emails")) return 3;
+  if (pathname.startsWith("/admin/system")) return 4;
+  if (pathname.startsWith("/admin/profile")) return 5;
+  return -1;
+}

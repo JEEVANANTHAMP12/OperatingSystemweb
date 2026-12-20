@@ -8,6 +8,7 @@ import {
 } from "react-router-dom";
 
 import { AuthProvider } from "@/components/auth-provider";
+import { CookieConsentBanner } from "@/components/cookie-consent";
 import { ThemeProvider } from "@/components/theme-provider";
 import { useAuth } from "@/lib/auth-context";
 
@@ -21,11 +22,6 @@ const ProtectedLayout = lazy(() =>
     default: ProtectedLayout,
   })),
 );
-const ChallengeRunner = lazy(() =>
-  import("@/src/components/challenge/ChallengeRunner").then(
-    ({ ChallengeRunner }) => ({ default: ChallengeRunner }),
-  ),
-);
 const AdminAnalyticsPage = lazy(() =>
   import("@/src/pages/admin/AdminAnalyticsPage").then(
     ({ AdminAnalyticsPage }) => ({ default: AdminAnalyticsPage }),
@@ -35,6 +31,11 @@ const AdminDashboardPage = lazy(() =>
   import("@/src/pages/admin/AdminDashboardPage").then(
     ({ AdminDashboardPage }) => ({ default: AdminDashboardPage }),
   ),
+);
+const AdminEmailsPage = lazy(() =>
+  import("@/src/pages/admin/AdminEmailsPage").then(({ AdminEmailsPage }) => ({
+    default: AdminEmailsPage,
+  })),
 );
 const AdminSystemPage = lazy(() =>
   import("@/src/pages/admin/AdminSystemPage").then(({ AdminSystemPage }) => ({
@@ -53,18 +54,17 @@ const AuthCallbackPage = lazy(() =>
 );
 import {
   AuthLayout,
-  AuthPage,
   ForgotPasswordPage,
   ResetPasswordPage,
 } from "@/src/pages/AuthPages";
-const CurriculumPage = lazy(() =>
-  import("@/src/pages/CurriculumPage").then(({ CurriculumPage }) => ({
-    default: CurriculumPage,
+const LoginPage = lazy(() =>
+  import("@/src/pages/LoginPage").then(({ LoginPage }) => ({
+    default: LoginPage,
   })),
 );
-const DashboardPage = lazy(() =>
-  import("@/src/pages/DashboardPage").then(({ DashboardPage }) => ({
-    default: DashboardPage,
+const RegisterPage = lazy(() =>
+  import("@/src/pages/RegisterPage").then(({ RegisterPage }) => ({
+    default: RegisterPage,
   })),
 );
 const HomePage = lazy(() =>
@@ -83,6 +83,16 @@ const NotFoundPage = lazy(() =>
 const ProfilePage = lazy(() =>
   import("@/src/pages/ProfilePage").then(({ ProfilePage }) => ({
     default: ProfilePage,
+  })),
+);
+const PrivacyPolicyPage = lazy(() =>
+  import("@/src/pages/PrivacyPolicyPage").then(({ PrivacyPolicyPage }) => ({
+    default: PrivacyPolicyPage,
+  })),
+);
+const CookiePolicyPage = lazy(() =>
+  import("@/src/pages/CookiePolicyPage").then(({ CookiePolicyPage }) => ({
+    default: CookiePolicyPage,
   })),
 );
 
@@ -179,18 +189,24 @@ function AppRoutes() {
         <Routes location={location}>
           <Route path="/" element={<HomePage />} />
 
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
           <Route element={<AuthLayout />}>
-            <Route path="/login" element={<AuthPage />} />
-            <Route path="/register" element={<AuthPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/update-password" element={<ResetPasswordPage />} />
             <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
           </Route>
           <Route path="/auth/callback" element={<AuthCallbackPage />} />
+          <Route path="/privacy" element={<PrivacyPolicyPage />} />
+          <Route path="/cookies" element={<CookiePolicyPage />} />
 
-          <Route element={<ProtectedLayout section="dashboard" />}>
-            <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/learn" element={<LearnPage />} />
+          <Route path="/learn/:slug" element={<LearnPage />} />
+          <Route path="/dashboard" element={<Navigate to="/learn" replace />} />
+          <Route path="/curriculum" element={<Navigate to="/learn" replace />} />
+
+          <Route element={<ProtectedLayout />}>
             <Route path="/profile" element={<ProfileRoute />} />
           </Route>
 
@@ -198,15 +214,9 @@ function AppRoutes() {
             <Route path="/admin" element={<AdminDashboardPage />} />
             <Route path="/admin/users" element={<AdminUsersPage />} />
             <Route path="/admin/analytics" element={<AdminAnalyticsPage />} />
+            <Route path="/admin/emails" element={<AdminEmailsPage />} />
             <Route path="/admin/system" element={<AdminSystemPage />} />
             <Route path="/admin/profile" element={<ProfilePage />} />
-          </Route>
-
-          <Route element={<ProtectedLayout section="learn" />}>
-            <Route path="/learn" element={<LearnPage />} />
-            <Route path="/learn/:slug" element={<LearnPage />} />
-            <Route path="/curriculum" element={<CurriculumPage />} />
-            <Route path="/challenge/:slug" element={<ChallengeRunner />} />
           </Route>
 
           <Route path="*" element={<NotFoundPage />} />
@@ -222,6 +232,7 @@ export function App() {
       <AuthProvider>
         <BrowserRouter>
           <AppRoutes />
+          <CookieConsentBanner />
         </BrowserRouter>
       </AuthProvider>
     </ThemeProvider>

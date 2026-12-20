@@ -73,7 +73,7 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
 export function ProfilePage() {
-  const { user, profile, accessToken, isAdmin, loading: authLoading, refreshProfile, signOut } = useAuth();
+  const { user, profile, accessToken, isAdmin, loading: authLoading, signingOut, refreshProfile, signOut } = useAuth();
   const { hash } = useLocation();
   const navigate = useNavigate();
 
@@ -383,11 +383,11 @@ export function ProfilePage() {
       )}
     >
       <div className="animate-os-fade-up overflow-hidden rounded-[28px] border border-border/80 bg-card shadow-xs">
-        <div className="h-28 bg-gradient-to-r from-[#f2f6fc] via-[#e8f0fe] to-[#dbeafe] dark:from-[#0f172a] dark:via-[#111c33] dark:to-[#162749]" />
+        <div className="h-28 bg-gradient-to-r from-[#eef6ef] via-[#e3f4e9] to-[#d6e6d9] dark:from-[#121d17] dark:via-[#15241c] dark:to-[#1a2f24]" />
         <div className="px-5 pb-6 sm:px-8">
           <div className="-mt-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="flex items-end gap-4">
-              <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl border-4 border-card bg-gradient-to-br from-[#3b82f6] to-[#2563eb] font-mono text-2xl font-bold text-white shadow-md">
+              <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl border-4 border-card bg-gradient-to-br from-[#2fa866] to-[#1e7a47] font-mono text-2xl font-bold text-white shadow-md">
                 {avatarUrl && !avatarFailed ? (
                   <img
                     src={avatarUrl}
@@ -459,13 +459,18 @@ export function ProfilePage() {
               <Button
                 variant="outline"
                 size="sm"
+                disabled={signingOut}
                 onClick={async () => {
                   await signOut();
-                  navigate("/");
+                  navigate("/login", { replace: true });
                 }}
               >
-                <LogOut className="size-3.5" />
-                Sign out
+                {signingOut ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <LogOut className="size-3.5" />
+                )}
+                {signingOut ? "Signing out…" : "Sign out"}
               </Button>
             </div>
           </div>

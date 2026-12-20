@@ -5,6 +5,8 @@ import {
 } from "@/lib/local-curriculum";
 import type {
   AdminAnalytics,
+  AdminCookieConsentsData,
+  AdminEmailsData,
   AdminOverview,
   AdminSystem,
   AdminUsersResult,
@@ -435,6 +437,115 @@ export async function getAdminSystem(
   signal?: AbortSignal,
 ): Promise<AdminSystem> {
   return apiFetch<AdminSystem>("/admin/system", {
+    token: accessToken,
+    signal,
+  });
+}
+
+/** GET /api/admin/emails — SMTP status, delivery summary, and user email statuses. */
+export async function getAdminEmails(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<AdminEmailsData> {
+  return apiFetch<AdminEmailsData>("/admin/emails", {
+    token: accessToken,
+    signal,
+  });
+}
+
+/** POST /api/admin/emails/test — verify SMTP and send a test email. */
+export async function testAdminEmail(
+  accessToken: string,
+  to?: string,
+): Promise<{ ok: boolean; to: string; message: string }> {
+  return apiFetch<{ ok: boolean; to: string; message: string }>(
+    "/admin/emails/test",
+    {
+      method: "POST",
+      token: accessToken,
+      body: to ? { to } : {},
+    },
+  );
+}
+
+/** POST /api/admin/emails/send — send custom email or broadcast to learners. */
+export async function sendAdminEmail(
+  accessToken: string,
+  payload: {
+    mode:
+      | "single"
+      | "all_learners"
+      | "pending_welcome"
+      | "pending_progress"
+      | "all_progress";
+    to?: string;
+    subject: string;
+    message: string;
+  },
+): Promise<{ sent: number; failed: number; errors: string[] }> {
+  return apiFetch<{ sent: number; failed: number; errors: string[] }>(
+    "/admin/emails/send",
+    {
+      method: "POST",
+      token: accessToken,
+      body: payload,
+    },
+  );
+}
+
+/** POST /api/admin/emails/welcome/:id — send/resend welcome email to a specific user. */
+export async function sendAdminWelcomeEmail(
+  accessToken: string,
+  userId: string,
+): Promise<{ sent: boolean; to: string }> {
+  return apiFetch<{ sent: boolean; to: string }>(
+    `/admin/emails/welcome/${encodeURIComponent(userId)}`,
+    {
+      method: "POST",
+      token: accessToken,
+    },
+  );
+}
+
+/** POST /api/admin/emails/progress/:id — send/resend progress update email to a specific user. */
+export async function sendAdminProgressEmail(
+  accessToken: string,
+  userId: string,
+): Promise<{ sent: boolean; to: string }> {
+  return apiFetch<{ sent: boolean; to: string }>(
+    `/admin/emails/progress/${encodeURIComponent(userId)}`,
+    {
+      method: "POST",
+      token: accessToken,
+    },
+  );
+}
+
+/** POST /api/privacy/cookie-consent — record the user's chosen cookie preferences. */
+export async function saveCookieConsentRemote(
+  payload: {
+    visitorId: string;
+    essential: true;
+    preferences: boolean;
+    analytics: boolean;
+    action: "accept_all" | "reject_non_essential" | "custom";
+    policyVersion: string;
+  },
+  accessToken?: string | null,
+): Promise<{ saved: boolean }> {
+  return apiFetch<{ saved: boolean }>("/privacy/cookie-consent", {
+    method: "POST",
+    token: accessToken ?? undefined,
+    body: payload,
+  });
+}
+
+/** GET /api/admin/cookie-consents — inspect collected user cookie consent choices. */
+export async function getAdminCookieConsents(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<AdminCookieConsentsData> {
+  return apiFetch<AdminCookieConsentsData>("/admin/cookie-consents", {
     token: accessToken,
     signal,
   });

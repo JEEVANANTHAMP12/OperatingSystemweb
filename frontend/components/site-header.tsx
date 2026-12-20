@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { motion } from "motion/react";
 import {
   ArrowUpRight,
-  ChevronDown,
-  Cpu,
+  BookOpen,
+  Loader2,
   LogOut,
   Menu,
   X,
@@ -26,151 +27,169 @@ const GITHUB_URL = "https://github.com/JEEVANANTHAMP12/OperatingSystemweb";
 
 const SECTION_LINKS = [
   { href: "#overview", label: "Overview" },
-  { href: "#launch-video", label: "Preview" },
-  { href: "#features", label: "Features" },
-  { href: "#curriculum", label: "Curriculum" },
-  { href: "#faq", label: "FAQ" },
-] as const;
-
-const COURSE_SUBLINKS = [
-  { href: "#overview", label: "Overview" },
-  { href: "#launch-video", label: "Video Preview" },
-  { href: "#features", label: "Core Features" },
+  { href: "#method", label: "Method" },
+  { href: "#syllabus", label: "Syllabus" },
+  { href: "#open-source", label: "Contribute" },
   { href: "#faq", label: "FAQ" },
 ] as const;
 
 export function SiteHeader() {
-  const { user, profile, isAdmin, signOut } = useAuth();
+  const { user, profile, isAdmin, signingOut, signOut } = useAuth();
   const { resolvedTheme, setTheme } = useTheme();
   const navigate = useNavigate();
   const isAuthenticated = Boolean(user);
   const firstName = profile.fullName.trim().split(/\s+/)[0] || "Dashboard";
+
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [openGroup, setOpenGroup] = useState<"course" | "curriculum" | null>(
-    null,
-  );
-  const [scrollProgress, setScrollProgress] = useState(0);
   const [activeSection, setActiveSection] = useState<string>("#overview");
 
+  const progressBarRef = useRef<HTMLDivElement>(null);
+  const activeSectionRef = useRef<string>("#overview");
+
   useEffect(() => {
+    let rafId = 0;
+
     const updateScroll = () => {
+      rafId = 0;
       const scrollTop = window.scrollY;
       const docHeight =
         document.documentElement.scrollHeight - window.innerHeight;
       const ratio =
         docHeight > 0 ? Math.min(1, Math.max(0, scrollTop / docHeight)) : 0;
-      setScrollProgress(ratio);
+
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${ratio})`;
+      }
 
       let current = "#overview";
       for (const item of SECTION_LINKS) {
         const el = document.querySelector(item.href);
         if (el) {
           const rect = el.getBoundingClientRect();
-          if (rect.top <= 140) {
+          if (rect.top <= 160) {
             current = item.href;
           }
         }
       }
-      setActiveSection(current);
+      if (current !== activeSectionRef.current) {
+        activeSectionRef.current = current;
+        setActiveSection(current);
+      }
+    };
+
+    const onScroll = () => {
+      if (rafId !== 0) return;
+      rafId = window.requestAnimationFrame(updateScroll);
     };
 
     updateScroll();
-    window.addEventListener("scroll", updateScroll, { passive: true });
-    return () => window.removeEventListener("scroll", updateScroll);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+    };
   }, []);
 
   const dashboardHref = isAdmin ? "/admin" : "/dashboard";
 
+  async function handleSignOut() {
+    setMobileOpen(false);
+    await signOut();
+    navigate("/login", { replace: true });
+  }
+
   function navigateSection(href: string) {
     setMobileOpen(false);
-    setOpenGroup(null);
+    setActiveSection(href);
+    activeSectionRef.current = href;
     window.setTimeout(() => {
       const target = document.querySelector(href);
       if (target) {
         target.scrollIntoView({ behavior: "smooth" });
       }
-      setActiveSection(href);
-    }, 180);
+    }, 150);
   }
 
   function navigateRoute(to: string) {
     setMobileOpen(false);
-    setOpenGroup(null);
     navigate(to);
   }
 
   return (
     <>
-      {/* Top 2.5px blue scroll progress bar */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[2.5px] bg-transparent"
+        className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[2px] bg-transparent"
       >
         <div
-          className="h-full origin-left bg-gradient-to-r from-[#3b82f6] to-[#2563eb] transition-transform duration-75"
-          style={{ transform: `scaleX(${scrollProgress})` }}
+          ref={progressBarRef}
+          className="h-full origin-left bg-[#2563eb] dark:bg-[#60a5fa]"
+          style={{ transform: "scaleX(0)" }}
         />
       </div>
 
-      <header className="sticky top-0 z-50 h-16 w-full border-b border-[var(--landing-border)] bg-[var(--landing-bg)]/90 backdrop-blur-xl">
-        <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          {/* Brand */}
-          <Link
-            to="/"
-            className="flex shrink-0 items-center gap-2 whitespace-nowrap text-[var(--landing-ink)] transition-opacity hover:opacity-85"
-          >
-            <span className="flex size-8 items-center justify-center rounded-xl bg-[var(--landing-blue-soft)] text-[var(--landing-blue-ink)] shadow-xs">
-              <Cpu className="size-4" />
-            </span>
-            <span className="landing-display text-[17px] font-medium tracking-[-0.02em]">
-              OS.learn
-            </span>
-          </Link>
-
-          {/* Desktop underlined link navigation (collapses cleanly below lg) */}
-          <nav
-            aria-label="Landing sections"
-            className="hidden items-center gap-5 whitespace-nowrap lg:flex xl:gap-7"
-          >
-            {SECTION_LINKS.map((item) => {
-              const isActive = activeSection === item.href;
-              return (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  className={cn(
-                    "relative py-1 text-[14px] font-medium transition-colors",
-                    isActive
-                      ? "text-[var(--landing-ink)]"
-                      : "text-[var(--landing-muted)] hover:text-[var(--landing-ink)]",
-                  )}
-                >
-                  {item.label}
-                  {isActive && (
-                    <span
-                      aria-hidden="true"
-                      className="animate-os-underline-in absolute inset-x-0 -bottom-0.5 h-[1.5px] rounded-full bg-[var(--landing-ink)]"
-                    />
-                  )}
-                </a>
-              );
-            })}
+      <header className="sticky top-0 z-50 h-16 w-full border-b border-[var(--landing-border)] bg-[var(--landing-surface)]/95 backdrop-blur-md">
+        <div className="mx-auto flex h-full max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
+          <div className="flex items-center gap-6">
             <Link
-              to="/learn"
-              className="text-[14px] font-medium text-[var(--landing-muted)] transition-colors hover:text-[var(--landing-ink)]"
+              to="/"
+              className="flex shrink-0 items-center gap-2.5 whitespace-nowrap text-[var(--landing-ink)] transition-opacity hover:opacity-90"
             >
-              Syllabus
+              <span className="flex size-7 items-center justify-center rounded-md bg-[#2563eb] text-white shadow-2xs">
+                <BookOpen className="size-3.5" />
+              </span>
+              <span className="landing-display text-[17px] font-bold tracking-[-0.02em]">
+                OS.learn
+              </span>
             </Link>
-          </nav>
 
-          {/* Right actions */}
-          <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
+            <nav
+              aria-label="Landing sections"
+              className="hidden items-center gap-1 whitespace-nowrap lg:flex"
+            >
+              {SECTION_LINKS.map((item) => {
+                const isActive = activeSection === item.href;
+                return (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => {
+                      activeSectionRef.current = item.href;
+                      setActiveSection(item.href);
+                    }}
+                    className={cn(
+                      "relative rounded-md px-3 py-1.5 text-[13.5px] font-medium transition-colors duration-150",
+                      isActive
+                        ? "text-[var(--landing-ink)]"
+                        : "text-[var(--landing-muted)] hover:bg-[var(--landing-surface-soft)] hover:text-[var(--landing-ink)]",
+                    )}
+                  >
+                    {item.label}
+                    {isActive ? (
+                      <motion.span
+                        layoutId="landing-header-indicator"
+                        transition={{
+                          type: "spring",
+                          stiffness: 480,
+                          damping: 36,
+                        }}
+                        aria-hidden="true"
+                        className="absolute inset-x-3 -bottom-[15px] h-[2px] rounded-full bg-[var(--landing-blue)]"
+                      />
+                    ) : null}
+                  </a>
+                );
+              })}
+            </nav>
+          </div>
+
+          <div className="flex shrink-0 items-center justify-end gap-2 whitespace-nowrap">
             <a
               href={GITHUB_URL}
               target="_blank"
               rel="noreferrer"
               aria-label="View OS.learn on GitHub"
-              className="hidden size-8.5 items-center justify-center rounded-full text-[var(--landing-muted)] transition-colors hover:bg-[var(--landing-surface)] hover:text-[var(--landing-ink)] lg:inline-flex"
+              className="hidden size-9 items-center justify-center rounded-lg text-[var(--landing-muted)] transition-colors duration-150 hover:bg-[var(--landing-surface-soft)] hover:text-[var(--landing-ink)] lg:inline-flex"
             >
               <GithubIcon className="size-4" />
             </a>
@@ -181,197 +200,116 @@ export function SiteHeader() {
               <div className="hidden items-center gap-1.5 sm:flex">
                 <Link
                   to={dashboardHref}
-                  className="inline-flex h-8.5 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-[var(--landing-surface)] px-3.5 text-[13px] font-medium text-[var(--landing-blue-ink)] transition-colors hover:bg-[var(--landing-blue-soft)]"
+                  className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-[var(--landing-border)] bg-[var(--landing-surface-soft)] px-3.5 text-[13px] font-medium text-[var(--landing-blue-ink)] transition-colors duration-150 hover:bg-[var(--landing-blue-soft)]"
                 >
                   <span>{firstName}</span>
                 </Link>
                 <button
                   type="button"
-                  onClick={() => signOut()}
-                  aria-label="Sign out"
-                  className="inline-flex size-8.5 shrink-0 items-center justify-center rounded-full text-[var(--landing-muted)] transition-colors hover:bg-[var(--landing-surface)] hover:text-[var(--landing-ink)]"
+                  disabled={signingOut}
+                  onClick={() => void handleSignOut()}
+                  aria-label={signingOut ? "Signing out" : "Sign out"}
+                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-[var(--landing-muted)] transition-colors duration-150 hover:bg-[var(--landing-surface-soft)] hover:text-[var(--landing-ink)] disabled:opacity-60"
                 >
-                  <LogOut className="size-4" />
+                  {signingOut ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <LogOut className="size-4" />
+                  )}
                 </button>
               </div>
             ) : (
               <div className="hidden items-center gap-1.5 sm:flex">
                 <Link
                   to="/login"
-                  className="inline-flex h-8.5 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[13px] font-medium text-[var(--landing-muted)] transition-colors hover:bg-[var(--landing-surface)] hover:text-[var(--landing-ink)]"
+                  className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-[13px] font-medium text-[var(--landing-muted)] transition-colors duration-150 hover:bg-[var(--landing-surface-soft)] hover:text-[var(--landing-ink)] active:scale-[0.98]"
                 >
                   Sign in
                 </Link>
                 <Link
                   to="/register"
-                  className="inline-flex h-8.5 shrink-0 items-center whitespace-nowrap rounded-full bg-[var(--landing-blue-soft)] px-4 text-[13px] font-medium text-[var(--landing-blue-ink)] transition-colors hover:opacity-90"
+                  className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-lg bg-[var(--landing-btn-bg)] px-3.5 text-[13px] font-medium text-[var(--landing-btn-fg)] shadow-2xs transition-[opacity,transform] duration-150 hover:opacity-92 active:scale-[0.98]"
                 >
-                  Start Learning
+                  Start free
                 </Link>
               </div>
             )}
 
-            {/* Editorial Left Slide-Over Sheet Navbar (< lg) */}
-            <Sheet
-              open={mobileOpen}
-              onOpenChange={(next) => {
-                setMobileOpen(next);
-                if (!next) setOpenGroup(null);
-              }}
-            >
+            <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger
-                aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
-                className="inline-flex size-9 cursor-pointer items-center justify-center rounded-full border border-[var(--landing-border)] bg-[var(--landing-surface)]/80 text-[var(--landing-ink)] backdrop-blur-md transition-all duration-200 hover:border-[#3b82f6]/45 hover:bg-[var(--landing-blue-soft)] active:scale-95 lg:hidden"
+                aria-label={
+                  mobileOpen ? "Close navigation menu" : "Open navigation menu"
+                }
+                className="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg border border-[var(--landing-border)] bg-[var(--landing-surface-soft)] text-[var(--landing-ink)] transition-colors duration-150 hover:border-foreground/20 active:scale-[0.97] lg:hidden"
               >
-                <Menu
-                  className={cn(
-                    "size-4.5 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
-                    mobileOpen && "rotate-90 scale-75 opacity-0",
-                  )}
-                />
+                <Menu className="size-4.5" />
               </SheetTrigger>
 
               <SheetContent
                 side="left"
                 showCloseButton={false}
-                className="flex w-[min(86vw,340px)] flex-col justify-between gap-0 rounded-r-[24px] border-r border-[var(--landing-border)] bg-[var(--landing-bg)]/90 px-7 py-6 shadow-2xl backdrop-blur-2xl sm:max-w-sm"
+                className="flex w-[min(86vw,340px)] flex-col justify-between gap-0 rounded-r-2xl border-r border-[var(--landing-border)] bg-[var(--landing-surface)] px-6 py-5 shadow-xl sm:max-w-sm"
               >
                 <div className="flex min-h-0 flex-1 flex-col">
-                  {/* Top Header Row: Brand with accent dot + Clean Close 'X' */}
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between border-b border-[var(--landing-border)] pb-4">
                     <Link
                       to="/"
                       onClick={() => setMobileOpen(false)}
-                      className="flex items-baseline gap-0.5"
+                      className="flex items-center gap-2"
                     >
-                      <SheetTitle className="landing-display text-[22px] font-semibold tracking-[-0.03em] text-[var(--landing-ink)]">
+                      <span className="flex size-7 items-center justify-center rounded-md bg-[#2563eb] text-white">
+                        <BookOpen className="size-3.5" />
+                      </span>
+                      <SheetTitle className="landing-display text-lg font-bold tracking-[-0.02em] text-[var(--landing-ink)]">
                         OS.learn
                       </SheetTitle>
-                      <span
-                        aria-hidden="true"
-                        className="size-1.5 rounded-full bg-[var(--landing-blue)]"
-                      />
                     </Link>
 
                     <SheetClose
                       aria-label="Close navigation menu"
-                      className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-[var(--landing-muted)] transition-all duration-200 hover:rotate-90 hover:bg-[var(--landing-surface)] hover:text-[var(--landing-ink)]"
+                      className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-[var(--landing-muted)] transition-colors hover:bg-[var(--landing-surface-soft)] hover:text-[var(--landing-ink)]"
                     >
-                      <X className="size-5 stroke-[1.75]" />
+                      <X className="size-4.5" />
                     </SheetClose>
                   </div>
 
-                  {/* Editorial Spacious Nav List */}
                   <nav
                     aria-label="Mobile navigation"
-                    className="mt-8 flex flex-1 flex-col gap-3.5 overflow-y-auto pr-1"
+                    className="mt-5 flex flex-1 flex-col gap-1 overflow-y-auto"
                   >
-                    {/* Accordion 1: Course */}
-                    <div
-                      style={{ animationDelay: "35ms" }}
-                      className="animate-os-menu-item-in"
-                    >
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setOpenGroup((prev) =>
-                            prev === "course" ? null : "course",
-                          )
-                        }
-                        aria-expanded={openGroup === "course"}
-                        className="flex w-full cursor-pointer items-center justify-between py-1 text-left text-[20px] font-normal tracking-[-0.02em] text-[var(--landing-ink)] transition-colors hover:text-[var(--landing-blue-ink)]"
-                      >
-                        <span>Course</span>
-                        <ChevronDown
+                    <p className="mb-1 px-2 font-mono text-[10px] font-medium tracking-[0.14em] text-[var(--landing-subtle)] uppercase">
+                      Sections
+                    </p>
+                    {SECTION_LINKS.map((item) => {
+                      const active = activeSection === item.href;
+                      return (
+                        <button
+                          key={item.href}
+                          type="button"
+                          onClick={() => navigateSection(item.href)}
                           className={cn(
-                            "size-4 text-[var(--landing-muted)] transition-transform duration-200",
-                            openGroup === "course" && "rotate-180",
+                            "flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-left text-[15px] font-medium transition-colors",
+                            active
+                              ? "bg-[var(--landing-blue-soft)] text-[var(--landing-blue-ink)]"
+                              : "text-[var(--landing-ink)] hover:bg-[var(--landing-surface-soft)]",
                           )}
-                        />
-                      </button>
+                        >
+                          <span>{item.label}</span>
+                        </button>
+                      );
+                    })}
 
-                      {openGroup === "course" && (
-                        <div className="animate-os-slide-down mt-2 flex flex-col gap-2 border-l border-[var(--landing-border)] pl-4">
-                          {COURSE_SUBLINKS.map((sub) => (
-                            <button
-                              key={sub.href}
-                              type="button"
-                              onClick={() => navigateSection(sub.href)}
-                              className={cn(
-                                "cursor-pointer py-1 text-left text-[15px] transition-colors",
-                                activeSection === sub.href
-                                  ? "font-medium text-[var(--landing-blue-ink)]"
-                                  : "text-[var(--landing-muted)] hover:text-[var(--landing-ink)]",
-                              )}
-                            >
-                              {sub.label}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                    <div className="my-3 border-t border-[var(--landing-border)]" />
 
-                    {/* Accordion 2: Curriculum */}
-                    <div
-                      style={{ animationDelay: "75ms" }}
-                      className="animate-os-menu-item-in"
-                    >
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setOpenGroup((prev) =>
-                            prev === "curriculum" ? null : "curriculum",
-                          )
-                        }
-                        aria-expanded={openGroup === "curriculum"}
-                        className="flex w-full cursor-pointer items-center justify-between py-1 text-left text-[20px] font-normal tracking-[-0.02em] text-[var(--landing-ink)] transition-colors hover:text-[var(--landing-blue-ink)]"
-                      >
-                        <span>Curriculum</span>
-                        <ChevronDown
-                          className={cn(
-                            "size-4 text-[var(--landing-muted)] transition-transform duration-200",
-                            openGroup === "curriculum" && "rotate-180",
-                          )}
-                        />
-                      </button>
-
-                      {openGroup === "curriculum" && (
-                        <div className="animate-os-slide-down mt-2 flex flex-col gap-2 border-l border-[var(--landing-border)] pl-4">
-                          <button
-                            type="button"
-                            onClick={() => navigateSection("#curriculum")}
-                            className="cursor-pointer py-1 text-left text-[15px] text-[var(--landing-muted)] transition-colors hover:text-[var(--landing-ink)]"
-                          >
-                            All 10 Modules
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => navigateRoute("/learn")}
-                            className="cursor-pointer py-1 text-left text-[15px] text-[var(--landing-muted)] transition-colors hover:text-[var(--landing-ink)]"
-                          >
-                            Interactive Syllabus
-                          </button>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Direct Links */}
+                    <p className="mb-1 px-2 font-mono text-[10px] font-medium tracking-[0.14em] text-[var(--landing-subtle)] uppercase">
+                      Platform
+                    </p>
                     <button
                       type="button"
-                      onClick={() => navigateSection("#features")}
-                      style={{ animationDelay: "115ms" }}
-                      className="animate-os-menu-item-in cursor-pointer py-1 text-left text-[20px] font-normal tracking-[-0.02em] text-[var(--landing-ink)] transition-colors hover:text-[var(--landing-blue-ink)]"
+                      onClick={() => navigateRoute("/learn")}
+                      className="cursor-pointer rounded-lg px-2.5 py-2 text-left text-[15px] font-medium text-[var(--landing-ink)] transition-colors hover:bg-[var(--landing-surface-soft)]"
                     >
-                      Features
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => navigateSection("#faq")}
-                      style={{ animationDelay: "155ms" }}
-                      className="animate-os-menu-item-in cursor-pointer py-1 text-left text-[20px] font-normal tracking-[-0.02em] text-[var(--landing-ink)] transition-colors hover:text-[var(--landing-blue-ink)]"
-                    >
-                      FAQ
+                      Open Interactive Reader
                     </button>
 
                     {isAuthenticated ? (
@@ -379,21 +317,20 @@ export function SiteHeader() {
                         <button
                           type="button"
                           onClick={() => navigateRoute(dashboardHref)}
-                          style={{ animationDelay: "195ms" }}
-                          className="animate-os-menu-item-in cursor-pointer py-1 text-left text-[20px] font-normal tracking-[-0.02em] text-[var(--landing-ink)] transition-colors hover:text-[var(--landing-blue-ink)]"
+                          className="cursor-pointer rounded-lg px-2.5 py-2 text-left text-[15px] font-medium text-[var(--landing-ink)] transition-colors hover:bg-[var(--landing-surface-soft)]"
                         >
                           Dashboard
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
-                            setMobileOpen(false);
-                            signOut();
-                          }}
-                          style={{ animationDelay: "235ms" }}
-                          className="animate-os-menu-item-in cursor-pointer py-1 text-left text-[20px] font-normal tracking-[-0.02em] text-[var(--landing-muted)] transition-colors hover:text-[var(--landing-ink)]"
+                          disabled={signingOut}
+                          onClick={() => void handleSignOut()}
+                          className="inline-flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[15px] font-medium text-[var(--landing-muted)] transition-colors hover:bg-[var(--landing-surface-soft)] hover:text-[var(--landing-ink)] disabled:opacity-60"
                         >
-                          Sign out
+                          {signingOut ? (
+                            <Loader2 className="size-4 animate-spin" />
+                          ) : null}
+                          <span>{signingOut ? "Signing out..." : "Sign out"}</span>
                         </button>
                       </>
                     ) : (
@@ -401,67 +338,59 @@ export function SiteHeader() {
                         <button
                           type="button"
                           onClick={() => navigateRoute("/register")}
-                          style={{ animationDelay: "195ms" }}
-                          className="animate-os-menu-item-in cursor-pointer py-1 text-left text-[20px] font-normal tracking-[-0.02em] text-[var(--landing-ink)] transition-colors hover:text-[var(--landing-blue-ink)]"
+                          className="cursor-pointer rounded-lg px-2.5 py-2 text-left text-[15px] font-medium text-[var(--landing-ink)] transition-colors hover:bg-[var(--landing-surface-soft)]"
                         >
-                          Start Learning
+                          Start Reading Free
                         </button>
                         <button
                           type="button"
                           onClick={() => navigateRoute("/login")}
-                          style={{ animationDelay: "235ms" }}
-                          className="animate-os-menu-item-in cursor-pointer py-1 text-left text-[20px] font-normal tracking-[-0.02em] text-[var(--landing-ink)] transition-colors hover:text-[var(--landing-blue-ink)]"
+                          className="cursor-pointer rounded-lg px-2.5 py-2 text-left text-[15px] font-medium text-[var(--landing-muted)] transition-colors hover:bg-[var(--landing-surface-soft)] hover:text-[var(--landing-ink)]"
                         >
                           Sign in
                         </button>
                       </>
                     )}
 
-                    {/* External Link with ↗ Arrow */}
                     <a
                       href={GITHUB_URL}
                       target="_blank"
                       rel="noreferrer"
                       onClick={() => setMobileOpen(false)}
-                      style={{ animationDelay: "275ms" }}
-                      className="animate-os-menu-item-in group flex items-center justify-between py-1 text-[20px] font-normal tracking-[-0.02em] text-[var(--landing-ink)] transition-colors hover:text-[var(--landing-blue-ink)]"
+                      className="group flex items-center justify-between rounded-lg px-2.5 py-2 text-[15px] font-medium text-[var(--landing-ink)] transition-colors hover:bg-[var(--landing-surface-soft)]"
                     >
-                      <span>GitHub</span>
-                      <ArrowUpRight className="size-4 text-[var(--landing-muted)] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--landing-ink)]" />
+                      <span>GitHub Repository</span>
+                      <ArrowUpRight className="size-4 text-[var(--landing-subtle)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--landing-ink)]" />
                     </a>
-
-                    {/* Segmented Theme Switcher ([ Light | Dark ]) matching reference bottom pill */}
-                    <div
-                      style={{ animationDelay: "315ms" }}
-                      className="animate-os-menu-item-in pt-4"
-                    >
-                      <div
-                        role="group"
-                        aria-label="Color theme"
-                        className="inline-flex rounded-xl border border-[var(--landing-border)] bg-[var(--landing-surface)] p-1 backdrop-blur-sm"
-                      >
-                        {(["light", "dark"] as const).map((mode) => {
-                          const active = resolvedTheme === mode;
-                          return (
-                            <button
-                              key={mode}
-                              type="button"
-                              aria-pressed={active}
-                              onClick={() => setTheme(mode)}
-                              className={cn(
-                                "cursor-pointer rounded-lg px-4 py-1.5 text-xs font-medium capitalize transition-all duration-200",
-                                active
-                                  ? "bg-[var(--landing-card)] text-[var(--landing-ink)] shadow-xs"
-                                  : "text-[var(--landing-muted)] hover:text-[var(--landing-ink)]",
-                              )}
-                            >
-                              {mode}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
                   </nav>
+
+                  <div className="border-t border-[var(--landing-border)] pt-4">
+                    <div
+                      role="group"
+                      aria-label="Color theme"
+                      className="grid grid-cols-2 rounded-lg border border-[var(--landing-border)] bg-[var(--landing-surface-soft)] p-1"
+                    >
+                      {(["light", "dark"] as const).map((mode) => {
+                        const active = resolvedTheme === mode;
+                        return (
+                          <button
+                            key={mode}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setTheme(mode)}
+                            className={cn(
+                              "cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium capitalize transition-colors duration-150",
+                              active
+                                ? "bg-[var(--landing-card)] text-[var(--landing-ink)] shadow-2xs"
+                                : "text-[var(--landing-muted)] hover:text-[var(--landing-ink)]",
+                            )}
+                          >
+                            {mode}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               </SheetContent>
             </Sheet>

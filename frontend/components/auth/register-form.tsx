@@ -18,8 +18,12 @@ import {
 import { PasswordInput } from "@/components/auth/password-input";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
+import {
+  Field,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import type { AuthFormState } from "@/lib/auth-types";
 import { triggerWelcomeEmail } from "@/lib/api-service";
 import { createClient } from "@/lib/supabase/client";
@@ -255,9 +259,9 @@ export function RegisterForm({
 
         <form onSubmit={handleVerify} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="verification-code" className="text-xs font-medium">
+            <FieldLabel htmlFor="verification-code" className="text-xs font-medium">
               Email verification code
-            </Label>
+            </FieldLabel>
             <Input
               id="verification-code"
               name="code"
@@ -332,112 +336,123 @@ export function RegisterForm({
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
-      <div className="space-y-1.5">
-        <Label htmlFor="register-name" className="text-xs font-medium text-foreground/90">
-          Full name
-        </Label>
-        <div className="group relative">
-          <User
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground transition-colors duration-200 group-focus-within:text-primary"
-          />
-          <Input
-            id="register-name"
-            name="name"
-            type="text"
-            autoComplete="name"
-            placeholder="Ada Lovelace"
+      <FieldGroup className="gap-3.5">
+        <Field>
+          <FieldLabel
+            htmlFor="register-name"
+            className="text-xs font-medium text-foreground/90"
+          >
+            Full name
+          </FieldLabel>
+          <div className="group relative">
+            <User
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground transition-colors duration-200 group-focus-within:text-primary"
+            />
+            <Input
+              id="register-name"
+              name="name"
+              type="text"
+              autoComplete="name"
+              placeholder="Ada Lovelace"
+              required
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              className="h-10 rounded-xl pl-10 transition-all duration-200"
+              aria-invalid={Boolean(nameError)}
+              aria-describedby={nameError ? "register-name-error" : undefined}
+              disabled={pending}
+            />
+          </div>
+          {nameError ? (
+            <p
+              id="register-name-error"
+              className="animate-os-slide-down flex items-center gap-1.5 text-xs text-destructive"
+            >
+              <AlertCircle className="size-3.5 shrink-0" />
+              {nameError}
+            </p>
+          ) : null}
+        </Field>
+
+        <Field>
+          <FieldLabel
+            htmlFor="register-email"
+            className="text-xs font-medium text-foreground/90"
+          >
+            Email address
+          </FieldLabel>
+          <div className="group relative">
+            <Mail
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground transition-colors duration-200 group-focus-within:text-primary"
+            />
+            <Input
+              id="register-email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              className="h-10 rounded-xl pl-10 transition-all duration-200"
+              aria-invalid={Boolean(emailError)}
+              aria-describedby={emailError ? "register-email-error" : undefined}
+              disabled={pending}
+            />
+          </div>
+          {emailError ? (
+            <p
+              id="register-email-error"
+              className="animate-os-slide-down flex items-center gap-1.5 text-xs text-destructive"
+            >
+              <AlertCircle className="size-3.5 shrink-0" />
+              {emailError}
+            </p>
+          ) : null}
+        </Field>
+
+        <Field>
+          <FieldLabel
+            htmlFor="register-password"
+            className="text-xs font-medium text-foreground/90"
+          >
+            Password
+          </FieldLabel>
+          <PasswordInput
+            id="register-password"
+            name="password"
+            autoComplete="new-password"
+            placeholder="Create a strong password"
+            leadingIcon={<Lock className="size-4" />}
+            className="h-10"
             required
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            className="h-10 rounded-xl pl-10 transition-all duration-200"
-            aria-invalid={Boolean(nameError)}
-            aria-describedby={nameError ? "register-name-error" : undefined}
+            minLength={8}
+            maxLength={72}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            aria-invalid={Boolean(passwordError)}
+            aria-describedby={
+              passwordError ? "register-password-error" : "register-password-rules"
+            }
             disabled={pending}
           />
-        </div>
-        {nameError ? (
-          <p
-            id="register-name-error"
-            className="animate-os-slide-down flex items-center gap-1.5 text-xs text-destructive"
-          >
-            <AlertCircle className="size-3.5 shrink-0" />
-            {nameError}
-          </p>
-        ) : null}
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="register-email" className="text-xs font-medium text-foreground/90">
-          Email address
-        </Label>
-        <div className="group relative">
-          <Mail
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground transition-colors duration-200 group-focus-within:text-primary"
+          {passwordError ? (
+            <p
+              id="register-password-error"
+              className="animate-os-slide-down flex items-center gap-1.5 text-xs text-destructive"
+            >
+              <AlertCircle className="size-3.5 shrink-0" />
+              {passwordError}
+            </p>
+          ) : null}
+          <PasswordRequirementsList
+            id="register-password-rules"
+            password={password}
           />
-          <Input
-            id="register-email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            placeholder="you@example.com"
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            className="h-10 rounded-xl pl-10 transition-all duration-200"
-            aria-invalid={Boolean(emailError)}
-            aria-describedby={emailError ? "register-email-error" : undefined}
-            disabled={pending}
-          />
-        </div>
-        {emailError ? (
-          <p
-            id="register-email-error"
-            className="animate-os-slide-down flex items-center gap-1.5 text-xs text-destructive"
-          >
-            <AlertCircle className="size-3.5 shrink-0" />
-            {emailError}
-          </p>
-        ) : null}
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="register-password" className="text-xs font-medium text-foreground/90">
-          Password
-        </Label>
-        <PasswordInput
-          id="register-password"
-          name="password"
-          autoComplete="new-password"
-          placeholder="Create a strong password"
-          leadingIcon={<Lock className="size-4" />}
-          className="h-10"
-          required
-          minLength={8}
-          maxLength={72}
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          aria-invalid={Boolean(passwordError)}
-          aria-describedby={
-            passwordError ? "register-password-error" : "register-password-rules"
-          }
-          disabled={pending}
-        />
-        {passwordError ? (
-          <p
-            id="register-password-error"
-            className="animate-os-slide-down flex items-center gap-1.5 text-xs text-destructive"
-          >
-            <AlertCircle className="size-3.5 shrink-0" />
-            {passwordError}
-          </p>
-        ) : null}
-        <PasswordRequirementsList
-          id="register-password-rules"
-          password={password}
-        />
-      </div>
+        </Field>
+      </FieldGroup>
 
       <AuthErrorMessage message={state.error} />
       <AuthStatusMessage message={state.message} />

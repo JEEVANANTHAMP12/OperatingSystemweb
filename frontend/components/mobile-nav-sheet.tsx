@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { ArrowUpRight, Loader2, Menu, X } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { useTheme } from "@/components/theme-context";
@@ -23,6 +23,7 @@ type MobileNavSheetProps = {
   brandTo: string;
   badgeText?: string;
   links: MobileSheetLink[];
+  signingOut?: boolean;
   onSignOut: () => void | Promise<void>;
   triggerClassName?: string;
 };
@@ -35,6 +36,7 @@ export function MobileNavSheet({
   brandTo,
   badgeText,
   links,
+  signingOut = false,
   onSignOut,
   triggerClassName = "md:hidden",
 }: MobileNavSheetProps) {
@@ -136,14 +138,16 @@ export function MobileNavSheet({
 
             <button
               type="button"
+              disabled={signingOut}
               onClick={() => {
                 setOpen(false);
                 void onSignOut();
               }}
               style={{ animationDelay: `${35 + links.length * 40}ms` }}
-              className="animate-os-menu-item-in cursor-pointer py-1 text-left text-[20px] font-normal tracking-[-0.02em] text-muted-foreground transition-colors hover:text-destructive"
+              className="animate-os-menu-item-in inline-flex cursor-pointer items-center gap-2 py-1 text-left text-[20px] font-normal tracking-[-0.02em] text-muted-foreground transition-colors hover:text-destructive disabled:opacity-60"
             >
-              Sign out
+              {signingOut ? <Loader2 className="size-4 animate-spin" /> : null}
+              <span>{signingOut ? "Signing out…" : "Sign out"}</span>
             </button>
 
             <div

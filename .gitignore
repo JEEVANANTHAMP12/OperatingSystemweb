@@ -16,9 +16,8 @@ dist/
 .env.*
 !.env.example
 
-# supabase local development
-supabase/.temp/
-supabase/.branches/
+# supabase local files & SQL schema/migrations
+supabase/
 
 # misc
 .DS_Store
@@ -34,3 +33,7 @@ yarn-error.log*
 
 # vercel
 .vercel
+
+# graphify
+graphify-out/
+.graphify_*

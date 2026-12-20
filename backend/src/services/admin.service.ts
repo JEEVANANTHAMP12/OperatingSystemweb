@@ -1,4 +1,5 @@
 import { config } from "../config";
+import { LESSON_XP } from "../lib/domain";
 import { hasAdminRole } from "../middleware/admin";
 import type { ModulesService } from "./modules.service";
 import type { LessonsService } from "./lessons.service";
@@ -196,6 +197,21 @@ export type AdminAnalytics = {
     lessonTitle: string;
     completedAt: string;
   }[];
+};
+
+export type AdminEmailUserRow = {
+  id: string;
+  email: string | null;
+  fullName: string | null;
+  isAdmin: boolean;
+  emailConfirmed: boolean;
+  createdAt: string;
+  welcomeEmailSentAt: string | null;
+  progressEmailSentAt: string | null;
+  completedLessons: number;
+  totalLessons: number;
+  completedChallenges: number;
+  totalXp: number;
 };
 
 export type AdminSystem = {
@@ -1094,5 +1110,126 @@ export class AdminService {
     } catch {
       return [];
     }
+  }
+
+  async getEmailUsers(): Promise<{
+    users: AdminEmailUserRow[];
+    summary: {
+      totalUsers: number;
+      welcomeSentCount: number;
+      welcomePendingCount: number;
+      progressSentCount: number;
+      progressPendingCount: number;
+    };
+  }> {
+    const [authResult, profiles, lessonProgress, challengeProgress, challengeDefs] =
+      await Promise.all([
+        this.listAuthUsers(),
+        this.safeSelect<{
+          id: string;
+          full_name: string | null;
+          welcome_email_sent_at: string | null;
+          progress_started_email_sent_at: string | null;
+        }>(
+          "profiles",
+          "id, full_name, welcome_email_sent_at, progress_started_email_sent_at",
+        ),
+        this.safeSelect<{
+          user_id: string;
+          completed: boolean;
+        }>("progress", "user_id, completed"),
+        this.safeSelect<{
+          user_id: string;
+          challenge_id: string;
+          completed: boolean;
+        }>("user_challenge_progress", "user_id, challenge_id, completed"),
+        this.safeSelect<{
+          id: string;
+          xp_points: number | null;
+        }>("challenges", "id, xp_points"),
+      ]);
+
+    const totalLessons = this.lessons.findAll().length || 39;
+    const challengeXpById = new Map(
+      challengeDefs.map((c) => [c.id, c.xp_points ?? LESSON_XP]),
+    );
+
+    const lessonsCountByUser = new Map<string, number>();
+    for (const row of lessonProgress) {
+      if (!row.completed) continue;
+      lessonsCountByUser.set(
+        row.user_id,
+        (lessonsCountByUser.get(row.user_id) ?? 0) + 1,
+      );
+    }
+
+    const challengesCountByUser = new Map<string, number>();
+    const challengeXpByUser = new Map<string, number>();
+    for (const row of challengeProgress) {
+      if (!row.completed) continue;
+      challengesCountByUser.set(
+        row.user_id,
+        (challengesCountByUser.get(row.user_id) ?? 0) + 1,
+      );
+      challengeXpByUser.set(
+        row.user_id,
+        (challengeXpByUser.get(row.user_id) ?? 0) +
+          (challengeXpById.get(row.challenge_id) ?? LESSON_XP),
+      );
+    }
+
+    const profileMap = new Map(profiles.map((p) => [p.id, p]));
+    const rows: AdminEmailUserRow[] = authResult.users
+      .filter((u): u is typeof u & { id: string } => typeof u.id === "string")
+      .map((u) => {
+        const p = profileMap.get(u.id);
+        const isAdmin =
+          u.app_metadata?.role === "admin" ||
+          (Array.isArray(u.app_metadata?.roles) &&
+            u.app_metadata.roles.includes("admin"));
+        const completedLessons = lessonsCountByUser.get(u.id) ?? 0;
+        const completedChallenges = challengesCountByUser.get(u.id) ?? 0;
+        const totalXp =
+          completedLessons * LESSON_XP + (challengeXpByUser.get(u.id) ?? 0);
+
+        return {
+          id: u.id,
+          email: u.email ?? null,
+          fullName: p?.full_name ?? null,
+          isAdmin,
+          emailConfirmed: Boolean(u.email_confirmed_at),
+          createdAt: u.created_at ?? "",
+          welcomeEmailSentAt: p?.welcome_email_sent_at ?? null,
+          progressEmailSentAt: p?.progress_started_email_sent_at ?? null,
+          completedLessons,
+          totalLessons,
+          completedChallenges,
+          totalXp,
+        };
+      })
+      .sort(
+        (a, b) =>
+          (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0),
+      );
+
+    const welcomeSentCount = rows.filter((r) => Boolean(r.welcomeEmailSentAt)).length;
+    const progressSentCount = rows.filter((r) => Boolean(r.progressEmailSentAt)).length;
+    const progressPendingCount = rows.filter(
+      (r) =>
+        !r.isAdmin &&
+        !r.progressEmailSentAt &&
+        (r.completedLessons > 0 || r.completedChallenges > 0),
+    ).length;
+
+    return {
+      users: rows,
+      summary: {
+        totalUsers: rows.length,
+        welcomeSentCount,
+        welcomePendingCount: rows.length - welcomeSentCount,
+        progressSentCount,
+        progressPendingCount,
+      },
+    };
   }
 }

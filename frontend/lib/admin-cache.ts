@@ -16,6 +16,7 @@ export const ADMIN_CACHE_KEYS = {
   overview: "admin:overview",
   analytics: "admin:analytics",
   system: "admin:system",
+  emails: "admin:emails",
   users: (search = "", page = 1) => `admin:users:${search}:${page}`,
 } as const;
 

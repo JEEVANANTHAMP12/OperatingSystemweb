@@ -1,17 +1,22 @@
+import { Suspense } from "react";
 import { Loader2 } from "lucide-react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 import { AppHeader } from "@/components/app-header";
 import { useAuth } from "@/lib/auth-context";
+import { getLearnerRouteOrder } from "@/lib/nav";
+import { DirectionalTransition } from "@/src/components/layout/DirectionalTransition";
 import { MobileBottomNav } from "@/src/components/layout/MobileBottomNav";
 
-export function ProtectedLayout({
-  section,
-}: {
-  section: "dashboard" | "learn";
-}) {
-  const { user, isAdmin, loading } = useAuth();
+export function ProtectedLayout() {
+  const { user, isAdmin, loading, signingOut } = useAuth();
   const location = useLocation();
+  const section: "dashboard" | "learn" =
+    location.pathname.startsWith("/learn") ||
+    location.pathname.startsWith("/curriculum") ||
+    location.pathname.startsWith("/challenge")
+      ? "learn"
+      : "dashboard";
 
   if (loading) {
     return (
@@ -22,6 +27,10 @@ export function ProtectedLayout({
         </div>
       </div>
     );
+  }
+
+  if (signingOut) {
+    return <Navigate to="/login" replace />;
   }
 
   if (!user) {
@@ -40,11 +49,24 @@ export function ProtectedLayout({
     return <Navigate to="/admin" replace />;
   }
 
+  const routeOrder = getLearnerRouteOrder(location.pathname);
+
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip">
       <AppHeader section={section} />
-      <main className="flex-1 pb-20 md:pb-0">
-        <Outlet />
+      <main className="flex-1 overflow-x-clip pb-20 md:pb-0">
+        <DirectionalTransition routeKey={location.pathname} order={routeOrder}>
+          <Suspense
+            fallback={
+              <div className="flex min-h-[45vh] items-center justify-center text-sm text-muted-foreground">
+                <Loader2 className="mr-2 size-4 animate-spin" />
+                Loading...
+              </div>
+            }
+          >
+            <Outlet />
+          </Suspense>
+        </DirectionalTransition>
       </main>
       <MobileBottomNav />
     </div>
