@@ -1,0 +1,262 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import jwt from "jsonwebtoken";
+
+import { createResendSender, EmailService } from "../src/services/email.service";
+import { createWorkerApp } from "../src/worker/app";
+import {
+  createWorkerServices,
+  resolveWorkerConfig,
+  type WorkerEnv,
+} from "../src/worker/context";
+
+const JWT_SECRET = "worker-test-secret-at-least-32-chars-long";
+const SUPABASE_URL = "https://example.supabase.co";
+
+function makeTestEnv(overrides: Partial<WorkerEnv> = {}): WorkerEnv {
+  return {
+    ENVIRONMENT: "production",
+    FORCE_HTTPS: "true",
+    APP_URL: "https://operatingsystemlearn.vercel.app",
+    CORS_ORIGINS: "https://operatingsystemlearn.vercel.app",
+    API_PUBLIC_HOSTS: "api.example.com",
+    EMAIL_FROM_NAME: "OS.learn",
+    RATE_LIMIT_ENABLED: "true",
+    RATE_LIMIT_WINDOW_MS: "60000",
+    RATE_LIMIT_GLOBAL: "300",
+    RATE_LIMIT_AUTH: "30",
+    RATE_LIMIT_WRITE: "60",
+    RATE_LIMIT_HEALTH: "120",
+    CF_VERSION_METADATA: { id: "ver-abc12345", tag: "", timestamp: "2026-12-21T00:00:00Z" },
+    SUPABASE_URL,
+    SUPABASE_JWT_SECRET: JWT_SECRET,
+    ...overrides,
+  } as WorkerEnv;
+}
+
+function makeTestApp(envOverrides: Partial<WorkerEnv> = {}) {
+  const env = makeTestEnv(envOverrides);
+  const services = createWorkerServices(resolveWorkerConfig(env));
+  const app = createWorkerApp({ resolveServices: () => services });
+  return { app, env, services };
+}
+
+describe("Cloudflare Worker Hono app", () => {
+  it("serves health, bundled modules, lessons, and JSON 404 without node:fs", async () => {
+    const { app, env } = makeTestApp();
+
+    const healthRes = await app.request("https://os-learn-api.workers.dev/api/health", {}, env);
+    assert.equal(healthRes.status, 200);
+    assert.equal(healthRes.headers.get("x-content-type-options"), "nosniff");
+    assert.equal(healthRes.headers.get("cross-origin-resource-policy"), "cross-origin");
+    assert.ok(healthRes.headers.get("x-request-id"));
+    const health = (await healthRes.json()) as { status: string; version: string };
+    assert.equal(health.status, "ok");
+    assert.equal(health.version, "1.0.0");
+
+    const modulesRes = await app.request("https://os-learn-api.workers.dev/api/modules", {}, env);
+    assert.equal(modulesRes.status, 200);
+    const modules = (await modulesRes.json()) as unknown[];
+    assert.equal(modules.length, 10);
+
+    const lessonsRes = await app.request("https://os-learn-api.workers.dev/api/lessons", {}, env);
+    assert.equal(lessonsRes.status, 200);
+    const lessons = (await lessonsRes.json()) as unknown[];
+    assert.equal(lessons.length, 39);
+
+    const lessonRes = await app.request(
+      "https://os-learn-api.workers.dev/api/lessons/process-concept",
+      {},
+      env,
+    );
+    assert.equal(lessonRes.status, 200);
+    const lesson = (await lessonRes.json()) as { id: string; module: { slug: string } };
+    assert.equal(lesson.id, "lesson-process-concept");
+    assert.equal(lesson.module.slug, "processes-and-threads");
+
+    const missingRes = await app.request("https://os-learn-api.workers.dev/api/does-not-exist", {}, env);
+    assert.equal(missingRes.status, 404);
+    assert.deepEqual(await missingRes.json(), { message: "Not found." });
+  });
+
+  it("enforces bearer-only CORS and keeps CORS headers on 429 rate-limit responses", async () => {
+    const { app, env } = makeTestApp({ RATE_LIMIT_GLOBAL: "1" });
+    const origin = "https://operatingsystemlearn.vercel.app";
+
+    const preflight = await app.request(
+      "https://os-learn-api.workers.dev/api/modules",
+      {
+        method: "OPTIONS",
+        headers: {
+          Origin: origin,
+          "Access-Control-Request-Method": "GET",
+          "Access-Control-Request-Headers": "Authorization",
+        },
+      },
+      env,
+    );
+    assert.equal(preflight.status, 204);
+    assert.equal(preflight.headers.get("access-control-allow-origin"), origin);
+    assert.equal(preflight.headers.get("access-control-allow-credentials"), null);
+    assert.equal(preflight.headers.get("access-control-max-age"), "600");
+
+    const first = await app.request(
+      "https://os-learn-api.workers.dev/api/modules",
+      { headers: { Origin: origin } },
+      env,
+    );
+    assert.equal(first.status, 200);
+    assert.equal(first.headers.get("ratelimit-remaining"), "0");
+
+    const blocked = await app.request(
+      "https://os-learn-api.workers.dev/api/modules",
+      { headers: { Origin: origin } },
+      env,
+    );
+    assert.equal(blocked.status, 429);
+    assert.equal(blocked.headers.get("access-control-allow-origin"), origin);
+    assert.ok(blocked.headers.get("retry-after"));
+    assert.equal(blocked.headers.get("ratelimit-limit"), "1");
+  });
+
+  it("enforces HTTPS redirects on allowed hosts, 426 otherwise, and exempts health & loopback", async () => {
+    const { app, env } = makeTestApp();
+
+    const healthHttp = await app.request("http://api.example.com/api/health", {}, env);
+    assert.equal(healthHttp.status, 200);
+
+    const localHttp = await app.request("http://localhost:8787/api/modules", {}, env);
+    assert.equal(localHttp.status, 200);
+
+    const localCfHttp = await app.request(
+      "http://127.0.0.1:8788/api/modules",
+      { headers: { "cf-connecting-ip": "127.0.0.1" } },
+      env,
+    );
+    assert.equal(localCfHttp.status, 200);
+
+    const spoofedLocalHttp = await app.request(
+      "http://127.0.0.1:8788/api/modules",
+      { headers: { "cf-connecting-ip": "203.0.113.10" } },
+      env,
+    );
+    assert.equal(spoofedLocalHttp.status, 426);
+
+    const redirectRes = await app.request("http://api.example.com/api/modules?x=1", {}, env);
+    assert.equal(redirectRes.status, 301);
+    assert.equal(redirectRes.headers.get("location"), "https://api.example.com/api/modules?x=1");
+
+    const evilRes = await app.request("http://evil.example/api/modules", {}, env);
+    assert.equal(evilRes.status, 426);
+  });
+
+  it("verifies HS256 auth and admin RBAC, rejects oversized bodies, and sets cookie consent", async () => {
+    const { app, env } = makeTestApp();
+
+    const unauth = await app.request("https://os-learn-api.workers.dev/api/auth/me", {}, env);
+    assert.equal(unauth.status, 401);
+
+    const learnerToken = jwt.sign(
+      { sub: "user-1", email: "learner@example.com", app_metadata: { role: "learner" } },
+      JWT_SECRET,
+      { algorithm: "HS256", audience: "authenticated", issuer: `${SUPABASE_URL}/auth/v1` },
+    );
+    const meRes = await app.request(
+      "https://os-learn-api.workers.dev/api/auth/me",
+      { headers: { Authorization: `Bearer ${learnerToken}` } },
+      env,
+    );
+    assert.equal(meRes.status, 200);
+    const me = (await meRes.json()) as { user: { id: string } };
+    assert.equal(me.user.id, "user-1");
+
+    const nonAdminRes = await app.request(
+      "https://os-learn-api.workers.dev/api/admin/overview",
+      { headers: { Authorization: `Bearer ${learnerToken}` } },
+      env,
+    );
+    assert.equal(nonAdminRes.status, 403);
+
+    const adminToken = jwt.sign(
+      { sub: "admin-1", email: "admin@example.com", app_metadata: { role: "admin" } },
+      JWT_SECRET,
+      { algorithm: "HS256", audience: "authenticated", issuer: `${SUPABASE_URL}/auth/v1` },
+    );
+    const adminRes = await app.request(
+      "https://os-learn-api.workers.dev/api/admin/system",
+      { headers: { Authorization: `Bearer ${adminToken}` } },
+      env,
+    );
+    assert.equal(adminRes.status, 200);
+    const sys = (await adminRes.json()) as { build: { source: string; commitShort: string | null } };
+    assert.equal(sys.build.source, "cloudflare");
+    assert.equal(sys.build.commitShort, "ver-abc");
+
+    const consentRes = await app.request(
+      "https://os-learn-api.workers.dev/api/privacy/cookie-consent",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          visitorId: "visitor-12345678",
+          essential: true,
+          preferences: true,
+          analytics: false,
+          action: "custom",
+        }),
+      },
+      env,
+    );
+    assert.equal(consentRes.status, 201);
+    const setCookieHeader = consentRes.headers.get("set-cookie") ?? "";
+    assert.match(setCookieHeader, /os_learn_cookie_consent=/);
+    assert.match(setCookieHeader, /Max-Age=31536000/);
+    assert.match(setCookieHeader, /Secure/);
+
+    const hugePayload = JSON.stringify({ padding: "a".repeat(260 * 1024) });
+    const hugeRes = await app.request(
+      "https://os-learn-api.workers.dev/api/privacy/cookie-consent",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: hugePayload,
+      },
+      env,
+    );
+    assert.equal(hugeRes.status, 413);
+  });
+
+  it("supports optional graceful EmailService and Resend HTTP adapter", async () => {
+    const disabled = new EmailService();
+    assert.equal(disabled.isConfigured, false);
+    await disabled.sendWelcomeEmail({ to: "a@example.com", name: "Ada" });
+
+    const calls: Array<{ url: string; init: RequestInit }> = [];
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      calls.push({ url: String(input), init: init ?? {} });
+      return new Response(JSON.stringify({ id: "mail-1" }), { status: 200 });
+    }) as typeof fetch;
+
+    try {
+      const resend = createResendSender({
+        apiKey: "re_test_key",
+        fromEmail: "noreply@example.com",
+        fromName: "OS.learn",
+      });
+      await resend({
+        to: "ada@example.com",
+        subject: "Hello",
+        text: "World",
+        html: "<p>World</p>",
+      });
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0].url, "https://api.resend.com/emails");
+      assert.equal(calls[0].init.method, "POST");
+      const headers = calls[0].init.headers as Record<string, string>;
+      assert.equal(headers.Authorization, "Bearer re_test_key");
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+});

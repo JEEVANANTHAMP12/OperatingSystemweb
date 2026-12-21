@@ -1,5 +1,4 @@
-import jwt from "jsonwebtoken";
-import jwksClient, { type JwksClient } from "jwks-rsa";
+import { createRemoteJWKSet, decodeProtectedHeader, jwtVerify } from "jose";
 
 export type TokenPayload = {
   sub?: unknown;
@@ -21,51 +20,54 @@ export type TokenVerifier = {
 };
 
 const AUDIENCE = "authenticated";
-const HS_ALGORITHMS: jwt.Algorithm[] = ["HS256"];
-const ASYMMETRIC_ALGORITHMS: jwt.Algorithm[] = ["RS256", "ES256"];
+const ASYMMETRIC_ALGORITHMS = ["RS256", "ES256"];
+const textEncoder = new TextEncoder();
 
 export function createTokenVerifier(options: TokenVerifierOptions): TokenVerifier {
-  const secret = options.secret ?? null;
-  const issuer = options.issuer ?? null;
+  const secret = options.secret?.trim() || null;
+  const secretKey = secret ? textEncoder.encode(secret) : null;
+  const issuer = options.issuer?.trim() || null;
   const jwksUri =
-    options.jwksUri ??
+    options.jwksUri?.trim() ||
     (issuer ? `${issuer.replace(/\/$/, "")}/.well-known/jwks.json` : null);
-  const jwks: JwksClient | null = jwksUri
-    ? jwksClient({ jwksUri, cache: true, rateLimit: true })
-    : null;
+
+  let jwks: ReturnType<typeof createRemoteJWKSet> | null = null;
+  if (jwksUri) {
+    try {
+      jwks = createRemoteJWKSet(new URL(jwksUri));
+    } catch {
+      jwks = null;
+    }
+  }
 
   return {
-    isConfigured: Boolean(secret || jwks),
+    isConfigured: Boolean(secretKey || jwks),
     async verify(token: string): Promise<TokenPayload> {
       try {
-        const decoded = jwt.decode(token, { complete: true });
-        if (!decoded || typeof decoded === "string") {
-          throw new Error("Invalid token format.");
-        }
-
-        const alg = decoded.header.alg;
-        const kid = decoded.header.kid;
-        const verifyOptions: jwt.VerifyOptions = {
+        const header = decodeProtectedHeader(token);
+        const alg = header.alg;
+        const verifyOptions = {
           audience: AUDIENCE,
           ...(issuer ? { issuer } : {}),
         };
 
         if (alg === "HS256") {
-          if (!secret) {
+          if (!secretKey) {
             throw new Error("Symmetric JWT secret is not configured.");
           }
-          return jwt.verify(token, secret, {
+          const { payload } = await jwtVerify(token, secretKey, {
             ...verifyOptions,
-            algorithms: HS_ALGORITHMS,
-          }) as TokenPayload;
+            algorithms: ["HS256"],
+          });
+          return payload as TokenPayload;
         }
 
-        if (jwks && kid) {
-          const signingKey = await jwks.getSigningKey(kid);
-          return jwt.verify(token, signingKey.getPublicKey(), {
+        if (alg && ASYMMETRIC_ALGORITHMS.includes(alg) && jwks && header.kid) {
+          const { payload } = await jwtVerify(token, jwks, {
             ...verifyOptions,
             algorithms: ASYMMETRIC_ALGORITHMS,
-          }) as TokenPayload;
+          });
+          return payload as TokenPayload;
         }
 
         throw new Error("Unsupported token algorithm or missing key id.");

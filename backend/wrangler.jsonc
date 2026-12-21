@@ -1,0 +1,58 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "os-learn-api",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-21",
+  "compatibility_flags": ["nodejs_compat"],
+  // Explicit placement matching Supabase project region (AWS ap-south-1, Mumbai).
+  "placement": {
+    "region": "aws:ap-south-1"
+  },
+  // Structured logs and traces for production debugging in the Cloudflare dashboard.
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  },
+  "version_metadata": {
+    "binding": "CF_VERSION_METADATA"
+  },
+  // Keeps free-tier Supabase active (pauses after 7 days idle). No 10-min ping needed.
+  "triggers": {
+    "crons": ["0 6 * * 1,4"]
+  },
+  // Non-secret runtime config. Secrets MUST be set via `npx wrangler secret put`:
+  //   SUPABASE_URL              (required in production)
+  //   SUPABASE_ANON_KEY         (required in production)
+  //   SUPABASE_SERVICE_ROLE_KEY (required in production)
+  //   SUPABASE_JWT_SECRET       (optional; only for legacy HS256 projects)
+  //   RESEND_API_KEY            (optional; HTTPS email API)
+  //   RESEND_FROM_EMAIL         (optional; verified sender email for Resend)
+  "secrets": {
+    "required": [
+      "SUPABASE_URL",
+      "SUPABASE_ANON_KEY",
+      "SUPABASE_SERVICE_ROLE_KEY"
+    ]
+  },
+  "vars": {
+    "ENVIRONMENT": "production",
+    "FORCE_HTTPS": "true",
+    "APP_URL": "https://operatingsystemlearn.vercel.app",
+    "CORS_ORIGINS": "https://operatingsystemlearn.vercel.app",
+    "API_PUBLIC_HOSTS": "os-learn-api.os-learn-backend.workers.dev",
+    "EMAIL_FROM_NAME": "OS.learn",
+    "RATE_LIMIT_ENABLED": "true",
+    "RATE_LIMIT_WINDOW_MS": "60000",
+    "RATE_LIMIT_GLOBAL": "300",
+    "RATE_LIMIT_AUTH": "30",
+    "RATE_LIMIT_WRITE": "60",
+    "RATE_LIMIT_HEALTH": "120"
+  }
+}

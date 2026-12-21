@@ -1,0 +1,13 @@
+# Local secrets for `npm run dev:worker --workspace @os-learn/backend`.
+# Copy to `backend/.dev.vars` (gitignored). Never commit real values.
+
+SUPABASE_URL="https://YOUR-PROJECT.supabase.co"
+SUPABASE_ANON_KEY="YOUR-ANON-PUBLIC-KEY"
+SUPABASE_SERVICE_ROLE_KEY="YOUR-SERVICE-ROLE-SECRET"
+
+# Optional: only needed for Supabase projects using legacy HS256 JWTs.
+# SUPABASE_JWT_SECRET="YOUR-SUPABASE-JWT-SECRET"
+
+# Optional: HTTPS email provider (Resend) for welcome, progress, and admin emails.
+# RESEND_API_KEY="re_xxxxxxxxxxxxxxxxx"
+# RESEND_FROM_EMAIL="noreply@yourdomain.com"

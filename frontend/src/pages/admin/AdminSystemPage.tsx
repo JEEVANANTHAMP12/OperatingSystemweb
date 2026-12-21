@@ -408,7 +408,9 @@ export function AdminSystemPage() {
                     <p className="text-xs font-semibold">
                       {system.build.source === "render"
                         ? "Backend (Render)"
-                        : "Backend"}
+                        : system.build.source === "cloudflare"
+                          ? "Backend (Cloudflare Workers)"
+                          : "Backend"}
                     </p>
                     <Badge variant="outline" className="text-[10px]">
                       {system.build.environment}

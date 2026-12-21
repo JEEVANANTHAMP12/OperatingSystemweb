@@ -3,14 +3,20 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "build": "tsc",
-    "build:backend": "tsc",
+    "generate:content": "node scripts/bundle-content.mjs",
+    "build": "npm run generate:content && tsc",
+    "build:backend": "npm run generate:content && tsc",
+    "build:worker": "npm run generate:content && wrangler deploy --dry-run",
+    "cf-typegen": "wrangler types",
+    "dev:worker": "npm run generate:content && wrangler dev",
+    "deploy:worker": "npm run generate:content && wrangler deploy",
     "start": "node dist/index.js",
     "start:backend": "node dist/index.js",
     "start:dev": "tsx watch src/index.ts",
     "start:prod": "node dist/index.js",
     "test": "node --import tsx --test tests/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.worker.json --noEmit",
+    "typecheck:worker": "tsc -p tsconfig.worker.json --noEmit"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
@@ -19,6 +25,8 @@
     "express": "^4.21.2",
     "express-rate-limit": "^8.7.5",
     "helmet": "^8.3.0",
+    "hono": "^5.0.4",
+    "jose": "^6.3.1",
     "jsonwebtoken": "^9.0.3",
     "jwks-rsa": "^4.1.0",
     "nodemailer": "^10.6.7",
@@ -31,6 +39,7 @@
     "@types/node": "^22",
     "@types/nodemailer": "^8.0.2",
     "tsx": "^4.19.2",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "wrangler": "^4.176.1"
   }
 }

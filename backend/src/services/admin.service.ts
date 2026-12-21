@@ -101,7 +101,7 @@ export type AdminBuildInfo = {
   version: string;
   nodeVersion: string;
   uptimeSeconds: number;
-  source: "render" | "vercel" | "git" | "unknown";
+  source: "render" | "vercel" | "cloudflare" | "git" | "unknown";
 };
 
 export type AdminOverview = {
@@ -264,9 +264,11 @@ function pct(part: number, whole: number): number {
 }
 
 function buildInfo(): AdminBuildInfo {
-  const renderCommit = process.env.RENDER_GIT_COMMIT ?? null;
-  const vercelCommit = process.env.VERCEL_GIT_COMMIT_SHA ?? null;
-  const genericCommit = process.env.GIT_COMMIT ?? null;
+  const hasProcess = typeof process !== "undefined";
+  const env: Record<string, string | undefined> = hasProcess ? process.env : {};
+  const renderCommit = env.RENDER_GIT_COMMIT ?? null;
+  const vercelCommit = env.VERCEL_GIT_COMMIT_SHA ?? null;
+  const genericCommit = env.GIT_COMMIT ?? null;
   const commit = renderCommit ?? vercelCommit ?? genericCommit;
   const source: AdminBuildInfo["source"] = renderCommit
     ? "render"
@@ -279,23 +281,71 @@ function buildInfo(): AdminBuildInfo {
   return {
     commit,
     commitShort: commit ? commit.slice(0, 7) : null,
-    environment: process.env.NODE_ENV ?? "development",
+    environment: env.NODE_ENV ?? "development",
     startedAt: PROCESS_STARTED_AT,
-    version: process.env.npm_package_version ?? "0.1.0",
-    nodeVersion: process.version,
-    uptimeSeconds: Math.round(process.uptime()),
+    version: env.npm_package_version ?? "0.1.0",
+    nodeVersion: hasProcess && typeof process.version === "string" ? process.version : "workers",
+    uptimeSeconds: hasProcess && typeof process.uptime === "function" ? Math.round(process.uptime()) : 0,
     source,
   };
 }
 
+export type AdminRuntimeInfo = {
+  supabaseUrl?: string | null;
+  environment?: string;
+  nodeVersion?: string;
+  version?: string;
+  port?: number;
+  source?: AdminBuildInfo["source"];
+  commit?: string | null;
+  startedAtMs?: number;
+};
+
 export class AdminService {
+  private readonly startedAtMs: number;
+  private readonly startedAtIso: string;
+
   constructor(
     private readonly supabase: SupabaseService,
     private readonly presence: PresenceService,
     private readonly modules: ModulesService,
     private readonly lessons: LessonsService,
     private readonly logs: RequestLogService,
-  ) {}
+    private readonly runtime: AdminRuntimeInfo = {},
+  ) {
+    this.startedAtMs = runtime.startedAtMs ?? Date.now();
+    this.startedAtIso = new Date(this.startedAtMs).toISOString();
+  }
+
+  private resolveBuildInfo(): AdminBuildInfo {
+    const base = buildInfo();
+    const commit = this.runtime.commit ?? base.commit;
+    return {
+      commit,
+      commitShort: commit ? commit.slice(0, 7) : null,
+      environment: this.runtime.environment ?? base.environment,
+      startedAt: this.runtime.startedAtMs ? this.startedAtIso : base.startedAt,
+      version: this.runtime.version ?? base.version,
+      nodeVersion: this.runtime.nodeVersion ?? base.nodeVersion,
+      uptimeSeconds: this.runtime.startedAtMs
+        ? Math.max(0, Math.round((Date.now() - this.startedAtMs) / 1000))
+        : base.uptimeSeconds,
+      source: this.runtime.source ?? base.source,
+    };
+  }
+
+  private resolveSupabaseHost(): string | null {
+    const url =
+      this.runtime.supabaseUrl !== undefined
+        ? this.runtime.supabaseUrl
+        : config.supabaseUrl;
+    if (!url) return null;
+    try {
+      return new URL(url).host;
+    } catch {
+      return null;
+    }
+  }
 
   private tableProbeCache: { at: number; value: TableProbeResult } | null = null;
   private tableProbeInflight: Promise<TableProbeResult> | null = null;
@@ -392,14 +442,8 @@ export class AdminService {
 
     const okTables = tables.items.filter((t) => t.status === "ok").length;
 
-    let host: string | null = null;
-    if (config.supabaseUrl) {
-      try {
-        host = new URL(config.supabaseUrl).host;
-      } catch {
-        host = null;
-      }
-    }
+    const host = this.resolveSupabaseHost();
+    const build = this.resolveBuildInfo();
 
     const modulesTable = tables.items.find((t) => t.name === "modules");
     const lessonsTable = tables.items.find((t) => t.name === "lessons");
@@ -418,14 +462,14 @@ export class AdminService {
 
     return {
       generatedAt: new Date().toISOString(),
-      environment: process.env.NODE_ENV ?? "development",
+      environment: build.environment,
       curriculumSource: "code",
       api: {
         status: "operational",
-        uptimeSeconds: Math.round(process.uptime()),
-        nodeVersion: process.version,
-        version: process.env.npm_package_version ?? "0.1.0",
-        port: config.port,
+        uptimeSeconds: build.uptimeSeconds,
+        nodeVersion: build.nodeVersion,
+        version: build.version,
+        port: this.runtime.port ?? config.port,
         databaseConfigured: this.supabase.isAdminConfigured,
       },
       database: {
@@ -461,7 +505,7 @@ export class AdminService {
         modules: moduleCount,
         lessons: lessonCount,
       },
-      build: buildInfo(),
+      build,
     };
   }
 
@@ -773,17 +817,10 @@ export class AdminService {
       this.listAuthUsers(),
     ]);
 
-    let host: string | null = null;
-    if (config.supabaseUrl) {
-      try {
-        host = new URL(config.supabaseUrl).host;
-      } catch {
-        host = null;
-      }
-    }
+    const host = this.resolveSupabaseHost();
+    const build = this.resolveBuildInfo();
 
     const okTables = tables.items.filter((t) => t.status === "ok").length;
-    const build = buildInfo();
     const logsSummary = this.logs.summary();
 
     const checks: AdminSystem["checks"] = [
@@ -834,13 +871,13 @@ export class AdminService {
 
     return {
       generatedAt: new Date().toISOString(),
-      environment: process.env.NODE_ENV ?? "development",
+      environment: build.environment,
       api: {
         status: "operational",
         uptimeSeconds: build.uptimeSeconds,
         nodeVersion: build.nodeVersion,
         version: build.version,
-        port: config.port,
+        port: this.runtime.port ?? config.port,
         databaseConfigured: this.supabase.isAdminConfigured,
         startedAt: build.startedAt,
         commit: build.commit,

@@ -13,6 +13,7 @@ import { ChallengesService } from "./services/challenges.service";
 import { CertificationsService } from "./services/certifications.service";
 import { BadgesService } from "./services/badges.service";
 import { EmailService, OnboardingEmailService } from "./services/email.service";
+import { createSmtpSender } from "./services/smtp-sender";
 import { PresenceService } from "./services/presence.service";
 import { CookieConsentService } from "./services/privacy.service";
 import { AdminService } from "./services/admin.service";
@@ -170,10 +171,13 @@ export function createApp(options: CreateAppOptions = {}): Application {
   const challenges = new ChallengesService(supabase, cache);
   const certifications = new CertificationsService(supabase, lessons);
   const badges = new BadgesService(supabase);
+  const smtpSender =
+    process.env.NODE_ENV === "test" ? null : createSmtpSender(config.smtp);
   const emailService =
     options.emailService ??
     (process.env.NODE_ENV === "test"
       ? new EmailService({
+          appUrl: config.appUrl,
           smtp: {
             host: null,
             port: 465,
@@ -183,7 +187,12 @@ export function createApp(options: CreateAppOptions = {}): Application {
             fromName: "OS.learn",
           },
         })
-      : new EmailService());
+      : new EmailService({
+          appUrl: config.appUrl,
+          smtp: config.smtp,
+          sender: smtpSender?.sender,
+          verify: smtpSender?.verify,
+        }));
   const onboardingEmails =
     options.onboardingEmails ??
     new OnboardingEmailService(supabase, emailService);

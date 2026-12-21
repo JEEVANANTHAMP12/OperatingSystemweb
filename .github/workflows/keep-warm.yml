@@ -63,7 +63,7 @@ jobs:
     steps:
       - name: Wake Render API and verify health
         env:
-          HEALTH_URL: ${{ vars.RENDER_HEALTH_URL || 'https://operatingsystemweb.onrender.com/api/health' }}
+          HEALTH_URL: ${{ vars.API_HEALTH_URL || 'https://os-learn-api.os-learn-backend.workers.dev/api/health' }}
         run: |
           set -uo pipefail
 

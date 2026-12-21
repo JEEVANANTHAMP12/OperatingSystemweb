@@ -1,6 +1,3 @@
-import nodemailer, { type Transporter } from "nodemailer";
-
-import { config } from "../config";
 import type { AuthenticatedUser } from "../types/entities";
 import type { SupabaseService } from "./supabase.service";
 
@@ -21,6 +18,51 @@ export type SmtpConfig = {
   fromEmail: string | null;
   fromName: string;
 };
+
+export type ResendConfig = {
+  apiKey: string | null;
+  fromEmail: string | null;
+  fromName: string;
+};
+
+/**
+ * Pure Web Fetch email adapter for Resend (https://resend.com/docs/api-reference/emails/send-email).
+ * Runs natively on Cloudflare Workers without Node SMTP sockets.
+ */
+export function createResendSender(options: {
+  apiKey: string;
+  fromEmail: string;
+  fromName?: string;
+}): MailSender {
+  const cleanName = (options.fromName ?? "OS.learn").replace(/["\r\n]+/g, "").trim();
+  const from = cleanName
+    ? `${cleanName} <${options.fromEmail}>`
+    : options.fromEmail;
+
+  return async (message: MailMessage): Promise<void> => {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${options.apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from,
+        to: [message.to],
+        subject: message.subject,
+        text: message.text,
+        html: message.html,
+      }),
+    });
+
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      throw new Error(
+        `Email API failed with HTTP ${response.status}${detail ? `: ${detail.slice(0, 200)}` : ""}`,
+      );
+    }
+  };
+}
 
 function escapeHtml(value: string): string {
   return value
@@ -69,71 +111,65 @@ function renderEmailShell(title: string, bodyHtml: string): string {
 </html>`;
 }
 
+const DEFAULT_SMTP_STATUS: SmtpConfig = {
+  host: null,
+  port: 465,
+  user: null,
+  pass: null,
+  fromEmail: null,
+  fromName: "OS.learn",
+};
+
 export class EmailService {
-  private transporter: Transporter | null = null;
   private readonly smtp: SmtpConfig;
   private readonly appUrl: string;
   private readonly sender?: MailSender;
+  private readonly verifier?: () => Promise<void>;
 
   constructor(options?: {
     smtp?: SmtpConfig;
+    resend?: ResendConfig;
     appUrl?: string;
     sender?: MailSender;
+    verify?: () => Promise<void>;
   }) {
-    this.smtp = options?.smtp ?? config.smtp;
-    this.appUrl = (options?.appUrl ?? config.appUrl).replace(/\/+$/, "");
-    this.sender = options?.sender;
+    if (options?.sender) {
+      this.sender = options.sender;
+      this.verifier = options.verify;
+      this.smtp = options.smtp ?? DEFAULT_SMTP_STATUS;
+    } else if (options?.resend?.apiKey && options.resend.fromEmail) {
+      this.sender = createResendSender({
+        apiKey: options.resend.apiKey,
+        fromEmail: options.resend.fromEmail,
+        fromName: options.resend.fromName,
+      });
+      this.smtp = {
+        host: "api.resend.com",
+        port: 443,
+        user: null,
+        pass: null,
+        fromEmail: options.resend.fromEmail,
+        fromName: options.resend.fromName,
+      };
+    } else {
+      this.smtp = options?.smtp ?? DEFAULT_SMTP_STATUS;
+    }
+
+    this.appUrl = (
+      options?.appUrl ?? "https://operatingsystemlearn.vercel.app"
+    ).replace(/\/+$/, "");
   }
 
   get isConfigured(): boolean {
-    if (this.sender) return true;
-    return Boolean(
-      this.smtp.host &&
-        this.smtp.user &&
-        this.smtp.pass &&
-        this.smtp.fromEmail,
-    );
-  }
-
-  private getTransporter(): Transporter {
-    if (this.transporter) return this.transporter;
-    if (!this.smtp.host || !this.smtp.user || !this.smtp.pass) {
-      throw new Error("SMTP is not configured.");
-    }
-    this.transporter = nodemailer.createTransport({
-      host: this.smtp.host,
-      port: this.smtp.port,
-      secure: this.smtp.port === 465,
-      auth: {
-        user: this.smtp.user,
-        pass: this.smtp.pass,
-      },
-    });
-    return this.transporter;
+    return Boolean(this.sender);
   }
 
   async sendMail(message: MailMessage): Promise<void> {
-    if (!this.isConfigured) {
+    if (!this.sender) {
       return;
     }
 
-    if (this.sender) {
-      await this.sender(message);
-      return;
-    }
-
-    const fromAddress = this.smtp.fromEmail ?? this.smtp.user ?? "";
-    const from = this.smtp.fromName
-      ? `"${this.smtp.fromName.replace(/"/g, "")}" <${fromAddress}>`
-      : fromAddress;
-
-    await this.getTransporter().sendMail({
-      from,
-      to: message.to,
-      subject: message.subject,
-      text: message.text,
-      html: message.html,
-    });
+    await this.sender(message);
   }
 
   async sendWelcomeEmail(params: { to: string; name: string }): Promise<void> {
@@ -263,10 +299,11 @@ export class EmailService {
 
   async verifyConnection(): Promise<void> {
     if (!this.isConfigured) {
-      throw new Error("SMTP is not configured.");
+      throw new Error("Email provider is not configured.");
     }
-    if (this.sender) return;
-    await this.getTransporter().verify();
+    if (this.verifier) {
+      await this.verifier();
+    }
   }
 
   async sendCustomEmail(params: {
@@ -323,8 +360,6 @@ export class OnboardingEmailService {
     let claimedRow = data as { id: string; full_name: string | null } | null;
 
     if (!error && !claimedRow) {
-      // A brand-new user's profile row may not exist yet if /me/welcome races
-      // ahead of the signup trigger or initial /users/me bootstrap.
       const profilesTable = admin.from("profiles") as unknown as {
         select?: (...args: unknown[]) => unknown;
         upsert?: (...args: unknown[]) => Promise<{ error: unknown }>;
@@ -376,7 +411,6 @@ export class OnboardingEmailService {
       await this.emailService.sendWelcomeEmail({ to: user.email, name });
       return { sent: true };
     } catch (err) {
-      // Clear the claim so a subsequent login/request can retry delivery.
       await admin
         .from("profiles")
         .update({ welcome_email_sent_at: null })
@@ -402,7 +436,6 @@ export class OnboardingEmailService {
       return { sent: false };
     }
 
-    // Guarantee the welcome email is always sent before the first-progress email.
     await this.ensureWelcomeEmail(user);
 
     const admin = this.supabase.getAdminClient();
@@ -454,7 +487,7 @@ export class OnboardingEmailService {
     fullName?: string | null;
   }): Promise<{ sent: boolean }> {
     if (!this.emailService.isConfigured) {
-      throw new Error("SMTP is not configured.");
+      throw new Error("Email provider is not configured.");
     }
 
     const name =
@@ -493,7 +526,7 @@ export class OnboardingEmailService {
     totalXp: number;
   }): Promise<{ sent: boolean }> {
     if (!this.emailService.isConfigured) {
-      throw new Error("SMTP is not configured.");
+      throw new Error("Email provider is not configured.");
     }
 
     const name =

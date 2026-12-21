@@ -1,6 +1,8 @@
 import dotenv from "dotenv";
 
-dotenv.config();
+if (typeof process !== "undefined" && process.versions?.node) {
+  dotenv.config();
+}
 
 function optionalEnv(key: string): string | null {
   const value = process.env[key]?.trim();

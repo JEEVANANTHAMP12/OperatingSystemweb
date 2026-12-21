@@ -3,7 +3,7 @@ export type LogLevel = "info" | "warn" | "error";
 export type LogFields = Record<string, unknown>;
 
 function emit(level: LogLevel, event: string, fields: LogFields = {}): void {
-  if (process.env.NODE_ENV === "test" && level === "info") {
+  if (typeof process !== "undefined" && process.env?.NODE_ENV === "test" && level === "info") {
     return;
   }
 
