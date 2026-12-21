@@ -341,4 +341,59 @@ describe("Cloudflare Worker Hono app", () => {
     assert.equal(authBlocked.status, 429);
     assert.equal(authBlocked.headers.get("cache-control"), "no-store");
   });
+
+  it("proxies k-anonymity HIBP prefixes with Add-Padding, validates input, and handles upstream failure", async () => {
+    const { app, env } = makeTestApp();
+
+    const invalidRes = await app.request(
+      "https://os-learn-api.workers.dev/api/security/pwned-range/zzzz",
+      {},
+      env,
+    );
+    assert.equal(invalidRes.status, 400);
+
+    const calls: Array<{ url: string; headers: Headers }> = [];
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      calls.push({ url: String(input), headers: new Headers(init?.headers) });
+      return new Response("1E4C9B93F3F0682250B6CF8331B7EE68FD8:3861493\r\n", {
+        status: 200,
+      });
+    }) as typeof fetch;
+
+    try {
+      const okRes = await app.request(
+        "https://os-learn-api.workers.dev/api/security/pwned-range/5baa6",
+        {},
+        env,
+      );
+      assert.equal(okRes.status, 200);
+      assert.equal(okRes.headers.get("cache-control"), "public, max-age=86400");
+      assert.equal(okRes.headers.get("ratelimit-limit"), "30");
+      assert.match(await okRes.text(), /1E4C9B93F3F0682250B6CF8331B7EE68FD8:3861493/);
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0].url, "https://api.pwnedpasswords.com/range/5BAA6");
+      assert.equal(calls[0].headers.get("add-padding"), "true");
+
+      globalThis.fetch = (async () => new Response("rate limited", { status: 429 })) as typeof fetch;
+      const upstreamErr = await app.request(
+        "https://os-learn-api.workers.dev/api/security/pwned-range/5baa6",
+        {},
+        env,
+      );
+      assert.equal(upstreamErr.status, 502);
+
+      globalThis.fetch = (async () => {
+        throw new Error("network down");
+      }) as typeof fetch;
+      const fetchFail = await app.request(
+        "https://os-learn-api.workers.dev/api/security/pwned-range/5baa6",
+        {},
+        env,
+      );
+      assert.equal(fetchFail.status, 503);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
 });

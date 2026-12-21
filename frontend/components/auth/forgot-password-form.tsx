@@ -16,12 +16,25 @@ import {
   PasswordRequirementsList,
 } from "@/components/auth/auth-feedback";
 import { PasswordInput } from "@/components/auth/password-input";
+import {
+  TurnstileWidget,
+  type TurnstileWidgetHandle,
+} from "@/components/auth/turnstile-widget";
+import {
+  getTurnstilePendingMessage,
+  isTurnstileEnabled,
+  type TurnstileStatus,
+} from "@/lib/turnstile";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/lib/auth-context";
 import type { AuthFormState } from "@/lib/auth-types";
+import {
+  BREACHED_PASSWORD_MESSAGE,
+  checkPwnedPassword,
+} from "@/lib/pwned-password";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { forgotPasswordSchema, resetPasswordSchema } from "@/lib/validation";
@@ -49,12 +62,19 @@ export function ForgotPasswordForm({
   const [confirmPassword, setConfirmPassword] = useState("");
   const [state, setState] = useState<AuthFormState>({});
   const [pending, setPending] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaStatus, setCaptchaStatus] =
+    useState<TurnstileStatus>("loading");
+  const requestTurnstileRef = useRef<TurnstileWidgetHandle>(null);
+  const resendTurnstileRef = useRef<TurnstileWidgetHandle>(null);
 
   const onStepChangeRef = useRef(onStepChange);
   const prevInitialStepRef = useRef(initialStep);
   const prevInitialEmailRef = useRef(initialEmail);
 
   function changeStep(nextStep: PasswordResetStep) {
+    setCaptchaToken(null);
+    setCaptchaStatus("loading");
     setStep(nextStep);
   }
 
@@ -97,7 +117,7 @@ export function ForgotPasswordForm({
   const passwordError = state.fieldErrors?.password?.[0];
   const confirmPasswordError = state.fieldErrors?.confirmPassword?.[0];
 
-  async function sendRecoveryOtp(targetEmail: string) {
+  async function sendRecoveryOtp(targetEmail: string, token: string | null) {
     const supabase = createClient();
     if (!supabase) {
       setState({
@@ -107,7 +127,10 @@ export function ForgotPasswordForm({
       return false;
     }
 
-    const { error } = await supabase.auth.resetPasswordForEmail(targetEmail);
+    const { error } = await supabase.auth.resetPasswordForEmail(
+      targetEmail,
+      token ? { captchaToken: token } : undefined,
+    );
 
     if (error) {
       setState({ error: error.message });
@@ -126,12 +149,21 @@ export function ForgotPasswordForm({
       return;
     }
 
+    if (isTurnstileEnabled && !captchaToken) {
+      setState({ error: getTurnstilePendingMessage(captchaStatus) });
+      return;
+    }
+
     setPending(true);
     setState({});
 
     try {
-      const sent = await sendRecoveryOtp(parsed.data.email);
-      if (!sent) return;
+      const sent = await sendRecoveryOtp(parsed.data.email, captchaToken);
+      if (!sent) {
+        requestTurnstileRef.current?.reset();
+        setCaptchaToken(null);
+        return;
+      }
 
       setEmail(parsed.data.email);
       setCode("");
@@ -140,6 +172,8 @@ export function ForgotPasswordForm({
         message: `We sent a password reset code to ${parsed.data.email}.`,
       });
     } catch (error) {
+      requestTurnstileRef.current?.reset();
+      setCaptchaToken(null);
       setState({
         error:
           error instanceof Error
@@ -221,11 +255,16 @@ export function ForgotPasswordForm({
       return;
     }
 
+    if (isTurnstileEnabled && !captchaToken) {
+      setState({ error: getTurnstilePendingMessage(captchaStatus) });
+      return;
+    }
+
     setPending(true);
     setState({});
 
     try {
-      const sent = await sendRecoveryOtp(email);
+      const sent = await sendRecoveryOtp(email, captchaToken);
       if (!sent) return;
 
       setCode("");
@@ -238,6 +277,8 @@ export function ForgotPasswordForm({
             : "Unable to resend the reset code. Please try again.",
       });
     } finally {
+      resendTurnstileRef.current?.reset();
+      setCaptchaToken(null);
       setPending(false);
     }
   }
@@ -264,6 +305,14 @@ export function ForgotPasswordForm({
     setState({});
 
     try {
+      const pwned = await checkPwnedPassword(parsed.data.password);
+      if (pwned.breached) {
+        setState({
+          fieldErrors: { password: [BREACHED_PASSWORD_MESSAGE] },
+        });
+        return;
+      }
+
       const { error } = await supabase.auth.updateUser({
         password: parsed.data.password,
       });
@@ -503,7 +552,15 @@ export function ForgotPasswordForm({
           </Button>
         </form>
 
-        <div className="flex flex-col items-center gap-1.5 text-sm">
+        <div className="flex flex-col items-center gap-2 text-sm">
+          <TurnstileWidget
+            key="verify-resend"
+            ref={resendTurnstileRef}
+            action="password_reset"
+            theme="auto"
+            onToken={setCaptchaToken}
+            onStatusChange={setCaptchaStatus}
+          />
           <Button
             type="button"
             variant="ghost"
@@ -573,6 +630,15 @@ export function ForgotPasswordForm({
           </p>
         ) : null}
       </div>
+
+      <TurnstileWidget
+        key="request-reset"
+        ref={requestTurnstileRef}
+        action="password_reset"
+        theme="auto"
+        onToken={setCaptchaToken}
+        onStatusChange={setCaptchaStatus}
+      />
 
       <AuthErrorMessage message={state.error} />
       <AuthStatusMessage message={state.message} />

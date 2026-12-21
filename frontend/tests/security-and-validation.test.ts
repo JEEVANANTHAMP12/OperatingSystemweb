@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import curriculumManifest from "../content/curriculum.json";
 import { getApiBaseUrl } from "../lib/api";
+import { checkPwnedPassword } from "../lib/pwned-password";
 import { safeRedirectPath } from "../lib/redirect";
 import { isHttpsUrl } from "../lib/url";
 import {
@@ -125,5 +126,45 @@ describe("Frontend security & validation", () => {
     expect(calculateLevel(100)).toBe(2);
     expect(xpForNextLevel(55)).toBe(45);
     expect(levelProgressPct(55)).toBeCloseTo(55);
+  });
+
+  it("checks breached passwords via k-anonymity 5-char prefix and fails open on errors", async () => {
+    vi.stubEnv("VITE_API_URL", "https://api.example.com");
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal("fetch", fetchMock);
+
+    // SHA-1("password") = 5BAA61E4C9B93F3F0682250B6CF8331B7EE68FD8
+    fetchMock.mockResolvedValueOnce(
+      new Response("1E4C9B93F3F0682250B6CF8331B7EE68FD8:12345\r\n", {
+        status: 200,
+      }),
+    );
+    const hit = await checkPwnedPassword("password");
+    expect(hit).toEqual({ breached: true, count: 12345 });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.example.com/api/security/pwned-range/5BAA6",
+      expect.objectContaining({ method: "GET", credentials: "omit" }),
+    );
+
+    // Zero-count padding entry must NOT be flagged as breached.
+    fetchMock.mockResolvedValueOnce(
+      new Response("1E4C9B93F3F0682250B6CF8331B7EE68FD8:0\r\n", {
+        status: 200,
+      }),
+    );
+    expect(await checkPwnedPassword("password")).toEqual({
+      breached: false,
+      count: 0,
+    });
+
+    // Upstream failure fails open.
+    fetchMock.mockResolvedValueOnce(new Response("error", { status: 503 }));
+    expect(await checkPwnedPassword("password")).toEqual({
+      breached: false,
+      count: 0,
+    });
+
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 });

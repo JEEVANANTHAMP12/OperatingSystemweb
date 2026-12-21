@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import {
   AlertCircle,
   Check,
@@ -15,6 +15,15 @@ import {
   useSearchParams,
 } from "react-router-dom";
 
+import {
+  TurnstileWidget,
+  type TurnstileWidgetHandle,
+} from "@/components/auth/turnstile-widget";
+import {
+  getTurnstilePendingMessage,
+  isTurnstileEnabled,
+  type TurnstileStatus,
+} from "@/lib/turnstile";
 import { useAuth } from "@/lib/auth-context";
 import type { AuthFormState } from "@/lib/auth-types";
 import { safeRedirectPath } from "@/lib/redirect";
@@ -154,6 +163,10 @@ export function LoginPage() {
   const [rememberMe, setRememberMe] = useState(true);
   const [state, setState] = useState<AuthFormState>({ error: initialError });
   const [pending, setPending] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaStatus, setCaptchaStatus] =
+    useState<TurnstileStatus>("loading");
+  const turnstileRef = useRef<TurnstileWidgetHandle>(null);
 
   if (!loading && user) {
     const defaultTarget = isAdmin ? "/admin" : "/dashboard";
@@ -186,6 +199,11 @@ export function LoginPage() {
       return;
     }
 
+    if (isTurnstileEnabled && !captchaToken) {
+      setState({ error: getTurnstilePendingMessage(captchaStatus) });
+      return;
+    }
+
     setPending(true);
     setState({});
 
@@ -193,9 +211,12 @@ export function LoginPage() {
       const { data, error } = await supabase.auth.signInWithPassword({
         email: parsed.data.email,
         password: parsed.data.password,
+        ...(captchaToken ? { options: { captchaToken } } : {}),
       });
 
       if (error) {
+        turnstileRef.current?.reset();
+        setCaptchaToken(null);
         setState({ error: error.message });
         return;
       }
@@ -210,6 +231,8 @@ export function LoginPage() {
         { replace: true },
       );
     } catch (error) {
+      turnstileRef.current?.reset();
+      setCaptchaToken(null);
       setState({
         error:
           error instanceof Error
@@ -354,6 +377,14 @@ export function LoginPage() {
                 Keep me logged in on this device
               </span>
             </label>
+
+            <TurnstileWidget
+              ref={turnstileRef}
+              action="login"
+              theme="light"
+              onToken={setCaptchaToken}
+              onStatusChange={setCaptchaStatus}
+            />
 
             <ErrorBanner message={state.error} />
 

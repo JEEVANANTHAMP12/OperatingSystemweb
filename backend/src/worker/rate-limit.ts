@@ -44,6 +44,7 @@ export function classifyRequest(
   }
   if (
     pathname.startsWith("/api/auth/") ||
+    pathname.startsWith("/api/security/") ||
     pathname.startsWith("/api/presence/") ||
     pathname.startsWith("/api/admin/") ||
     pathname.startsWith("/api/certifications/verify/")

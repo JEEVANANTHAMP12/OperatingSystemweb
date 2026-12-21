@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   AlertCircle,
@@ -16,6 +16,15 @@ import {
   PasswordRequirementsList,
 } from "@/components/auth/auth-feedback";
 import { PasswordInput } from "@/components/auth/password-input";
+import {
+  TurnstileWidget,
+  type TurnstileWidgetHandle,
+} from "@/components/auth/turnstile-widget";
+import {
+  getTurnstilePendingMessage,
+  isTurnstileEnabled,
+  type TurnstileStatus,
+} from "@/lib/turnstile";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import {
@@ -26,6 +35,10 @@ import {
 import { Input } from "@/components/ui/input";
 import type { AuthFormState } from "@/lib/auth-types";
 import { triggerWelcomeEmail } from "@/lib/api-service";
+import {
+  BREACHED_PASSWORD_MESSAGE,
+  checkPwnedPassword,
+} from "@/lib/pwned-password";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { registerSchema } from "@/lib/validation";
@@ -49,6 +62,11 @@ export function RegisterForm({
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [pending, setPending] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaStatus, setCaptchaStatus] =
+    useState<TurnstileStatus>("loading");
+  const signupTurnstileRef = useRef<TurnstileWidgetHandle>(null);
+  const resendTurnstileRef = useRef<TurnstileWidgetHandle>(null);
 
   const email = controlledEmail ?? internalEmail;
   const setEmail = (next: string) => {
@@ -61,6 +79,8 @@ export function RegisterForm({
   const passwordError = state.fieldErrors?.password?.[0];
 
   function changeStep(nextStep: RegistrationStep) {
+    setCaptchaToken(null);
+    setCaptchaStatus("loading");
     setStep(nextStep);
     onStepChange(nextStep);
   }
@@ -83,17 +103,35 @@ export function RegisterForm({
       return;
     }
 
+    if (isTurnstileEnabled && !captchaToken) {
+      setState({ error: getTurnstilePendingMessage(captchaStatus) });
+      return;
+    }
+
     setPending(true);
     setState({});
 
     try {
+      const pwned = await checkPwnedPassword(parsed.data.password);
+      if (pwned.breached) {
+        setState({
+          fieldErrors: { password: [BREACHED_PASSWORD_MESSAGE] },
+        });
+        return;
+      }
+
       const { data, error } = await supabase.auth.signUp({
         email: parsed.data.email,
         password: parsed.data.password,
-        options: { data: { full_name: parsed.data.name } },
+        options: {
+          data: { full_name: parsed.data.name },
+          ...(captchaToken ? { captchaToken } : {}),
+        },
       });
 
       if (error) {
+        signupTurnstileRef.current?.reset();
+        setCaptchaToken(null);
         setState({ error: error.message });
         return;
       }
@@ -105,6 +143,8 @@ export function RegisterForm({
       }
 
       if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        signupTurnstileRef.current?.reset();
+        setCaptchaToken(null);
         setState({
           error:
             "An account with this email already exists. Try signing in instead.",
@@ -121,6 +161,8 @@ export function RegisterForm({
         message: `We sent a verification code to ${parsed.data.email}.`,
       });
     } catch (error) {
+      signupTurnstileRef.current?.reset();
+      setCaptchaToken(null);
       setState({
         error:
           error instanceof Error
@@ -196,6 +238,11 @@ export function RegisterForm({
       return;
     }
 
+    if (isTurnstileEnabled && !captchaToken) {
+      setState({ error: getTurnstilePendingMessage(captchaStatus) });
+      return;
+    }
+
     setPending(true);
     setState({});
 
@@ -203,6 +250,7 @@ export function RegisterForm({
       const { error } = await supabase.auth.resend({
         type: "signup",
         email,
+        ...(captchaToken ? { options: { captchaToken } } : {}),
       });
 
       if (error) {
@@ -220,6 +268,8 @@ export function RegisterForm({
             : "Unable to resend the code. Please try again.",
       });
     } finally {
+      resendTurnstileRef.current?.reset();
+      setCaptchaToken(null);
       setPending(false);
     }
   }
@@ -307,7 +357,15 @@ export function RegisterForm({
           </Button>
         </form>
 
-        <div className="flex flex-col items-center gap-1.5 text-sm">
+        <div className="flex flex-col items-center gap-2 text-sm">
+          <TurnstileWidget
+            key="legacy-resend"
+            ref={resendTurnstileRef}
+            action="resend_signup"
+            theme="auto"
+            onToken={setCaptchaToken}
+            onStatusChange={setCaptchaStatus}
+          />
           <Button
             type="button"
             variant="ghost"
@@ -453,6 +511,15 @@ export function RegisterForm({
           />
         </Field>
       </FieldGroup>
+
+      <TurnstileWidget
+        key="legacy-signup"
+        ref={signupTurnstileRef}
+        action="signup"
+        theme="auto"
+        onToken={setCaptchaToken}
+        onStatusChange={setCaptchaStatus}
+      />
 
       <AuthErrorMessage message={state.error} />
       <AuthStatusMessage message={state.message} />

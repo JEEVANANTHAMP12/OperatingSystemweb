@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import {
   AlertCircle,
   BookOpen,
@@ -19,9 +19,22 @@ import {
   useSearchParams,
 } from "react-router-dom";
 
+import {
+  TurnstileWidget,
+  type TurnstileWidgetHandle,
+} from "@/components/auth/turnstile-widget";
+import {
+  getTurnstilePendingMessage,
+  isTurnstileEnabled,
+  type TurnstileStatus,
+} from "@/lib/turnstile";
 import { triggerWelcomeEmail } from "@/lib/api-service";
 import { useAuth } from "@/lib/auth-context";
 import type { AuthFormState } from "@/lib/auth-types";
+import {
+  BREACHED_PASSWORD_MESSAGE,
+  checkPwnedPassword,
+} from "@/lib/pwned-password";
 import { safeRedirectPath } from "@/lib/redirect";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -229,6 +242,11 @@ export function RegisterPage() {
   const [termsError, setTermsError] = useState<string | undefined>();
   const [code, setCode] = useState("");
   const [pending, setPending] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaStatus, setCaptchaStatus] =
+    useState<TurnstileStatus>("loading");
+  const signupTurnstileRef = useRef<TurnstileWidgetHandle>(null);
+  const resendTurnstileRef = useRef<TurnstileWidgetHandle>(null);
 
   if (!loading && user) {
     const defaultTarget = isAdmin ? "/admin" : "/dashboard";
@@ -278,17 +296,35 @@ export function RegisterPage() {
       return;
     }
 
+    if (isTurnstileEnabled && !captchaToken) {
+      setState({ error: getTurnstilePendingMessage(captchaStatus) });
+      return;
+    }
+
     setPending(true);
     setState({});
 
     try {
+      const pwned = await checkPwnedPassword(parsed.data.password);
+      if (pwned.breached) {
+        setState({
+          fieldErrors: { password: [BREACHED_PASSWORD_MESSAGE] },
+        });
+        return;
+      }
+
       const { data, error } = await supabase.auth.signUp({
         email: parsed.data.email,
         password: parsed.data.password,
-        options: { data: { full_name: parsed.data.name } },
+        options: {
+          data: { full_name: parsed.data.name },
+          ...(captchaToken ? { captchaToken } : {}),
+        },
       });
 
       if (error) {
+        signupTurnstileRef.current?.reset();
+        setCaptchaToken(null);
         setState({ error: error.message });
         return;
       }
@@ -304,6 +340,8 @@ export function RegisterPage() {
         Array.isArray(data.user.identities) &&
         data.user.identities.length === 0
       ) {
+        signupTurnstileRef.current?.reset();
+        setCaptchaToken(null);
         setState({
           error:
             "An account with this email already exists. Try logging in instead.",
@@ -315,11 +353,15 @@ export function RegisterPage() {
       setEmail(parsed.data.email);
       setPassword("");
       setCode("");
+      setCaptchaToken(null);
+      setCaptchaStatus("loading");
       setStep("verify");
       setState({
         message: `We sent a verification code to ${parsed.data.email}.`,
       });
     } catch (error) {
+      signupTurnstileRef.current?.reset();
+      setCaptchaToken(null);
       setState({
         error:
           error instanceof Error
@@ -395,6 +437,11 @@ export function RegisterPage() {
       return;
     }
 
+    if (isTurnstileEnabled && !captchaToken) {
+      setState({ error: getTurnstilePendingMessage(captchaStatus) });
+      return;
+    }
+
     setPending(true);
     setState({});
 
@@ -402,6 +449,7 @@ export function RegisterPage() {
       const { error } = await supabase.auth.resend({
         type: "signup",
         email,
+        ...(captchaToken ? { options: { captchaToken } } : {}),
       });
 
       if (error) {
@@ -419,6 +467,8 @@ export function RegisterPage() {
             : "Unable to resend the code. Please try again.",
       });
     } finally {
+      resendTurnstileRef.current?.reset();
+      setCaptchaToken(null);
       setPending(false);
     }
   }
@@ -680,6 +730,15 @@ export function RegisterPage() {
                   <InlineError message={termsError} />
                 </div>
 
+                <TurnstileWidget
+                  key="signup"
+                  ref={signupTurnstileRef}
+                  action="signup"
+                  theme="light"
+                  onToken={setCaptchaToken}
+                  onStatusChange={setCaptchaStatus}
+                />
+
                 <ErrorBanner message={state.error} />
                 <StatusBanner message={state.message} />
 
@@ -785,7 +844,15 @@ export function RegisterPage() {
                 </button>
               </form>
 
-              <div className="flex flex-col items-center gap-2 pt-1">
+              <div className="flex flex-col items-center gap-3 pt-1">
+                <TurnstileWidget
+                  key="resend"
+                  ref={resendTurnstileRef}
+                  action="resend_signup"
+                  theme="light"
+                  onToken={setCaptchaToken}
+                  onStatusChange={setCaptchaStatus}
+                />
                 <button
                   type="button"
                   onClick={handleResend}
@@ -797,6 +864,8 @@ export function RegisterPage() {
                 <button
                   type="button"
                   onClick={() => {
+                    setCaptchaToken(null);
+                    setCaptchaStatus("loading");
                     setStep("details");
                     setCode("");
                     setState({});

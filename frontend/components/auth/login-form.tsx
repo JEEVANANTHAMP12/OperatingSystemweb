@@ -1,9 +1,18 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AlertCircle, ArrowRight, Loader2, Lock, Mail } from "lucide-react";
 
 import { AuthErrorMessage } from "@/components/auth/auth-feedback";
 import { PasswordInput } from "@/components/auth/password-input";
+import {
+  TurnstileWidget,
+  type TurnstileWidgetHandle,
+} from "@/components/auth/turnstile-widget";
+import {
+  getTurnstilePendingMessage,
+  isTurnstileEnabled,
+  type TurnstileStatus,
+} from "@/lib/turnstile";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -31,6 +40,10 @@ export function LoginForm({
   const [internalEmail, setInternalEmail] = useState(controlledEmail ?? "");
   const [state, setState] = useState<AuthFormState>({ error: initialError });
   const [pending, setPending] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaStatus, setCaptchaStatus] =
+    useState<TurnstileStatus>("loading");
+  const turnstileRef = useRef<TurnstileWidgetHandle>(null);
 
   const emailValue = controlledEmail ?? internalEmail;
   const emailError = state.fieldErrors?.email?.[0];
@@ -59,6 +72,11 @@ export function LoginForm({
       return;
     }
 
+    if (isTurnstileEnabled && !captchaToken) {
+      setState({ error: getTurnstilePendingMessage(captchaStatus) });
+      return;
+    }
+
     setPending(true);
     setState({});
 
@@ -66,9 +84,12 @@ export function LoginForm({
       const { data, error } = await supabase.auth.signInWithPassword({
         email: parsed.data.email,
         password: parsed.data.password,
+        ...(captchaToken ? { options: { captchaToken } } : {}),
       });
 
       if (error) {
+        turnstileRef.current?.reset();
+        setCaptchaToken(null);
         setState({ error: error.message });
         return;
       }
@@ -82,6 +103,8 @@ export function LoginForm({
         replace: true,
       });
     } catch (error) {
+      turnstileRef.current?.reset();
+      setCaptchaToken(null);
       setState({
         error:
           error instanceof Error
@@ -179,6 +202,14 @@ export function LoginForm({
             </p>
           ) : null}
         </Field>
+
+        <TurnstileWidget
+          ref={turnstileRef}
+          action="login"
+          theme="auto"
+          onToken={setCaptchaToken}
+          onStatusChange={setCaptchaStatus}
+        />
 
         <AuthErrorMessage message={state.error} />
       </FieldGroup>

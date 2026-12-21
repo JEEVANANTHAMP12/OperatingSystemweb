@@ -38,6 +38,7 @@ const MAX_JSON_BODY_BYTES = 256 * 1024;
 const ADMIN_ROLE_CACHE_TTL_MS = 60_000;
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 const HEALTH_PATHS = new Set(["/health", "/api/health"]);
+const PWNED_PREFIX_RE = /^[0-9A-Fa-f]{5}$/;
 
 type Variables = {
   services: WorkerServices;
@@ -563,6 +564,48 @@ export function createWorkerApp(options?: {
   };
   app.get("/health", handleHealth);
   app.get("/api/health", handleHealth);
+
+  // Public k-anonymity password breach range proxy (free HIBP replacement).
+  // Only a 5-character SHA-1 prefix is accepted; raw passwords never leave the browser.
+  app.get("/api/security/pwned-range/:prefix", async (c) => {
+    const rawPrefix = c.req.param("prefix");
+    if (!PWNED_PREFIX_RE.test(rawPrefix)) {
+      return c.json({ message: "Invalid hash prefix." }, 400);
+    }
+
+    const prefix = rawPrefix.toUpperCase();
+    try {
+      const upstream = await fetch(
+        `https://api.pwnedpasswords.com/range/${prefix}`,
+        {
+          headers: {
+            "Add-Padding": "true",
+            "User-Agent": "OS-Learn-Password-Check/1.0",
+          },
+          signal: AbortSignal.timeout(5_000),
+        },
+      );
+      if (!upstream.ok) {
+        logger.warn("security.pwned_upstream_error", {
+          requestId: c.var.requestId,
+          status: upstream.status,
+        });
+        return c.json({ message: "Password breach check unavailable." }, 502);
+      }
+
+      const body = await upstream.text();
+      return c.text(body, 200, {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "public, max-age=86400",
+      });
+    } catch (err) {
+      logger.warn("security.pwned_fetch_failed", {
+        requestId: c.var.requestId,
+        error: errorMessage(err, "Unknown error"),
+      });
+      return c.json({ message: "Password breach check unavailable." }, 503);
+    }
+  });
 
   // Auth (protected) — /api/auth/me
   app.get("/api/auth/me", requireAuth, (c) => {
