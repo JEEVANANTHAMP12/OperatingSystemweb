@@ -10,20 +10,8 @@ import {
   TrendingUp,
 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   AdminPageSkeleton,
-  Metric,
   PageHeading,
   StatusDot,
 } from "@/src/components/admin/AdminUi";
@@ -296,37 +284,36 @@ export function AdminEmailsPage() {
   const summary = data?.summary;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 font-['Nunito',system-ui,sans-serif]">
       <PageHeading
         title="Email Center"
         description="Inspect SMTP delivery health, send custom or broadcast emails, and manage learner onboarding emails."
         actions={
-          <div className="flex items-center gap-2">
+          <>
             {lastUpdated ? (
-              <span className="hidden text-[11px] text-muted-foreground sm:inline">
+              <span className="hidden text-[13px] font-semibold text-[#6b7280] dark:text-muted-foreground sm:inline">
                 Updated {formatRelative(lastUpdated.toISOString())}
               </span>
             ) : null}
-            <Button
-              variant="outline"
-              size="sm"
+            <button
+              type="button"
               disabled={refreshing}
               onClick={() => void load({ manual: true })}
-              className="h-10 rounded-[10px] border-[#e5e7eb] bg-white px-4 font-['Nunito',system-ui,sans-serif] text-[14px] font-extrabold text-[#1f2430] hover:bg-[#f6f7f9] dark:border-border dark:bg-card dark:text-foreground"
+              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[10px] border border-solid border-[#e5e7eb] bg-white px-4 text-[14px] font-extrabold text-[#1f2430] transition-colors hover:bg-[#f6f7f9] disabled:opacity-60 dark:border-border dark:bg-card dark:text-foreground dark:hover:bg-muted"
             >
               <RefreshCw
                 className={cn("size-3.5", refreshing && "animate-spin")}
               />
               Refresh
-            </Button>
-          </div>
+            </button>
+          </>
         }
       />
 
       {error ? (
         <div
           role="alert"
-          className="flex items-center gap-2 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-xs text-destructive"
+          className="flex items-center gap-2 rounded-[12px] border border-[#fecdca] bg-[#fef3f2] px-4 py-3 text-[13px] font-bold text-[#b42318]"
         >
           <CircleAlert className="size-4 shrink-0" />
           <span>{error}</span>
@@ -335,77 +322,101 @@ export function AdminEmailsPage() {
 
       {/* KPI Metrics */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="rounded-[16px] border-[#e5e7eb] bg-white shadow-none dark:border-border dark:bg-card">
-          <CardContent className="pt-5">
-            <Metric
-              label="Total Accounts"
-              value={formatNumber(summary?.totalUsers ?? 0)}
-              hint="All registered users"
-            />
-          </CardContent>
-        </Card>
-        <Card className="rounded-[16px] border-[#e5e7eb] bg-white shadow-none dark:border-border dark:bg-card">
-          <CardContent className="pt-5">
-            <Metric
-              label="Welcome Emails Sent"
-              value={formatNumber(summary?.welcomeSentCount ?? 0)}
-              hint="Delivered onboarding messages"
-            />
-          </CardContent>
-        </Card>
-        <Card className="rounded-[16px] border-[#e5e7eb] bg-white shadow-none dark:border-border dark:bg-card">
-          <CardContent className="pt-5">
-            <Metric
-              label="Welcome Pending"
-              value={formatNumber(summary?.welcomePendingCount ?? 0)}
-              hint="Awaiting welcome email"
-            />
-          </CardContent>
-        </Card>
-        <Card className="rounded-[16px] border-[#e5e7eb] bg-white shadow-none dark:border-border dark:bg-card">
-          <CardContent className="pt-5">
-            <Metric
-              label="Progress Emails Sent"
-              value={formatNumber(summary?.progressSentCount ?? 0)}
-              hint={`${formatNumber(summary?.progressPendingCount ?? 0)} active pending`}
-            />
-          </CardContent>
-        </Card>
+        <div className="rounded-[16px] border border-solid border-[#e5e7eb] bg-white p-5 dark:border-border dark:bg-card">
+          <p className="text-[13.5px] font-bold text-[#6b7280] dark:text-muted-foreground">
+            Total accounts
+          </p>
+          <p className="mt-2 text-[28px] font-extrabold leading-[34px] tabular-nums text-[#1f2430] dark:text-foreground">
+            {formatNumber(summary?.totalUsers ?? 0)}
+          </p>
+          <p className="mt-1 text-[13px] font-semibold text-[#6b7280] dark:text-muted-foreground">
+            All registered users
+          </p>
+        </div>
+        <div className="rounded-[16px] border border-solid border-[#e5e7eb] bg-white p-5 dark:border-border dark:bg-card">
+          <p className="text-[13.5px] font-bold text-[#6b7280] dark:text-muted-foreground">
+            Welcome emails sent
+          </p>
+          <p className="mt-2 text-[28px] font-extrabold leading-[34px] tabular-nums text-[#1f2430] dark:text-foreground">
+            {formatNumber(summary?.welcomeSentCount ?? 0)}
+          </p>
+          <p className="mt-1 text-[13px] font-semibold text-[#6b7280] dark:text-muted-foreground">
+            Delivered onboarding messages
+          </p>
+        </div>
+        <div className="rounded-[16px] border border-solid border-[#e5e7eb] bg-white p-5 dark:border-border dark:bg-card">
+          <p className="text-[13.5px] font-bold text-[#6b7280] dark:text-muted-foreground">
+            Welcome pending
+          </p>
+          <p className="mt-2 text-[28px] font-extrabold leading-[34px] tabular-nums text-[#1f2430] dark:text-foreground">
+            {formatNumber(summary?.welcomePendingCount ?? 0)}
+          </p>
+          <p className="mt-1 text-[13px] font-semibold text-[#6b7280] dark:text-muted-foreground">
+            Awaiting welcome email
+          </p>
+        </div>
+        <div className="rounded-[16px] border border-solid border-[#e5e7eb] bg-white p-5 dark:border-border dark:bg-card">
+          <p className="text-[13.5px] font-bold text-[#6b7280] dark:text-muted-foreground">
+            Progress emails sent
+          </p>
+          <p className="mt-2 text-[28px] font-extrabold leading-[34px] tabular-nums text-[#1f2430] dark:text-foreground">
+            {formatNumber(summary?.progressSentCount ?? 0)}
+          </p>
+          <p className="mt-1 text-[13px] font-semibold text-[#6b7280] dark:text-muted-foreground">
+            {formatNumber(summary?.progressPendingCount ?? 0)} active pending
+          </p>
+        </div>
       </div>
 
       {/* SMTP Config + Composer */}
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid gap-5 lg:grid-cols-12">
         {/* SMTP Status & Verification */}
-        <Card className="lg:col-span-5">
-          <CardHeader>
-            <div className="flex items-center justify-between gap-2">
-              <CardTitle className="text-base">SMTP Configuration</CardTitle>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-secondary px-2.5 py-0.5 text-[11px] font-medium">
-                <StatusDot tone={smtp?.configured ? "ok" : "warn"} />
-                {smtp?.configured ? "Configured" : "Not configured"}
-              </span>
+        <div className="rounded-[16px] border border-solid border-[#e5e7eb] bg-white p-5 sm:p-6 lg:col-span-5 dark:border-border dark:bg-card">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h2 className="font-['Nunito',system-ui,sans-serif] text-[18px] font-extrabold text-[#1f2430] dark:text-foreground">
+                SMTP Configuration
+              </h2>
+              <p className="mt-0.5 text-[13px] font-semibold text-[#6b7280] dark:text-muted-foreground">
+                Live mail transport settings from the backend environment.
+              </p>
             </div>
-            <CardDescription>
-              Live mail transport settings from the backend environment.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <dl className="grid grid-cols-2 gap-3 rounded-xl border border-border/70 bg-muted/30 p-3.5 text-xs">
+            <span
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1.5 rounded-[8px] px-2.5 py-1 text-[11.5px] font-extrabold",
+                smtp?.configured
+                  ? "bg-[#eefbe3] text-[#2b6b00] dark:bg-emerald-500/20 dark:text-emerald-300"
+                  : "bg-[#fff4d6] text-[#8a5a00] dark:bg-amber-500/20 dark:text-amber-200",
+              )}
+            >
+              <StatusDot tone={smtp?.configured ? "ok" : "warn"} />
+              {smtp?.configured ? "Configured" : "Not configured"}
+            </span>
+          </div>
+
+          <div className="mt-5 space-y-4">
+            <dl className="grid grid-cols-2 gap-3 rounded-[12px] border border-solid border-[#eef0f3] bg-[#f6f7f9] p-4 dark:border-border dark:bg-muted/40">
               <div>
-                <dt className="text-muted-foreground">Host</dt>
-                <dd className="mt-0.5 truncate font-mono font-medium">
+                <dt className="text-[12px] font-bold text-[#6b7280] dark:text-muted-foreground">
+                  Host
+                </dt>
+                <dd className="mt-0.5 truncate font-['DM_Mono','JetBrains_Mono',monospace] text-[13px] font-medium text-[#1f2430] dark:text-foreground">
                   {smtp?.host ?? "—"}
                 </dd>
               </div>
               <div>
-                <dt className="text-muted-foreground">Port</dt>
-                <dd className="mt-0.5 font-mono font-medium">
+                <dt className="text-[12px] font-bold text-[#6b7280] dark:text-muted-foreground">
+                  Port
+                </dt>
+                <dd className="mt-0.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[13px] font-medium text-[#1f2430] dark:text-foreground">
                   {smtp?.port ?? "—"}
                 </dd>
               </div>
               <div className="col-span-2">
-                <dt className="text-muted-foreground">Sender</dt>
-                <dd className="mt-0.5 truncate font-mono font-medium">
+                <dt className="text-[12px] font-bold text-[#6b7280] dark:text-muted-foreground">
+                  Sender
+                </dt>
+                <dd className="mt-0.5 truncate font-['DM_Mono','JetBrains_Mono',monospace] text-[13px] font-medium text-[#1f2430] dark:text-foreground">
                   {smtp?.fromEmail
                     ? `${smtp.fromName} <${smtp.fromEmail}>`
                     : "Not set"}
@@ -414,24 +425,26 @@ export function AdminEmailsPage() {
             </dl>
 
             <div className="space-y-2">
-              <Label htmlFor="smtp-test-to" className="text-xs">
+              <label
+                htmlFor="smtp-test-to"
+                className="block text-[13px] font-bold text-[#1f2430] dark:text-foreground"
+              >
                 Send test email
-              </Label>
+              </label>
               <div className="flex gap-2">
-                <Input
+                <input
                   id="smtp-test-to"
                   type="email"
                   placeholder="admin@example.com"
                   value={testTo}
                   onChange={(e) => setTestTo(e.target.value)}
-                  className="h-9 text-xs"
+                  className="h-10 min-w-0 flex-1 rounded-[10px] border border-solid border-[#e5e7eb] bg-[#f6f7f9] px-3 text-[14px] font-semibold text-[#1f2430] outline-none placeholder:text-[#6b7280] focus:border-[#58cc02] focus:bg-white dark:border-border dark:bg-muted dark:text-foreground"
                 />
-                <Button
+                <button
                   type="button"
-                  size="sm"
                   disabled={testing || !smtp?.configured}
                   onClick={() => void handleTestSmtp()}
-                  className="shrink-0"
+                  className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] bg-[#58cc02] px-4 text-[13.5px] font-extrabold text-[#173a00] transition-colors hover:bg-[#61d800] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {testing ? (
                     <Loader2 className="size-3.5 animate-spin" />
@@ -439,15 +452,15 @@ export function AdminEmailsPage() {
                     <Send className="size-3.5" />
                   )}
                   {testing ? "Testing…" : "Test"}
-                </Button>
+                </button>
               </div>
               {testFeedback ? (
                 <p
                   className={cn(
-                    "flex items-center gap-1.5 text-xs",
+                    "flex items-center gap-1.5 text-[13px] font-bold",
                     testFeedback.ok
-                      ? "text-emerald-600 dark:text-emerald-400"
-                      : "text-destructive",
+                      ? "text-[#2b6b00] dark:text-emerald-400"
+                      : "text-[#b42318] dark:text-destructive",
                   )}
                 >
                   {testFeedback.ok ? (
@@ -459,364 +472,379 @@ export function AdminEmailsPage() {
                 </p>
               ) : null}
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
         {/* Compose / Broadcast */}
-        <Card ref={composerRef} className="lg:col-span-7">
-          <CardHeader>
-            <CardTitle className="text-base">Compose &amp; Broadcast</CardTitle>
-            <CardDescription>
+        <div
+          ref={composerRef}
+          className="rounded-[16px] border border-solid border-[#e5e7eb] bg-white p-5 sm:p-6 lg:col-span-7 dark:border-border dark:bg-card"
+        >
+          <div>
+            <h2 className="font-['Nunito',system-ui,sans-serif] text-[18px] font-extrabold text-[#1f2430] dark:text-foreground">
+              Compose &amp; Broadcast
+            </h2>
+            <p className="mt-0.5 text-[13px] font-semibold text-[#6b7280] dark:text-muted-foreground">
               Send a direct email, broadcast an announcement to all learners, or
               trigger pending welcome emails.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={(e) => void handleSendEmail(e)} className="space-y-4">
-              <div className="flex flex-wrap gap-2">
-                {(
-                  [
-                    { id: "single", label: "Single recipient" },
-                    { id: "all_learners", label: "All learners" },
-                    { id: "pending_welcome", label: "Pending welcomes" },
-                    { id: "pending_progress", label: "Pending progress" },
-                    { id: "all_progress", label: "Progress report (all)" },
-                  ] as const
-                ).map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setMode(item.id);
-                      setSendFeedback(null);
-                    }}
-                    className={cn(
-                      "cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
-                      mode === item.id
-                        ? "bg-primary text-primary-foreground shadow-xs"
-                        : "border border-border bg-secondary/60 text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
+            </p>
+          </div>
 
-              {mode === "single" ? (
-                <div className="space-y-1.5">
-                  <Label htmlFor="email-to" className="text-xs">
-                    Recipient email
-                  </Label>
-                  <Input
-                    id="email-to"
-                    type="email"
-                    required
-                    placeholder="learner@example.com"
-                    value={recipient}
-                    onChange={(e) => setRecipient(e.target.value)}
-                    className="h-9 text-xs"
-                  />
-                </div>
-              ) : null}
-
-              {mode === "pending_welcome" ||
-              mode === "pending_progress" ||
-              mode === "all_progress" ? (
-                <div className="rounded-xl border border-border/70 bg-muted/30 p-3.5 text-xs text-muted-foreground">
-                  {mode === "pending_welcome" ? (
-                    <>
-                      Sends the standard OS.learn onboarding welcome email to all{" "}
-                      <strong className="text-foreground">
-                        {summary?.welcomePendingCount ?? 0}
-                      </strong>{" "}
-                      pending account(s) and marks them as delivered.
-                    </>
-                  ) : mode === "pending_progress" ? (
-                    <>
-                      Sends a personalized progress update email (lessons, challenges,
-                      and XP) to{" "}
-                      <strong className="text-foreground">
-                        {summary?.progressPendingCount ?? 0}
-                      </strong>{" "}
-                      active learner(s) whose progress email is still pending.
-                    </>
-                  ) : (
-                    <>
-                      Sends a live progress summary email (completed lessons,
-                      challenges solved, and total XP) to all non-admin learners and
-                      updates their progress email timestamp.
-                    </>
-                  )}
-                </div>
-              ) : (
-                <>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="email-subject" className="text-xs">
-                      Subject
-                    </Label>
-                    <Input
-                      id="email-subject"
-                      required
-                      maxLength={200}
-                      placeholder="New module unlocked on OS.learn"
-                      value={subject}
-                      onChange={(e) => setSubject(e.target.value)}
-                      className="h-9 text-xs"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="email-message" className="text-xs">
-                      Message
-                    </Label>
-                    <textarea
-                      id="email-message"
-                      required
-                      rows={4}
-                      maxLength={10000}
-                      placeholder="Write your message here..."
-                      value={message}
-                      onChange={(e) => setMessage(e.target.value)}
-                      className="w-full rounded-xl border border-input bg-background px-3 py-2 text-xs ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    />
-                  </div>
-                </>
-              )}
-
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <Button
-                  type="submit"
-                  size="sm"
-                  disabled={sending || !smtp?.configured}
-                >
-                  {sending ? (
-                    <Loader2 className="size-3.5 animate-spin" />
-                  ) : (
-                    <Send className="size-3.5" />
-                  )}
-                  {sending
-                    ? "Sending…"
-                    : mode === "pending_welcome"
-                      ? "Send Pending Welcomes"
-                      : mode === "pending_progress"
-                        ? "Send Pending Progress"
-                        : mode === "all_progress"
-                          ? "Send Progress Reports"
-                          : mode === "all_learners"
-                            ? "Broadcast to Learners"
-                            : "Send Email"}
-                </Button>
-
-                {sendFeedback ? (
-                  <p
-                    className={cn(
-                      "flex items-center gap-1.5 text-xs",
-                      sendFeedback.ok
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : "text-destructive",
-                    )}
-                  >
-                    {sendFeedback.ok ? (
-                      <CheckCircle2 className="size-3.5 shrink-0" />
-                    ) : (
-                      <CircleAlert className="size-3.5 shrink-0" />
-                    )}
-                    <span>{sendFeedback.message}</span>
-                  </p>
-                ) : null}
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* User Email Delivery Table */}
-      <Card>
-        <CardHeader>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <CardTitle className="text-base">User Email Status</CardTitle>
-              <CardDescription>
-                View onboarding email delivery and resend or compose directly.
-              </CardDescription>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  type="search"
-                  placeholder="Search user or email..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="h-8 w-52 pl-8 text-xs"
-                />
-              </div>
+          <form
+            onSubmit={(e) => void handleSendEmail(e)}
+            className="mt-5 space-y-4"
+          >
+            <div className="flex flex-wrap gap-2">
               {(
                 [
-                  { id: "all", label: "All" },
-                  { id: "welcome_sent", label: "Welcome Sent" },
-                  { id: "welcome_pending", label: "Welcome Pending" },
-                  { id: "progress_sent", label: "Progress Sent" },
-                  { id: "progress_pending", label: "Progress Pending" },
+                  { id: "single", label: "Single recipient" },
+                  { id: "all_learners", label: "All learners" },
+                  { id: "pending_welcome", label: "Pending welcomes" },
+                  { id: "pending_progress", label: "Pending progress" },
+                  { id: "all_progress", label: "Progress report (all)" },
                 ] as const
-              ).map((tab) => (
+              ).map((item) => (
                 <button
-                  key={tab.id}
+                  key={item.id}
                   type="button"
-                  onClick={() => setFilter(tab.id)}
+                  onClick={() => {
+                    setMode(item.id);
+                    setSendFeedback(null);
+                  }}
                   className={cn(
-                    "cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors",
-                    filter === tab.id
-                      ? "bg-foreground text-background"
-                      : "bg-secondary text-muted-foreground hover:text-foreground",
+                    "cursor-pointer rounded-[10px] px-3.5 py-1.5 text-[12.5px] font-extrabold transition-colors",
+                    mode === item.id
+                      ? "bg-[#eefbe3] text-[#2b6b00] dark:bg-emerald-500/20 dark:text-emerald-300"
+                      : "border border-solid border-[#e5e7eb] bg-white text-[#4b5263] hover:bg-[#f6f7f9] hover:text-[#1f2430] dark:border-border dark:bg-card dark:text-muted-foreground dark:hover:bg-muted dark:hover:text-foreground",
                   )}
                 >
-                  {tab.label}
+                  {item.label}
                 </button>
               ))}
             </div>
-          </div>
-        </CardHeader>
 
-        <CardContent>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-border text-[11px] uppercase tracking-wider text-muted-foreground">
-                  <th className="py-2.5 pr-4 font-medium">User</th>
-                  <th className="px-4 py-2.5 font-medium">Role</th>
-                  <th className="px-4 py-2.5 font-medium">Welcome Email</th>
-                  <th className="px-4 py-2.5 font-medium">Progress Email</th>
-                  <th className="py-2.5 pl-4 text-right font-medium">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/60">
-                {filteredUsers.map((row) => {
-                  const isBusy = welcomingUserId === row.id;
-                  const isProgressBusy = progressUserId === row.id;
-                  const hasActivity =
-                    row.completedLessons > 0 || row.completedChallenges > 0;
-                  return (
-                    <tr key={row.id} className="hover:bg-muted/30">
-                      <td className="py-3 pr-4">
-                        <p className="font-medium text-foreground">
-                          {row.fullName || "Unnamed user"}
-                        </p>
-                        <p className="text-[11px] text-muted-foreground">
-                          {row.email ?? "No email"}
-                        </p>
-                      </td>
-                      <td className="px-4 py-3">
-                        <Badge
-                          variant={row.isAdmin ? "default" : "secondary"}
-                          className="text-[10px]"
+            {mode === "single" ? (
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="email-to"
+                  className="block text-[13px] font-bold text-[#1f2430] dark:text-foreground"
+                >
+                  Recipient email
+                </label>
+                <input
+                  id="email-to"
+                  type="email"
+                  required
+                  placeholder="learner@example.com"
+                  value={recipient}
+                  onChange={(e) => setRecipient(e.target.value)}
+                  className="h-10 w-full rounded-[10px] border border-solid border-[#e5e7eb] bg-[#f6f7f9] px-3 text-[14px] font-semibold text-[#1f2430] outline-none placeholder:text-[#6b7280] focus:border-[#58cc02] focus:bg-white dark:border-border dark:bg-muted dark:text-foreground"
+                />
+              </div>
+            ) : null}
+
+            {mode === "pending_welcome" ||
+            mode === "pending_progress" ||
+            mode === "all_progress" ? (
+              <div className="rounded-[12px] border border-solid border-[#eef0f3] bg-[#f6f7f9] p-4 text-[13.5px] font-semibold text-[#4b5263] dark:border-border dark:bg-muted/40 dark:text-muted-foreground">
+                {mode === "pending_welcome" ? (
+                  <>
+                    Sends the standard OS.learn onboarding welcome email to all{" "}
+                    <strong className="font-extrabold text-[#1f2430] dark:text-foreground">
+                      {summary?.welcomePendingCount ?? 0}
+                    </strong>{" "}
+                    pending account(s) and marks them as delivered.
+                  </>
+                ) : mode === "pending_progress" ? (
+                  <>
+                    Sends a personalized progress update email (lessons, challenges,
+                    and XP) to{" "}
+                    <strong className="font-extrabold text-[#1f2430] dark:text-foreground">
+                      {summary?.progressPendingCount ?? 0}
+                    </strong>{" "}
+                    active learner(s) whose progress email is still pending.
+                  </>
+                ) : (
+                  <>
+                    Sends a live progress summary email (completed lessons,
+                    challenges solved, and total XP) to all non-admin learners and
+                    updates their progress email timestamp.
+                  </>
+                )}
+              </div>
+            ) : (
+              <>
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="email-subject"
+                    className="block text-[13px] font-bold text-[#1f2430] dark:text-foreground"
+                  >
+                    Subject
+                  </label>
+                  <input
+                    id="email-subject"
+                    required
+                    maxLength={200}
+                    placeholder="New module unlocked on OS.learn"
+                    value={subject}
+                    onChange={(e) => setSubject(e.target.value)}
+                    className="h-10 w-full rounded-[10px] border border-solid border-[#e5e7eb] bg-[#f6f7f9] px-3 text-[14px] font-semibold text-[#1f2430] outline-none placeholder:text-[#6b7280] focus:border-[#58cc02] focus:bg-white dark:border-border dark:bg-muted dark:text-foreground"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="email-message"
+                    className="block text-[13px] font-bold text-[#1f2430] dark:text-foreground"
+                  >
+                    Message
+                  </label>
+                  <textarea
+                    id="email-message"
+                    required
+                    rows={4}
+                    maxLength={10000}
+                    placeholder="Write your message here..."
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    className="w-full rounded-[10px] border border-solid border-[#e5e7eb] bg-[#f6f7f9] px-3 py-2.5 text-[14px] font-semibold text-[#1f2430] outline-none placeholder:text-[#6b7280] focus:border-[#58cc02] focus:bg-white dark:border-border dark:bg-muted dark:text-foreground"
+                  />
+                </div>
+              </>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="submit"
+                disabled={sending || !smtp?.configured}
+                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[10px] bg-[#58cc02] px-4 text-[14px] font-extrabold text-[#173a00] transition-colors hover:bg-[#61d800] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {sending ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Send className="size-3.5" />
+                )}
+                {sending
+                  ? "Sending…"
+                  : mode === "pending_welcome"
+                    ? "Send Pending Welcomes"
+                    : mode === "pending_progress"
+                      ? "Send Pending Progress"
+                      : mode === "all_progress"
+                        ? "Send Progress Reports"
+                        : mode === "all_learners"
+                          ? "Broadcast to Learners"
+                          : "Send Email"}
+              </button>
+
+              {sendFeedback ? (
+                <p
+                  className={cn(
+                    "flex items-center gap-1.5 text-[13px] font-bold",
+                    sendFeedback.ok
+                      ? "text-[#2b6b00] dark:text-emerald-400"
+                      : "text-[#b42318] dark:text-destructive",
+                  )}
+                >
+                  {sendFeedback.ok ? (
+                    <CheckCircle2 className="size-3.5 shrink-0" />
+                  ) : (
+                    <CircleAlert className="size-3.5 shrink-0" />
+                  )}
+                  <span>{sendFeedback.message}</span>
+                </p>
+              ) : null}
+            </div>
+          </form>
+        </div>
+      </div>
+
+      {/* User Email Delivery Table */}
+      <div className="rounded-[16px] border border-solid border-[#e5e7eb] bg-white p-5 sm:p-6 dark:border-border dark:bg-card">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="font-['Nunito',system-ui,sans-serif] text-[18px] font-extrabold text-[#1f2430] dark:text-foreground">
+              User Email Status
+            </h2>
+            <p className="text-[13px] font-semibold text-[#6b7280] dark:text-muted-foreground">
+              View onboarding email delivery and resend or compose directly.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex h-10 items-center gap-2 rounded-[10px] border border-solid border-[#e5e7eb] bg-[#f6f7f9] px-3 focus-within:border-[#58cc02] focus-within:bg-white dark:border-border dark:bg-muted">
+              <Search className="size-4 shrink-0 text-[#6b7280]" />
+              <input
+                type="search"
+                placeholder="Search user or email..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-44 min-w-0 bg-transparent text-[14px] font-semibold text-[#1f2430] outline-none placeholder:text-[#6b7280] sm:w-52 dark:text-foreground"
+              />
+            </div>
+            {(
+              [
+                { id: "all", label: "All" },
+                { id: "welcome_sent", label: "Welcome Sent" },
+                { id: "welcome_pending", label: "Welcome Pending" },
+                { id: "progress_sent", label: "Progress Sent" },
+                { id: "progress_pending", label: "Progress Pending" },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setFilter(tab.id)}
+                className={cn(
+                  "cursor-pointer rounded-[10px] px-3 py-1.5 text-[12.5px] font-extrabold transition-colors",
+                  filter === tab.id
+                    ? "bg-[#eefbe3] text-[#2b6b00] dark:bg-emerald-500/20 dark:text-emerald-300"
+                    : "bg-[#f3f4f6] text-[#4b5263] hover:text-[#1f2430] dark:bg-muted dark:text-muted-foreground dark:hover:text-foreground",
+                )}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-5 overflow-x-auto">
+          <table className="w-full min-w-[780px] text-left">
+            <thead>
+              <tr className="border-b border-solid border-[#eef0f3] text-[12px] font-extrabold text-[#6b7280] dark:border-border dark:text-muted-foreground">
+                <th className="py-2.5 pr-4">User</th>
+                <th className="px-4 py-2.5">Role</th>
+                <th className="px-4 py-2.5">Welcome Email</th>
+                <th className="px-4 py-2.5">Progress Email</th>
+                <th className="py-2.5 pl-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#eef0f3] dark:divide-border">
+              {filteredUsers.map((row) => {
+                const isBusy = welcomingUserId === row.id;
+                const isProgressBusy = progressUserId === row.id;
+                const hasActivity =
+                  row.completedLessons > 0 || row.completedChallenges > 0;
+                return (
+                  <tr key={row.id} className="align-middle hover:bg-[#f6f7f9]/60 dark:hover:bg-muted/30">
+                    <td className="py-3.5 pr-4">
+                      <p className="text-[14px] font-extrabold text-[#1f2430] dark:text-foreground">
+                        {row.fullName || "Unnamed user"}
+                      </p>
+                      <p className="text-[12.5px] font-semibold text-[#6b7280] dark:text-muted-foreground">
+                        {row.email ?? "No email"}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <span
+                        className={cn(
+                          "rounded-[8px] px-2.5 py-0.5 text-[11.5px] font-extrabold",
+                          row.isAdmin
+                            ? "bg-[#f1eaff] text-[#5b2bb5] dark:bg-purple-500/20 dark:text-purple-200"
+                            : "bg-[#f3f4f6] text-[#4b5263] dark:bg-muted dark:text-muted-foreground",
+                        )}
+                      >
+                        {row.isAdmin ? "Admin" : "Learner"}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5 text-[13px] font-bold">
+                      {row.welcomeEmailSentAt ? (
+                        <span
+                          title={formatDateTime(row.welcomeEmailSentAt)}
+                          className="inline-flex items-center gap-1 text-[#2b6b00] dark:text-emerald-400"
                         >
-                          {row.isAdmin ? "Admin" : "Learner"}
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-3">
-                        {row.welcomeEmailSentAt ? (
+                          <CheckCircle2 className="size-3.5" />
+                          Sent {formatRelative(row.welcomeEmailSentAt)}
+                        </span>
+                      ) : (
+                        <span className="text-[#8a5a00] dark:text-amber-400">
+                          Pending
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <div className="text-[13px] font-bold">
+                        {row.progressEmailSentAt ? (
                           <span
-                            title={formatDateTime(row.welcomeEmailSentAt)}
-                            className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400"
+                            title={formatDateTime(row.progressEmailSentAt)}
+                            className="inline-flex items-center gap-1 text-sky-600 dark:text-sky-400"
                           >
                             <CheckCircle2 className="size-3.5" />
-                            Sent {formatRelative(row.welcomeEmailSentAt)}
+                            Sent {formatRelative(row.progressEmailSentAt)}
                           </span>
-                        ) : (
-                          <span className="text-amber-600 dark:text-amber-400">
+                        ) : hasActivity ? (
+                          <span className="text-[#8a5a00] dark:text-amber-400">
                             Pending
                           </span>
+                        ) : (
+                          <span className="font-semibold text-[#6b7280] dark:text-muted-foreground">
+                            Not started
+                          </span>
                         )}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div>
-                          {row.progressEmailSentAt ? (
-                            <span
-                              title={formatDateTime(row.progressEmailSentAt)}
-                              className="inline-flex items-center gap-1 text-sky-600 dark:text-sky-400"
-                            >
-                              <CheckCircle2 className="size-3.5" />
-                              Sent {formatRelative(row.progressEmailSentAt)}
-                            </span>
-                          ) : hasActivity ? (
-                            <span className="text-amber-600 dark:text-amber-400">
-                              Pending
-                            </span>
+                        <p className="mt-0.5 text-[12px] font-semibold tabular-nums text-[#6b7280] dark:text-muted-foreground">
+                          {row.completedLessons}/{row.totalLessons} lessons &middot;{" "}
+                          {row.totalXp} XP
+                        </p>
+                      </div>
+                    </td>
+                    <td className="py-3.5 pl-4 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={!row.email || !smtp?.configured || isBusy}
+                          onClick={() => void handleSendWelcome(row)}
+                          className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-[10px] border border-solid border-[#e5e7eb] bg-white px-3 text-[12.5px] font-extrabold text-[#1f2430] transition-colors hover:bg-[#f6f7f9] disabled:cursor-not-allowed disabled:opacity-50 dark:border-border dark:bg-card dark:text-foreground dark:hover:bg-muted"
+                        >
+                          {isBusy ? (
+                            <Loader2 className="size-3 animate-spin" />
                           ) : (
-                            <span className="text-muted-foreground">
-                              Not started
-                            </span>
+                            <Mail className="size-3" />
                           )}
-                          <p className="mt-0.5 text-[10px] text-muted-foreground">
-                            {row.completedLessons}/{row.totalLessons} lessons &middot;{" "}
-                            {row.totalXp} XP
-                          </p>
-                        </div>
-                      </td>
-                      <td className="py-3 pl-4 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="xs"
-                            disabled={!row.email || !smtp?.configured || isBusy}
-                            onClick={() => void handleSendWelcome(row)}
-                          >
-                            {isBusy ? (
-                              <Loader2 className="size-3 animate-spin" />
-                            ) : (
-                              <Mail className="size-3" />
-                            )}
-                            {row.welcomeEmailSentAt ? "Resend" : "Send Welcome"}
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="xs"
-                            disabled={
-                              !row.email || !smtp?.configured || isProgressBusy
-                            }
-                            onClick={() => void handleSendProgress(row)}
-                          >
-                            {isProgressBusy ? (
-                              <Loader2 className="size-3 animate-spin" />
-                            ) : (
-                              <TrendingUp className="size-3" />
-                            )}
-                            {row.progressEmailSentAt
-                              ? "Update Progress"
-                              : "Send Progress"}
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="xs"
-                            disabled={!row.email}
-                            onClick={() => handleQuickCompose(row)}
-                          >
-                            Compose
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-                {filteredUsers.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={5}
-                      className="py-8 text-center text-xs text-muted-foreground"
-                    >
-                      No matching users found.
+                          {row.welcomeEmailSentAt ? "Resend" : "Send Welcome"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={
+                            !row.email || !smtp?.configured || isProgressBusy
+                          }
+                          onClick={() => void handleSendProgress(row)}
+                          className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-[10px] border border-solid border-[#e5e7eb] bg-white px-3 text-[12.5px] font-extrabold text-[#1f2430] transition-colors hover:bg-[#f6f7f9] disabled:cursor-not-allowed disabled:opacity-50 dark:border-border dark:bg-card dark:text-foreground dark:hover:bg-muted"
+                        >
+                          {isProgressBusy ? (
+                            <Loader2 className="size-3 animate-spin" />
+                          ) : (
+                            <TrendingUp className="size-3" />
+                          )}
+                          {row.progressEmailSentAt
+                            ? "Update Progress"
+                            : "Send Progress"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!row.email}
+                          onClick={() => handleQuickCompose(row)}
+                          className="inline-flex h-8 cursor-pointer items-center rounded-[10px] px-2.5 text-[12.5px] font-extrabold text-[#4b5263] transition-colors hover:bg-[#f6f7f9] hover:text-[#1f2430] disabled:cursor-not-allowed disabled:opacity-50 dark:text-muted-foreground dark:hover:bg-muted dark:hover:text-foreground"
+                        >
+                          Compose
+                        </button>
+                      </div>
                     </td>
                   </tr>
-                ) : null}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
+                );
+              })}
+              {filteredUsers.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={5}
+                    className="py-8 text-center text-[14px] font-semibold text-[#6b7280] dark:text-muted-foreground"
+                  >
+                    No matching users found.
+                  </td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   );
 }

@@ -32,16 +32,16 @@ export function Metric({
   hint?: string;
 }) {
   return (
-    <div className="min-w-0">
-      <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+    <div className="min-w-0 font-['Nunito',system-ui,sans-serif]">
+      <p className="text-[12.5px] font-bold text-[#6b7280] dark:text-muted-foreground">
         {label}
       </p>
-      <p className="mt-1 text-lg font-semibold tabular-nums tracking-tight">
+      <p className="mt-0.5 text-[16px] font-extrabold leading-snug tabular-nums text-[#1f2430] dark:text-foreground">
         {value}
       </p>
       {hint ? (
         <p
-          className="truncate text-[11px] text-muted-foreground"
+          className="truncate text-[12px] font-semibold text-[#6b7280] dark:text-muted-foreground"
           title={hint}
         >
           {hint}
