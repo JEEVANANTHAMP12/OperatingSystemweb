@@ -1,8 +1,10 @@
-name: Keep API Warm
+name: Warm & Uptime Checks
 
 on:
   schedule:
-    - cron: "0 */2 * * *"
+    # Render free instances spin down after ~15 idle minutes; pinging every
+    # 10 minutes keeps a deployed API warm (public repos get free Actions).
+    - cron: "*/10 * * * *"
   workflow_dispatch:
 
 concurrency:
@@ -10,52 +12,137 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  ping-health:
+  ping-site:
+    name: Ping site
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 3
     steps:
-      - name: Ping Render /api/health
+      - name: Verify frontend is serving the app
         env:
-          HEALTH_URL: ${{ vars.RENDER_HEALTH_URL || 'https://os-learn-api.onrender.com/api/health' }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://operatingsystemlearn.vercel.app/' }}
         run: |
-          request_health() {
-            response=$(curl --silent --show-error --location \
-              --max-time 75 \
-              --retry 2 \
-              --retry-delay 8 \
-              --retry-all-errors \
-              --write-out "\n%{http_code}" \
-              "$1")
+          set -uo pipefail
 
-            http_code=$(echo "$response" | tail -n1)
-            body=$(echo "$response" | sed '$d')
-          }
+          body_file="$(mktemp)"
+          err_file="$(mktemp)"
+          code=$(curl --silent --show-error --location \
+            --connect-timeout 10 \
+            --max-time 30 \
+            --retry 2 \
+            --retry-delay 5 \
+            --retry-all-errors \
+            -o "$body_file" \
+            --write-out '%{http_code}' \
+            "$SITE_URL" 2> "$err_file" || true)
+          body="$(cat "$body_file")"
+          curl_err="$(cat "$err_file")"
+          rm -f "$body_file" "$err_file"
 
-          request_health "$HEALTH_URL"
-          if [ "$http_code" = "404" ]; then
-            case "$HEALTH_URL" in
-              */api/health) fallback_url="${HEALTH_URL%/api/health}/health" ;;
-              */health) fallback_url="${HEALTH_URL%/health}/api/health" ;;
-              *) fallback_url="" ;;
-            esac
-
-            if [ -n "$fallback_url" ]; then
-              echo "Health endpoint returned 404; retrying alternate route: $fallback_url"
-              request_health "$fallback_url"
-            fi
-          fi
-
-          echo "HTTP Status: $http_code"
-          echo "Response: $body"
-
-          if [ "$http_code" != "200" ]; then
-            echo "Health endpoint failed with HTTP $http_code"
+          if [ "$code" != "200" ]; then
+            echo "::error::Site check failed for $SITE_URL — HTTP ${code:-000}${curl_err:+ ($curl_err)}"
             exit 1
           fi
 
+          # A 200 alone can be an error/interstitial page; require the SPA mount.
+          if ! printf '%s' "$body" | grep -q 'id="root"'; then
+            echo "::error::Site returned HTTP 200 but does not look like the app (missing id=\"root\"): $SITE_URL"
+            exit 1
+          fi
+
+          echo "Site OK: HTTP 200 from $SITE_URL"
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            echo "Site OK: HTTP 200 — $SITE_URL" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  ping-api:
+    name: Ping API
+    runs-on: ubuntu-latest
+    # A cold Render instance can take 60–90s to boot; budget enough time for
+    # several wake attempts without the job being killed mid-wake.
+    timeout-minutes: 8
+    steps:
+      - name: Wake Render API and verify health
+        env:
+          HEALTH_URL: ${{ vars.RENDER_HEALTH_URL || 'https://os-learn-api.onrender.com/api/health' }}
+        run: |
+          set -uo pipefail
+
+          primary="$HEALTH_URL"
+          alt=""
+          case "$primary" in
+            */api/health) alt="${primary%/api/health}/health" ;;
+            */health)     alt="${primary%/health}/api/health" ;;
+          esac
+
+          urls=("$primary")
+          if [ -n "$alt" ]; then urls+=("$alt"); fi
+
+          max_attempts=4
+          ok=0
+          chosen=""
+          last_code=""
+          last_body=""
+
+          for attempt in $(seq 1 "$max_attempts"); do
+            for url in "${urls[@]}"; do
+              echo "Attempt $attempt/$max_attempts → $url"
+              headers_file="$(mktemp)"
+              body_file="$(mktemp)"
+              err_file="$(mktemp)"
+
+              last_code=$(curl --silent --show-error --location \
+                --connect-timeout 15 \
+                --max-time 90 \
+                -D "$headers_file" \
+                -o "$body_file" \
+                --write-out '%{http_code}' \
+                "$url" 2> "$err_file" || true)
+              last_body="$(cat "$body_file")"
+              curl_err="$(cat "$err_file")"
+
+              # Render answers instantly with this header when no service is
+              # attached to the hostname (service deleted, paused, suspended or
+              # renamed). Nothing to warm yet — warn instead of failing, so the
+              # workflow goes green the moment the API is (re)deployed.
+              if grep -qi '^x-render-routing: *no-server' "$headers_file"; then
+                rm -f "$headers_file" "$body_file" "$err_file"
+                echo "::warning::No Render service is attached to $url yet (no-server). Set the repository variable RENDER_HEALTH_URL once the API is deployed."
+                if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+                  echo "API: skipped — no Render service attached to $url yet." >> "$GITHUB_STEP_SUMMARY"
+                fi
+                exit 0
+              fi
+              rm -f "$headers_file" "$body_file" "$err_file"
+
+              if [ "$last_code" = "200" ]; then
+                ok=1
+                chosen="$url"
+                break 2
+              fi
+
+              echo "  HTTP ${last_code:-000}${curl_err:+ ($curl_err)}"
+            done
+            if [ "$attempt" -lt "$max_attempts" ]; then
+              echo "Service not ready yet (cold start or error); waiting 10s…"
+              sleep 10
+            fi
+          done
+
+          if [ "$ok" != "1" ]; then
+            echo "::error::Health check failed after $max_attempts wake attempts. Last HTTP ${last_code:-000}. Body: ${last_body:-(empty)}"
+            exit 1
+          fi
+
+          echo "Health OK from $chosen"
           node -e '
             const fs = require("node:fs");
-            const data = JSON.parse(process.argv[1]);
+            let data;
+            try {
+              data = JSON.parse(process.argv[1]);
+            } catch {
+              console.error("Health endpoint returned non-JSON body:", process.argv[1].slice(0, 300));
+              process.exit(1);
+            }
             if (data.status !== "ok") {
               console.error("Unexpected status:", data.status);
               process.exit(1);
@@ -65,4 +152,4 @@ jobs:
             if (process.env.GITHUB_STEP_SUMMARY) {
               fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, line + "\n");
             }
-          ' "$body"
+          ' "$last_body"
