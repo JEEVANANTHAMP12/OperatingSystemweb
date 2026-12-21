@@ -340,7 +340,7 @@ function buildAdminMiddleware(): MiddlewareHandler<AppEnv> {
 }
 
 function isEmailNotConfiguredMessage(): string {
-  return "Email provider is not configured on the backend. Set RESEND_API_KEY and RESEND_FROM_EMAIL.";
+  return "Email provider is not configured on the backend. Set EMAIL_WEBHOOK_URL and EMAIL_WEBHOOK_SECRET (or RESEND_API_KEY and RESEND_FROM_EMAIL).";
 }
 
 export function createWorkerApp(options?: {

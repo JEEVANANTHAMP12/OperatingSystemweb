@@ -25,6 +25,67 @@ export type ResendConfig = {
   fromName: string;
 };
 
+export type WebhookEmailConfig = {
+  url: string | null;
+  secret: string | null;
+  fromEmail: string | null;
+  fromName: string;
+};
+
+/**
+ * Pure Web Fetch adapter for a Google Apps Script Gmail Web App.
+ * Works on Cloudflare Workers without SMTP sockets or a custom domain.
+ */
+export function createAppsScriptSender(options: {
+  url: string;
+  secret: string;
+  fromName?: string;
+}): { sender: MailSender; verify: () => Promise<void> } {
+  const fromName = (options.fromName ?? "OS.learn").replace(/[\r\n]+/g, " ").trim();
+
+  async function post(payload: Record<string, unknown>): Promise<void> {
+    const response = await fetch(options.url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ secret: options.secret, ...payload }),
+      redirect: "follow",
+    });
+
+    const text = await response.text().catch(() => "");
+    let parsed: { ok?: unknown; error?: unknown } | null = null;
+    try {
+      parsed = text ? (JSON.parse(text) as { ok?: unknown; error?: unknown }) : null;
+    } catch {
+      parsed = null;
+    }
+
+    if (!response.ok || parsed?.ok !== true) {
+      const detail =
+        typeof parsed?.error === "string"
+          ? parsed.error
+          : text
+            ? text.slice(0, 200)
+            : `HTTP ${response.status}`;
+      throw new Error(`Email webhook failed: ${detail}`);
+    }
+  }
+
+  return {
+    sender: async (message: MailMessage): Promise<void> => {
+      await post({
+        to: message.to,
+        subject: message.subject,
+        text: message.text,
+        html: message.html,
+        fromName,
+      });
+    },
+    verify: async (): Promise<void> => {
+      await post({ action: "verify" });
+    },
+  };
+}
+
 /**
  * Pure Web Fetch email adapter for Resend (https://resend.com/docs/api-reference/emails/send-email).
  * Runs natively on Cloudflare Workers without Node SMTP sockets.
@@ -96,17 +157,91 @@ function resolveDisplayName(
   return localPart || "Learner";
 }
 
-function renderEmailShell(title: string, bodyHtml: string): string {
+function renderCtaButton(label: string, url: string): string {
+  return `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:24px 0 6px;">
+  <tr>
+    <td align="center" style="border-radius:10px;background:#58cc02;border-bottom:3px solid #46a302;">
+      <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:13px 22px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:14px;font-weight:800;line-height:1;color:#173a00;text-decoration:none;border-radius:10px;">${escapeHtml(label)}</a>
+    </td>
+  </tr>
+</table>`;
+}
+
+function renderEmailShell(options: {
+  title: string;
+  preheader: string;
+  badge: string;
+  bodyHtml: string;
+  appUrl: string;
+}): string {
+  const safeAppUrl = escapeHtml(options.appUrl);
+  const safeLearnUrl = escapeHtml(`${options.appUrl}/learn`);
+  const safePrivacyUrl = escapeHtml(`${options.appUrl}/privacy`);
+  const safeContributingUrl = escapeHtml(`${options.appUrl}/contributing`);
+
   return `<!doctype html>
-<html>
-  <body style="margin:0;padding:24px;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0f172a;">
-    <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:32px;">
-      <p style="margin:0 0 12px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#0284c7;">OS.learn</p>
-      <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:#0f172a;">${escapeHtml(title)}</h1>
-      ${bodyHtml}
-      <hr style="margin:28px 0 16px;border:none;border-top:1px solid #e2e8f0;" />
-      <p style="margin:0;font-size:12px;color:#64748b;">Keep learning operating systems from first principles.</p>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="supported-color-schemes" content="light" />
+    <title>${escapeHtml(options.title)}</title>
+  </head>
+  <body style="margin:0;padding:0;background:#f6f7f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1f2430;-webkit-font-smoothing:antialiased;">
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;color:transparent;font-size:1px;line-height:1px;">
+      ${escapeHtml(options.preheader)}&#847;&#847;&#847;&#847;&#847;&#847;&#847;&#847;&#847;&#847;
     </div>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#f6f7f9;">
+      <tr>
+        <td align="center" style="padding:28px 14px 36px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;width:100%;">
+            <tr>
+              <td style="padding:0 4px 16px;">
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+                  <tr>
+                    <td align="left" valign="middle">
+                      <a href="${safeAppUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:inline-block;">
+                        <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                          <tr>
+                            <td valign="middle" style="width:32px;height:32px;border-radius:9px;background:#58cc02;border-bottom:2px solid #46a302;text-align:center;font-size:13px;font-weight:900;color:#173a00;letter-spacing:-0.02em;">OS</td>
+                            <td valign="middle" style="padding-left:10px;font-size:18px;font-weight:800;color:#1f2430;letter-spacing:-0.02em;">OS<span style="color:#3c8c02;">.learn</span></td>
+                          </tr>
+                        </table>
+                      </a>
+                    </td>
+                    <td align="right" valign="middle">
+                      <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#eefbe3;font-size:11px;font-weight:800;color:#2b6b00;letter-spacing:0.04em;">OS 101</span>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="background:#ffffff;border:1px solid #e5e7eb;border-top:4px solid #58cc02;border-radius:16px;padding:30px 28px;">
+                <p style="margin:0 0 12px;">
+                  <span style="display:inline-block;padding:4px 10px;border-radius:8px;background:#eefbe3;font-size:11px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#2b6b00;">${escapeHtml(options.badge)}</span>
+                </p>
+                <h1 style="margin:0 0 16px;font-size:23px;line-height:1.28;font-weight:800;letter-spacing:-0.02em;color:#1f2430;">${escapeHtml(options.title)}</h1>
+                ${options.bodyHtml}
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:18px 8px 0;text-align:center;font-size:12px;line-height:1.6;color:#6b7280;">
+                <p style="margin:0 0 6px;font-weight:600;color:#4b5263;">OS.learn &middot; Interactive operating systems from first principles.</p>
+                <p style="margin:0;">
+                  <a href="${safeLearnUrl}" style="color:#2b6b00;text-decoration:none;font-weight:700;">Open Course</a>
+                  &nbsp;&middot;&nbsp;
+                  <a href="${safePrivacyUrl}" style="color:#6b7280;text-decoration:none;font-weight:600;">Privacy</a>
+                  &nbsp;&middot;&nbsp;
+                  <a href="${safeContributingUrl}" style="color:#6b7280;text-decoration:none;font-weight:600;">Contribute</a>
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
   </body>
 </html>`;
 }
@@ -129,6 +264,7 @@ export class EmailService {
   constructor(options?: {
     smtp?: SmtpConfig;
     resend?: ResendConfig;
+    webhook?: WebhookEmailConfig;
     appUrl?: string;
     sender?: MailSender;
     verify?: () => Promise<void>;
@@ -137,6 +273,28 @@ export class EmailService {
       this.sender = options.sender;
       this.verifier = options.verify;
       this.smtp = options.smtp ?? DEFAULT_SMTP_STATUS;
+    } else if (options?.webhook?.url && options.webhook.secret) {
+      const adapter = createAppsScriptSender({
+        url: options.webhook.url,
+        secret: options.webhook.secret,
+        fromName: options.webhook.fromName,
+      });
+      this.sender = adapter.sender;
+      this.verifier = adapter.verify;
+      let host = "script.google.com";
+      try {
+        host = new URL(options.webhook.url).host || host;
+      } catch {
+        host = "script.google.com";
+      }
+      this.smtp = {
+        host,
+        port: 443,
+        user: null,
+        pass: null,
+        fromEmail: options.webhook.fromEmail ?? "Gmail (Apps Script)",
+        fromName: options.webhook.fromName,
+      };
     } else if (options?.resend?.apiKey && options.resend.fromEmail) {
       this.sender = createResendSender({
         apiKey: options.resend.apiKey,
@@ -186,14 +344,33 @@ export class EmailService {
       `Start your first lesson: ${learnUrl}`,
     ].join("\n");
 
-    const html = renderEmailShell(
-      `Welcome to OS.learn, ${cleanName}!`,
-      `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#334155;">Hi ${safeName},</p>
-      <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#334155;">Your OS.learn account is verified and ready. Dive into 10 structured modules, 39 lessons, and interactive kernel challenges — your progress, XP, and certificates stay synced automatically.</p>
-      <p style="margin:24px 0 8px;">
-        <a href="${escapeHtml(learnUrl)}" style="display:inline-block;padding:12px 20px;background:#0284c7;color:#ffffff;text-decoration:none;border-radius:10px;font-size:14px;font-weight:600;">Start your first lesson</a>
-      </p>`,
-    );
+    const html = renderEmailShell({
+      title: `Welcome to OS.learn, ${cleanName}!`,
+      preheader: "Your account is verified — start your first OS lesson and track XP.",
+      badge: "Account Verified",
+      appUrl: this.appUrl,
+      bodyHtml: `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#4b5263;">Hi <strong style="color:#1f2430;">${safeName}</strong>,</p>
+      <p style="margin:0 0 18px;font-size:15px;line-height:1.6;color:#4b5263;">Your OS.learn account is verified and ready. Learn operating systems from first principles with crisp visuals, real C examples, and synced progress.</p>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:18px 0;background:#f6f7f9;border:1px solid #eef0f3;border-radius:12px;">
+        <tr>
+          <td style="padding:14px 16px;border-bottom:1px solid #eef0f3;font-size:14px;color:#1f2430;">
+            <strong style="color:#2b6b00;">01</strong>&nbsp;&nbsp;<strong>10 structured modules</strong> &mdash; processes to security
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:14px 16px;border-bottom:1px solid #eef0f3;font-size:14px;color:#1f2430;">
+            <strong style="color:#2b6b00;">02</strong>&nbsp;&nbsp;<strong>39 interactive lessons</strong> with diagrams &amp; C code
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:14px 16px;font-size:14px;color:#1f2430;">
+            <strong style="color:#2b6b00;">03</strong>&nbsp;&nbsp;<strong>XP, streaks &amp; badges</strong> synced to your profile
+          </td>
+        </tr>
+      </table>
+      ${renderCtaButton("Start your first lesson", learnUrl)}
+      <p style="margin:16px 0 0;font-size:12px;line-height:1.5;color:#6b7280;">Or open this link directly: <a href="${escapeHtml(learnUrl)}" style="color:#2b6b00;text-decoration:none;">${escapeHtml(learnUrl)}</a></p>`,
+    });
 
     await this.sendMail({ to: params.to, subject, text, html });
   }
@@ -219,14 +396,24 @@ export class EmailService {
       `View your dashboard: ${dashboardUrl}`,
     ].join("\n");
 
-    const html = renderEmailShell(
-      "Your OS.learn progress has begun",
-      `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#334155;">Hi ${safeName},</p>
-      <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#334155;">Great start — you completed your first ${kindLabel}: <strong>${safeTitle}</strong>. Your XP, streak, and module progress are now synced to your dashboard.</p>
-      <p style="margin:24px 0 8px;">
-        <a href="${escapeHtml(dashboardUrl)}" style="display:inline-block;padding:12px 20px;background:#0284c7;color:#ffffff;text-decoration:none;border-radius:10px;font-size:14px;font-weight:600;">Continue learning</a>
-      </p>`,
-    );
+    const html = renderEmailShell({
+      title: "Your OS.learn progress has begun",
+      preheader: `Nice start! You completed your first ${kindLabel}: ${params.activityTitle}.`,
+      badge: "First Milestone",
+      appUrl: this.appUrl,
+      bodyHtml: `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#4b5263;">Hi <strong style="color:#1f2430;">${safeName}</strong>,</p>
+      <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#4b5263;">Great start &mdash; you completed your first ${kindLabel} on OS.learn! Your XP, streak, and module progress are now underway.</p>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:18px 0;background:#eefbe3;border:1px solid #ccefa9;border-radius:12px;">
+        <tr>
+          <td style="padding:16px 18px;">
+            <p style="margin:0 0 4px;font-size:11px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#2b6b00;">Completed ${kindLabel}</p>
+            <p style="margin:0;font-size:16px;font-weight:800;line-height:1.35;color:#173a00;">${safeTitle}</p>
+          </td>
+        </tr>
+      </table>
+      ${renderCtaButton("Continue learning", dashboardUrl)}
+      <p style="margin:16px 0 0;font-size:12px;line-height:1.5;color:#6b7280;">Keep the momentum going &mdash; even one short lesson a day builds deep systems intuition.</p>`,
+    });
 
     await this.sendMail({ to: params.to, subject, text, html });
   }
@@ -260,23 +447,53 @@ export class EmailService {
       `Open your dashboard: ${dashboardUrl}`,
     ].join("\n");
 
-    const html = renderEmailShell(
-      hasStarted ? "Your OS.learn Progress Update" : "Ready to start on OS.learn?",
-      `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#334155;">Hi ${safeName},</p>
+    const barWidth = Math.max(hasStarted ? 4 : 0, pct);
+    const html = renderEmailShell({
+      title: hasStarted
+        ? "Your OS.learn Progress Update"
+        : "Ready to start on OS.learn?",
+      preheader: hasStarted
+        ? `${params.completedLessons}/${params.totalLessons} lessons complete (${pct}%) and ${params.totalXp} XP earned.`
+        : "Your OS 101 workspace is ready whenever you want to begin.",
+      badge: "Progress Report",
+      appUrl: this.appUrl,
+      bodyHtml: `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#4b5263;">Hi <strong style="color:#1f2430;">${safeName}</strong>,</p>
       ${
         hasStarted
-          ? `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#334155;">Here is a snapshot of your learning progress so far:</p>
-             <div style="margin:16px 0;padding:16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;">
-               <p style="margin:0 0 6px;font-size:14px;color:#0f172a;"><strong>Lessons completed:</strong> ${params.completedLessons} / ${params.totalLessons} (${pct}%)</p>
-               <p style="margin:0 0 6px;font-size:14px;color:#0f172a;"><strong>Challenges solved:</strong> ${params.completedChallenges}</p>
-               <p style="margin:0;font-size:14px;color:#0f172a;"><strong>Total XP earned:</strong> ${params.totalXp} XP</p>
-             </div>`
-          : `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#334155;">You haven&apos;t marked your first lesson complete yet. Jump into Module 1 to start earning XP and tracking your progress.</p>`
+          ? `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#4b5263;">Here is a live snapshot of your operating systems progress so far:</p>
+             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:16px 0;border-collapse:separate;border-spacing:8px 0;">
+               <tr>
+                 <td width="33%" align="center" style="background:#f6f7f9;border:1px solid #eef0f3;border-radius:12px;padding:14px 8px;">
+                   <p style="margin:0;font-size:20px;font-weight:800;color:#1f2430;">${params.completedLessons}/${params.totalLessons}</p>
+                   <p style="margin:4px 0 0;font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.04em;">Lessons</p>
+                 </td>
+                 <td width="33%" align="center" style="background:#f6f7f9;border:1px solid #eef0f3;border-radius:12px;padding:14px 8px;">
+                   <p style="margin:0;font-size:20px;font-weight:800;color:#1f2430;">${params.completedChallenges}</p>
+                   <p style="margin:4px 0 0;font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.04em;">Challenges</p>
+                 </td>
+                 <td width="33%" align="center" style="background:#eefbe3;border:1px solid #ccefa9;border-radius:12px;padding:14px 8px;">
+                   <p style="margin:0;font-size:20px;font-weight:800;color:#2b6b00;">${params.totalXp} XP</p>
+                   <p style="margin:4px 0 0;font-size:11px;font-weight:700;color:#2b6b00;text-transform:uppercase;letter-spacing:0.04em;">Earned</p>
+                 </td>
+               </tr>
+             </table>
+             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:18px 0 6px;">
+               <tr>
+                 <td style="font-size:12px;font-weight:700;color:#6b7280;padding-bottom:6px;">Course completion</td>
+                 <td align="right" style="font-size:12px;font-weight:800;color:#2b6b00;padding-bottom:6px;">${pct}%</td>
+               </tr>
+               <tr>
+                 <td colspan="2" style="background:#eef0f3;border-radius:999px;height:10px;overflow:hidden;">
+                   <table role="presentation" width="${barWidth}%" cellspacing="0" cellpadding="0" border="0" style="background:#58cc02;border-radius:999px;height:10px;">
+                     <tr><td style="font-size:0;line-height:0;height:10px;">&nbsp;</td></tr>
+                   </table>
+                 </td>
+               </tr>
+             </table>`
+          : `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#4b5263;">You haven&apos;t marked your first lesson complete yet. Jump into Module 1 to start earning XP and tracking your progress.</p>`
       }
-      <p style="margin:24px 0 8px;">
-        <a href="${escapeHtml(hasStarted ? dashboardUrl : learnUrl)}" style="display:inline-block;padding:12px 20px;background:#0284c7;color:#ffffff;text-decoration:none;border-radius:10px;font-size:14px;font-weight:600;">${hasStarted ? "View dashboard" : "Start learning"}</a>
-      </p>`,
-    );
+      ${renderCtaButton(hasStarted ? "View dashboard" : "Start learning", hasStarted ? dashboardUrl : learnUrl)}`,
+    });
 
     await this.sendMail({ to: params.to, subject, text, html });
   }
@@ -317,11 +534,18 @@ export class EmailService {
       .split(/\n{2,}/)
       .map(
         (para) =>
-          `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#334155;">${escapeHtml(para).replace(/\n/g, "<br />")}</p>`,
+          `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#4b5263;">${escapeHtml(para).replace(/\n/g, "<br />")}</p>`,
       )
       .join("");
 
-    const html = renderEmailShell(cleanSubject, paragraphs);
+    const preview = params.message.trim().replace(/\s+/g, " ").slice(0, 110);
+    const html = renderEmailShell({
+      title: cleanSubject,
+      preheader: preview || "A message from the OS.learn team.",
+      badge: "OS.learn Update",
+      appUrl: this.appUrl,
+      bodyHtml: `${paragraphs}${renderCtaButton("Open OS.learn", `${this.appUrl}/learn`)}`,
+    });
     await this.sendMail({
       to: params.to,
       subject: cleanSubject,

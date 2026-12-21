@@ -168,7 +168,7 @@ export function AdminEmailsPage() {
     } catch (err) {
       setTestFeedback({
         ok: false,
-        message: err instanceof Error ? err.message : "SMTP test failed.",
+        message: err instanceof Error ? err.message : "Email test failed.",
       });
     } finally {
       setTesting(false);
@@ -287,7 +287,7 @@ export function AdminEmailsPage() {
     <div className="space-y-5 font-['Nunito',system-ui,sans-serif]">
       <PageHeading
         title="Email Center"
-        description="Inspect SMTP delivery health, send custom or broadcast emails, and manage learner onboarding emails."
+        description="Inspect email delivery health, send custom or broadcast emails, and manage learner onboarding emails."
         actions={
           <>
             {lastUpdated ? (
@@ -375,7 +375,7 @@ export function AdminEmailsPage() {
           <div className="flex items-start justify-between gap-2">
             <div>
               <h2 className="font-['Nunito',system-ui,sans-serif] text-[18px] font-extrabold text-[#1f2430] dark:text-foreground">
-                SMTP Configuration
+                Email Configuration
               </h2>
               <p className="mt-0.5 text-[13px] font-semibold text-[#6b7280] dark:text-muted-foreground">
                 Live mail transport settings from the backend environment.

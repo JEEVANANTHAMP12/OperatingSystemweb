@@ -24,6 +24,9 @@ export type WorkerSecretEnv = {
   SUPABASE_ANON_KEY?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
   SUPABASE_JWT_SECRET?: string;
+  EMAIL_WEBHOOK_URL?: string;
+  EMAIL_WEBHOOK_SECRET?: string;
+  EMAIL_FROM_EMAIL?: string;
   RESEND_API_KEY?: string;
   RESEND_FROM_EMAIL?: string;
 };
@@ -40,6 +43,9 @@ export type WorkerConfig = {
   supabaseAnonKey: string | null;
   supabaseServiceRoleKey: string | null;
   supabaseJwtSecret: string | null;
+  emailWebhookUrl: string | null;
+  emailWebhookSecret: string | null;
+  emailFromEmail: string | null;
   resendApiKey: string | null;
   resendFromEmail: string | null;
   emailFromName: string;
@@ -131,6 +137,9 @@ export function resolveWorkerConfig(env: WorkerEnv): WorkerConfig {
     supabaseAnonKey: optionalValue(env.SUPABASE_ANON_KEY),
     supabaseServiceRoleKey: optionalValue(env.SUPABASE_SERVICE_ROLE_KEY),
     supabaseJwtSecret: optionalValue(env.SUPABASE_JWT_SECRET),
+    emailWebhookUrl: optionalValue(env.EMAIL_WEBHOOK_URL),
+    emailWebhookSecret: optionalValue(env.EMAIL_WEBHOOK_SECRET),
+    emailFromEmail: optionalValue(env.EMAIL_FROM_EMAIL),
     resendApiKey: optionalValue(env.RESEND_API_KEY),
     resendFromEmail: optionalValue(env.RESEND_FROM_EMAIL),
     emailFromName: optionalValue(env.EMAIL_FROM_NAME) ?? "OS.learn",
@@ -177,6 +186,12 @@ export function createWorkerServices(config: WorkerConfig): WorkerServices {
 
   const emailService = new EmailService({
     appUrl: config.appUrl,
+    webhook: {
+      url: config.emailWebhookUrl,
+      secret: config.emailWebhookSecret,
+      fromEmail: config.emailFromEmail,
+      fromName: config.emailFromName,
+    },
     resend: {
       apiKey: config.resendApiKey,
       fromEmail: config.resendFromEmail,
@@ -243,6 +258,9 @@ function fingerprintOf(config: WorkerConfig): string {
     config.supabaseAnonKey,
     config.supabaseServiceRoleKey,
     config.supabaseJwtSecret,
+    config.emailWebhookUrl,
+    config.emailWebhookSecret,
+    config.emailFromEmail,
     config.resendApiKey,
     config.resendFromEmail,
     config.emailFromName,

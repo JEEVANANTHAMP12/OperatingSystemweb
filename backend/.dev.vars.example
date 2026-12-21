@@ -8,6 +8,11 @@ SUPABASE_SERVICE_ROLE_KEY="YOUR-SERVICE-ROLE-SECRET"
 # Optional: only needed for Supabase projects using legacy HS256 JWTs.
 # SUPABASE_JWT_SECRET="YOUR-SUPABASE-JWT-SECRET"
 
+# Optional: Google Apps Script Gmail Web App (no custom domain needed).
+# EMAIL_WEBHOOK_URL="https://script.google.com/macros/s/YOUR-DEPLOYMENT-ID/exec"
+# EMAIL_WEBHOOK_SECRET="your-random-shared-secret"
+# EMAIL_FROM_EMAIL="you@gmail.com"
+
 # Optional: HTTPS email provider (Resend) for welcome, progress, and admin emails.
 # RESEND_API_KEY="re_xxxxxxxxxxxxxxxxx"
 # RESEND_FROM_EMAIL="noreply@yourdomain.com"

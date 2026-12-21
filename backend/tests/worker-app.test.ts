@@ -2,7 +2,11 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import jwt from "jsonwebtoken";
 
-import { createResendSender, EmailService } from "../src/services/email.service";
+import {
+  createAppsScriptSender,
+  createResendSender,
+  EmailService,
+} from "../src/services/email.service";
 import { createWorkerApp } from "../src/worker/app";
 import {
   createWorkerServices,
@@ -255,6 +259,50 @@ describe("Cloudflare Worker Hono app", () => {
       assert.equal(calls[0].init.method, "POST");
       const headers = calls[0].init.headers as Record<string, string>;
       assert.equal(headers.Authorization, "Bearer re_test_key");
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  it("supports Google Apps Script webhook sender and verify check", async () => {
+    const calls: Array<{ url: string; body: Record<string, unknown> }> = [];
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      calls.push({
+        url: String(input),
+        body: JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>,
+      });
+      return new Response(JSON.stringify({ ok: true, remainingDailyQuota: 99 }), {
+        status: 200,
+      });
+    }) as typeof fetch;
+
+    try {
+      const adapter = createAppsScriptSender({
+        url: "https://script.google.com/macros/s/test/exec",
+        secret: "shared-secret-value",
+        fromName: "OS.learn",
+      });
+
+      await adapter.verify();
+      await adapter.sender({
+        to: "ada@example.com",
+        subject: "Welcome",
+        text: "Hello Ada",
+        html: "<p>Hello Ada</p>",
+      });
+
+      assert.equal(calls.length, 2);
+      assert.equal(calls[0].body.action, "verify");
+      assert.equal(calls[0].body.secret, "shared-secret-value");
+      assert.equal(calls[1].body.to, "ada@example.com");
+      assert.equal(calls[1].body.fromName, "OS.learn");
+
+      globalThis.fetch = (async () =>
+        new Response(JSON.stringify({ ok: false, error: "Unauthorized" }), {
+          status: 200,
+        })) as typeof fetch;
+      await assert.rejects(() => adapter.verify(), /Unauthorized/);
     } finally {
       globalThis.fetch = originalFetch;
     }
