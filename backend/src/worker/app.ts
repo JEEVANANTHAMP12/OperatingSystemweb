@@ -400,6 +400,21 @@ export function createWorkerApp(options?: {
       p.startsWith("/api/admin");
     if (isPrivate) {
       c.res.headers.set("Cache-Control", "no-store");
+    } else if (
+      c.req.method === "GET" &&
+      c.res.status === 200 &&
+      (p === "/api/modules" ||
+        p.startsWith("/api/modules/") ||
+        p === "/api/lessons" ||
+        p.startsWith("/api/lessons/") ||
+        p === "/api/challenges" ||
+        p.startsWith("/api/challenges/lesson/") ||
+        p === "/api/badges")
+    ) {
+      c.res.headers.set(
+        "Cache-Control",
+        "public, max-age=300, stale-while-revalidate=3600",
+      );
     }
   });
 

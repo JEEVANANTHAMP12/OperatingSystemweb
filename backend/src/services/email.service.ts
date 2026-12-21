@@ -44,12 +44,21 @@ export function createAppsScriptSender(options: {
   const fromName = (options.fromName ?? "OS.learn").replace(/[\r\n]+/g, " ").trim();
 
   async function post(payload: Record<string, unknown>): Promise<void> {
-    const response = await fetch(options.url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ secret: options.secret, ...payload }),
-      redirect: "follow",
-    });
+    let response: Response;
+    try {
+      response = await fetch(options.url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ secret: options.secret, ...payload }),
+        redirect: "follow",
+        signal: AbortSignal.timeout(10_000),
+      });
+    } catch (err) {
+      if (err instanceof Error && err.name === "TimeoutError") {
+        throw new Error("Email webhook timed out after 10s.");
+      }
+      throw err;
+    }
 
     const text = await response.text().catch(() => "");
     let parsed: { ok?: unknown; error?: unknown } | null = null;
@@ -101,20 +110,29 @@ export function createResendSender(options: {
     : options.fromEmail;
 
   return async (message: MailMessage): Promise<void> => {
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${options.apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from,
-        to: [message.to],
-        subject: message.subject,
-        text: message.text,
-        html: message.html,
-      }),
-    });
+    let response: Response;
+    try {
+      response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${options.apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from,
+          to: [message.to],
+          subject: message.subject,
+          text: message.text,
+          html: message.html,
+        }),
+        signal: AbortSignal.timeout(10_000),
+      });
+    } catch (err) {
+      if (err instanceof Error && err.name === "TimeoutError") {
+        throw new Error("Email API timed out after 10s.");
+      }
+      throw err;
+    }
 
     if (!response.ok) {
       const detail = await response.text().catch(() => "");

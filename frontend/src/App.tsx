@@ -287,6 +287,7 @@ function AppRoutes() {
 
           <Route path="/learn" element={<LearnPage />} />
           <Route path="/learn/:slug" element={<LearnPage />} />
+          <Route path="/browse" element={<Navigate to="/learn" replace />} />
           <Route path="/dashboard" element={<Navigate to="/learn" replace />} />
           <Route path="/curriculum" element={<Navigate to="/learn" replace />} />
 
