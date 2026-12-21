@@ -11,7 +11,6 @@ type AccountSettingsCardProps = {
   verified: boolean;
   memberSince: string | null;
   lastSignIn: string | null;
-  userId: string;
   signingOut: boolean;
   onEditClick: () => void;
   onSignOut: () => void | Promise<void>;
@@ -23,7 +22,6 @@ export function AccountSettingsCard({
   verified,
   memberSince,
   lastSignIn,
-  userId,
   signingOut,
   onEditClick,
   onSignOut,
@@ -63,7 +61,6 @@ export function AccountSettingsCard({
           />
           <DetailRow label="Member since" value={formatDate(memberSince)} />
           <DetailRow label="Last sign-in" value={formatRelative(lastSignIn)} />
-          <DetailRow label="Account ID" value={userId} mono />
         </dl>
       </section>
 

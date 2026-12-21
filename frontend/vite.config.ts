@@ -29,6 +29,7 @@ export default defineConfig({
     strictPort: true,
   },
   build: {
+    sourcemap: false,
     rollupOptions: {
       onwarn(warning, warn) {
         if (
@@ -40,6 +41,9 @@ export default defineConfig({
         warn(warning);
       },
       output: {
+        entryFileNames: "assets/[hash].js",
+        chunkFileNames: "assets/[hash].js",
+        assetFileNames: "assets/[hash][extname]",
         manualChunks: (id) => {
           const normalizedId = id.replace(/\\/g, "/");
           const packagePath = normalizedId.split("/node_modules/").pop();
@@ -80,5 +84,12 @@ export default defineConfig({
       },
     },
     chunkSizeWarningLimit: 1000,
+  },
+  esbuild: {
+    drop: process.env.NODE_ENV === "production" ? ["debugger"] : [],
+    pure:
+      process.env.NODE_ENV === "production"
+        ? ["console.log", "console.debug"]
+        : [],
   },
 });

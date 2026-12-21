@@ -547,7 +547,6 @@ export function ProfilePage() {
               verified={verified}
               memberSince={memberSince}
               lastSignIn={lastSignIn}
-              userId={user.id}
               signingOut={signingOut}
               onEditClick={openEditSheet}
               onSignOut={handleSignOut}
