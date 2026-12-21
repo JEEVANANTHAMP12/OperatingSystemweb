@@ -34,5 +34,10 @@
     "@tailwindcss/typography@0.5.20": {
       "postcss-selector-parser": "6.1.5"
     }
+  },
+  "allowScripts": {
+    "esbuild@0.25.12": true,
+    "esbuild@0.28.2": true,
+    "workerd@1.20261217.1": true
   }
 }
