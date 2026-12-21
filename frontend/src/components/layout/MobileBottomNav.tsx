@@ -1,4 +1,4 @@
-import { BookOpen, Layers, LayoutDashboard, User, type LucideIcon } from "lucide-react";
+import { BookOpen, User, type LucideIcon } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 
 import { cn } from "@/lib/utils";
@@ -12,23 +12,11 @@ export type MobileNavItem = {
 
 const DEFAULT_NAV_ITEMS: MobileNavItem[] = [
   {
-    to: "/dashboard",
-    label: "Dashboard",
-    icon: LayoutDashboard,
-    match: (pathname: string) => pathname === "/dashboard",
-  },
-  {
     to: "/learn",
     label: "Learn",
     icon: BookOpen,
     match: (pathname: string) =>
       pathname.startsWith("/learn") || pathname.startsWith("/challenge"),
-  },
-  {
-    to: "/curriculum",
-    label: "Curriculum",
-    icon: Layers,
-    match: (pathname: string) => pathname.startsWith("/curriculum"),
   },
   {
     to: "/profile",

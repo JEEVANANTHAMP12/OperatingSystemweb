@@ -1,16 +1,20 @@
 import {
   Award,
+  BookOpen,
   ChevronDown,
   ChevronRight,
   KeyRound,
   Loader2,
   LogOut,
+  Moon,
   ShieldCheck,
+  Sun,
   User,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { UserAvatar } from "@/components/user-avatar";
+import { useTheme } from "@/components/theme-context";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,6 +24,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 
 type AccountMenuProps = {
   fullName: string;
@@ -34,6 +39,8 @@ type AccountMenuProps = {
 
 /**
  * Shared polished account popover dropdown for both learner and admin headers.
+ * Tapping the profile icon reveals the site navigation ("Website"), account
+ * actions ("Account"), and sign out.
  */
 export function AccountMenu({
   fullName,
@@ -46,6 +53,8 @@ export function AccountMenu({
   onSignOut,
 }: AccountMenuProps) {
   const navigate = useNavigate();
+  const { resolvedTheme, setTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
   const profilePath = context === "admin" ? "/admin/profile" : "/profile";
 
   return (
@@ -62,7 +71,7 @@ export function AccountMenu({
         <UserAvatar
           src={avatarUrl}
           initials={initials}
-          className="size-7 ring-1 ring-border/60 transition-[box-shadow,transform] duration-200 group-hover/account:ring-primary/40 group-focus-visible/account:ring-2 group-focus-visible/account:ring-ring/50 group-focus-visible/account:ring-offset-2 group-focus-visible/account:ring-offset-background"
+          className="size-7 ring-2 ring-primary/25 transition-[box-shadow,transform] duration-200 group-hover/account:ring-primary/60 group-focus-visible/account:ring-2 group-focus-visible/account:ring-ring/50 group-focus-visible/account:ring-offset-2 group-focus-visible/account:ring-offset-background"
           fallbackClassName="text-[10px]"
         />
         <span className="hidden max-w-28 truncate text-[13px] font-medium text-foreground/85 transition-colors group-hover/account:text-foreground lg:block">
@@ -98,9 +107,34 @@ export function AccountMenu({
           </DropdownMenuLabel>
         </DropdownMenuGroup>
 
-        <div className="my-1.5" />
+        <DropdownMenuSeparator />
 
+        {/* Website navigation */}
         <DropdownMenuGroup className="space-y-0.5">
+          <DropdownMenuLabel className="px-2.5 py-1 text-[10px] font-semibold tracking-wider uppercase">
+            Website
+          </DropdownMenuLabel>
+
+          {context === "learner" ? (
+            <DropdownMenuItem onClick={() => navigate("/learn")}>
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground transition-colors group-data-[highlighted]/dropdown-menu-item:bg-card group-data-[highlighted]/dropdown-menu-item:text-primary">
+                <BookOpen className="size-3.5" />
+              </span>
+              <span className="flex-1">Learn</span>
+              <ChevronRight className="size-3.5 text-muted-foreground/70 transition-transform duration-150 group-data-[highlighted]/dropdown-menu-item:translate-x-0.5 group-data-[highlighted]/dropdown-menu-item:text-foreground" />
+            </DropdownMenuItem>
+          ) : null}
+
+          {isAdmin ? (
+            <DropdownMenuItem onClick={() => navigate("/admin")}>
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground transition-colors group-data-[highlighted]/dropdown-menu-item:bg-card group-data-[highlighted]/dropdown-menu-item:text-primary">
+                <ShieldCheck className="size-3.5" />
+              </span>
+              <span className="flex-1">Admin console</span>
+              <ChevronRight className="size-3.5 text-muted-foreground/70 transition-transform duration-150 group-data-[highlighted]/dropdown-menu-item:translate-x-0.5 group-data-[highlighted]/dropdown-menu-item:text-foreground" />
+            </DropdownMenuItem>
+          ) : null}
+
           <DropdownMenuItem onClick={() => navigate(profilePath)}>
             <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground transition-colors group-data-[highlighted]/dropdown-menu-item:bg-card group-data-[highlighted]/dropdown-menu-item:text-primary">
               <User className="size-3.5" />
@@ -109,15 +143,7 @@ export function AccountMenu({
             <ChevronRight className="size-3.5 text-muted-foreground/70 transition-transform duration-150 group-data-[highlighted]/dropdown-menu-item:translate-x-0.5 group-data-[highlighted]/dropdown-menu-item:text-foreground" />
           </DropdownMenuItem>
 
-          {context !== "admin" && isAdmin ? (
-            <DropdownMenuItem onClick={() => navigate("/admin")}>
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground transition-colors group-data-[highlighted]/dropdown-menu-item:bg-card group-data-[highlighted]/dropdown-menu-item:text-primary">
-                <ShieldCheck className="size-3.5" />
-              </span>
-              <span className="flex-1">Admin console</span>
-              <ChevronRight className="size-3.5 text-muted-foreground/70 transition-transform duration-150 group-data-[highlighted]/dropdown-menu-item:translate-x-0.5 group-data-[highlighted]/dropdown-menu-item:text-foreground" />
-            </DropdownMenuItem>
-          ) : !isAdmin ? (
+          {context === "learner" && !isAdmin ? (
             <DropdownMenuItem onClick={() => navigate("/profile#certificates")}>
               <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground transition-colors group-data-[highlighted]/dropdown-menu-item:bg-card group-data-[highlighted]/dropdown-menu-item:text-primary">
                 <Award className="size-3.5" />
@@ -126,6 +152,15 @@ export function AccountMenu({
               <ChevronRight className="size-3.5 text-muted-foreground/70 transition-transform duration-150 group-data-[highlighted]/dropdown-menu-item:translate-x-0.5 group-data-[highlighted]/dropdown-menu-item:text-foreground" />
             </DropdownMenuItem>
           ) : null}
+        </DropdownMenuGroup>
+
+        <DropdownMenuSeparator />
+
+        {/* Account actions */}
+        <DropdownMenuGroup className="space-y-0.5">
+          <DropdownMenuLabel className="px-2.5 py-1 text-[10px] font-semibold tracking-wider uppercase">
+            Account
+          </DropdownMenuLabel>
 
           <DropdownMenuItem onClick={() => navigate("/reset-password")}>
             <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground transition-colors group-data-[highlighted]/dropdown-menu-item:bg-card group-data-[highlighted]/dropdown-menu-item:text-primary">
@@ -133,6 +168,29 @@ export function AccountMenu({
             </span>
             <span className="flex-1">Change password</span>
             <ChevronRight className="size-3.5 text-muted-foreground/70 transition-transform duration-150 group-data-[highlighted]/dropdown-menu-item:translate-x-0.5 group-data-[highlighted]/dropdown-menu-item:text-foreground" />
+          </DropdownMenuItem>
+
+          <DropdownMenuItem
+            onClick={() => setTheme(isDark ? "light" : "dark")}
+          >
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground transition-colors group-data-[highlighted]/dropdown-menu-item:bg-card group-data-[highlighted]/dropdown-menu-item:text-primary">
+              {isDark ? <Sun className="size-3.5" /> : <Moon className="size-3.5" />}
+            </span>
+            <span className="flex-1">{isDark ? "Light mode" : "Dark mode"}</span>
+            <span
+              aria-hidden="true"
+              className={cn(
+                "relative h-[18px] w-8 shrink-0 rounded-full transition-colors duration-200",
+                isDark ? "bg-primary" : "bg-muted-foreground/30",
+              )}
+            >
+              <span
+                className={cn(
+                  "absolute top-0.5 size-3.5 rounded-full bg-white shadow-xs transition-all duration-200",
+                  isDark ? "left-4" : "left-0.5",
+                )}
+              />
+            </span>
           </DropdownMenuItem>
         </DropdownMenuGroup>
 
