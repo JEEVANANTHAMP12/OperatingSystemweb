@@ -19,12 +19,60 @@ export class ApiError extends Error {
   }
 }
 
+function isLoopbackHost(hostname: string): boolean {
+  return (
+    hostname === "localhost" ||
+    hostname === "127.0.0.1" ||
+    hostname === "::1" ||
+    hostname === "[::1]"
+  );
+}
+
+/**
+ * Validates `VITE_API_URL` before any request is made:
+ * - the value must parse as an http(s) URL in every mode;
+ * - production builds only ever call HTTPS endpoints (loopback HTTP stays
+ *   allowed so `vite preview` against a local API keeps working).
+ * Returns null when the URL must not be used — callers surface the generic
+ * "API is not configured" error instead of silently leaking traffic.
+ */
+function resolveSecureBaseUrl(configured: string): string | null {
+  const normalized = configured.replace(/\/$/, "");
+
+  let parsed: URL;
+  try {
+    parsed = new URL(normalized);
+  } catch {
+    console.error("[api] VITE_API_URL is not a valid URL:", configured);
+    return null;
+  }
+
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    console.error("[api] VITE_API_URL must be http(s):", normalized);
+    return null;
+  }
+
+  if (
+    import.meta.env.PROD &&
+    parsed.protocol === "http:" &&
+    !isLoopbackHost(parsed.hostname)
+  ) {
+    console.error(
+      "[api] Refusing to call a non-HTTPS API from a production build:",
+      normalized,
+    );
+    return null;
+  }
+
+  return normalized;
+}
+
 export function getApiBaseUrl(): string | null {
   const configured =
     import.meta.env.VITE_API_URL?.trim() ||
     import.meta.env.NEXT_PUBLIC_API_URL?.trim();
 
-  return configured ? configured.replace(/\/$/, "") : null;
+  return configured ? resolveSecureBaseUrl(configured) : null;
 }
 
 function extractMessage(data: unknown, status: number): string {
@@ -131,6 +179,8 @@ export async function apiFetch<T>(
         body:
           options.body === undefined ? undefined : JSON.stringify(options.body),
         cache: "no-store",
+        // Bearer-token auth only — never attach cookies to API calls.
+        credentials: "omit",
         signal,
       });
     } catch (error) {

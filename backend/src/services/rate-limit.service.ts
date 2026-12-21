@@ -77,6 +77,13 @@ export function classify(req: IncomingMessage, options: RateLimitOptions): Rule 
   const path = pathnameOf(req);
   const method = (req.method ?? "GET").toUpperCase();
 
+  // CORS preflights are answered by the cors middleware with no DB work, but
+  // every token-bearing request triggers one. Count them against the per-IP
+  // global bucket instead of auth/write so preflights can't exhaust them.
+  if (method === "OPTIONS") {
+    return { name: "global", max: options.globalMax };
+  }
+
   if (path.startsWith("/api/health") || path === "/health") {
     return { name: "health", max: options.healthMax };
   }

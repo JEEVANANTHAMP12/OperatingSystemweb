@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import curriculumManifest from "../content/curriculum.json";
+import { getApiBaseUrl } from "../lib/api";
 import { safeRedirectPath } from "../lib/redirect";
+import { isHttpsUrl } from "../lib/url";
 import {
   loginSchema,
   registerSchema,
@@ -59,6 +61,62 @@ describe("Frontend security & validation", () => {
         confirmPassword: "Password2",
       }).success,
     ).toBe(false);
+  });
+
+  it("rejects invalid or non-http API base URLs", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    vi.stubEnv("VITE_API_URL", "not a url");
+    expect(getApiBaseUrl()).toBeNull();
+
+    vi.stubEnv("VITE_API_URL", "ftp://api.example.com");
+    expect(getApiBaseUrl()).toBeNull();
+
+    vi.stubEnv("VITE_API_URL", "http://localhost:3001/");
+    expect(getApiBaseUrl()).toBe("http://localhost:3001");
+
+    vi.stubEnv("VITE_API_URL", "https://api.example.com/");
+    expect(getApiBaseUrl()).toBe("https://api.example.com");
+
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it("refuses plain-HTTP APIs from production builds (loopback exempt)", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubEnv("PROD", true);
+
+    vi.stubEnv("VITE_API_URL", "http://api.example.com");
+    expect(getApiBaseUrl()).toBeNull();
+
+    vi.stubEnv("VITE_API_URL", "http://192.168.1.20:3001");
+    expect(getApiBaseUrl()).toBeNull();
+
+    vi.stubEnv("VITE_API_URL", "https://api.example.com");
+    expect(getApiBaseUrl()).toBe("https://api.example.com");
+
+    vi.stubEnv("VITE_API_URL", "http://localhost:3001");
+    expect(getApiBaseUrl()).toBe("http://localhost:3001");
+
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it("only accepts https URLs for third-party links, with optional host allowlist", () => {
+    expect(isHttpsUrl("https://github.com/someone")).toBe(true);
+    expect(isHttpsUrl("https://github.com/someone", ["github.com"])).toBe(true);
+
+    expect(isHttpsUrl("javascript:alert(1)")).toBe(false);
+    expect(isHttpsUrl("data:text/html,<script>x</script>")).toBe(false);
+    expect(isHttpsUrl("http://github.com/someone")).toBe(false);
+    expect(isHttpsUrl("https://evil.com/x", ["github.com"])).toBe(false);
+    expect(isHttpsUrl("https://github.com.evil.com/x", ["github.com"])).toBe(
+      false,
+    );
+    expect(isHttpsUrl("https://user:pass@github.com/x")).toBe(false);
+    expect(isHttpsUrl("not a url")).toBe(false);
+    expect(isHttpsUrl(null)).toBe(false);
+    expect(isHttpsUrl(`https://github.com/${"a".repeat(3000)}`)).toBe(false);
   });
 
   it("computes XP and level progression consistently", () => {

@@ -108,5 +108,92 @@ describe("Boot without Supabase & rate-limit classification", () => {
       name: "write",
       max: 60,
     });
+
+    // CORS preflights must never consume the auth/write buckets.
+    const preflight = {
+      url: "/api/auth/me",
+      originalUrl: "/api/auth/me",
+      method: "OPTIONS",
+    } as unknown as IncomingMessage;
+    assert.deepEqual(classify(preflight, RATE_OPTIONS), {
+      name: "global",
+      max: 300,
+    });
+  });
+
+  it("answers CORS preflights with cacheable headers and returns JSON 404s", async () => {
+    const offlineSupabase = new SupabaseService({
+      supabaseUrl: null,
+      supabaseAnonKey: null,
+      supabaseServiceRoleKey: null,
+    });
+    const app = createApp({
+      enableRateLimit: true,
+      supabase: offlineSupabase,
+      warmAdmin: false,
+    });
+    const server = app.listen(0);
+    try {
+      const { port } = server.address() as AddressInfo;
+
+      const preflight = await fetch(`http://127.0.0.1:${port}/api/auth/me`, {
+        method: "OPTIONS",
+        headers: {
+          Origin: "http://localhost:3000",
+          "Access-Control-Request-Method": "GET",
+          "Access-Control-Request-Headers": "authorization",
+        },
+      });
+      assert.equal(preflight.status, 204);
+      assert.equal(
+        preflight.headers.get("access-control-allow-origin"),
+        "http://localhost:3000",
+      );
+      assert.equal(preflight.headers.get("access-control-max-age"), "600");
+
+      const missing = await fetch(`http://127.0.0.1:${port}/api/definitely-missing`);
+      assert.equal(missing.status, 404);
+      assert.equal(missing.headers.get("content-type")?.includes("application/json"), true);
+      assert.deepEqual(await missing.json(), { message: "Not found." });
+    } finally {
+      server.close();
+    }
+  });
+
+  it("returns CORS-readable 429 responses with security headers when blocked", async () => {
+    const offlineSupabase = new SupabaseService({
+      supabaseUrl: null,
+      supabaseAnonKey: null,
+      supabaseServiceRoleKey: null,
+    });
+    const app = createApp({
+      enableRateLimit: true,
+      supabase: offlineSupabase,
+      warmAdmin: false,
+    });
+    const server = app.listen(0);
+    try {
+      const { port } = server.address() as AddressInfo;
+
+      let blocked: Response | null = null;
+      for (let attempt = 0; attempt <= 30; attempt += 1) {
+        blocked = await fetch(`http://127.0.0.1:${port}/api/admin/overview`, {
+          headers: { Origin: "http://localhost:3000" },
+        });
+      }
+
+      assert.ok(blocked);
+      assert.equal(blocked.status, 429);
+      assert.equal(
+        blocked.headers.get("access-control-allow-origin"),
+        "http://localhost:3000",
+      );
+      assert.equal(blocked.headers.get("ratelimit-limit"), "30");
+      assert.ok(blocked.headers.get("retry-after"));
+      // Helmet headers must survive on blocked responses too.
+      assert.equal(blocked.headers.get("x-content-type-options"), "nosniff");
+    } finally {
+      server.close();
+    }
   });
 });

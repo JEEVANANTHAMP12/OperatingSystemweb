@@ -107,6 +107,27 @@ export function createApp(options: CreateAppOptions = {}): Application {
     secret: config.supabaseJwtSecret ?? null,
   });
 
+  // Security headers and CORS run before the rate limiter so even blocked
+  // (429) and redirect responses carry them — the frontend reads `Retry-After`
+  // cross-origin to back off instead of seeing an opaque CORS failure.
+  app.use(
+    helmet({
+      // The API only serves JSON; default helmet headers (HSTS, nosniff, frame
+      // protection, etc.) are appropriate and add clickjacking/MIME protection.
+      contentSecurityPolicy: false,
+      crossOriginResourcePolicy: { policy: "cross-origin" },
+    }),
+  );
+  app.use(
+    cors({
+      origin: config.corsOrigins,
+      // Authentication is Bearer-token only; this API never uses cookies, so
+      // Access-Control-Allow-Credentials stays off to shrink the CSRF surface.
+      // Preflights are cached by browsers for 10 minutes.
+      maxAge: 600,
+    }),
+  );
+
   const enableRateLimit = options.enableRateLimit ?? config.rateLimit.enabled;
   if (enableRateLimit) {
     const limiter = createRateLimiter({
@@ -123,21 +144,6 @@ export function createApp(options: CreateAppOptions = {}): Application {
         .catch(next);
     });
   }
-
-  app.use(
-    helmet({
-      // The API only serves JSON; default helmet headers (HSTS, nosniff, frame
-      // protection, etc.) are appropriate and add clickjacking/MIME protection.
-      contentSecurityPolicy: false,
-      crossOriginResourcePolicy: { policy: "cross-origin" },
-    }),
-  );
-  app.use(
-    cors({
-      origin: config.corsOrigins,
-      credentials: true,
-    }),
-  );
 
   if (options.forceHttps ?? config.forceHttps) {
     app.use(
@@ -380,6 +386,11 @@ export function createApp(options: CreateAppOptions = {}): Application {
     (adminRouter as any)[route.method](route.path, ...mw, handler);
   }
   app.use("/api/admin", adminRouter);
+
+  // Unknown routes return JSON instead of Express' default HTML 404 page.
+  app.use((_req, res) => {
+    res.status(404).json({ message: "Not found." });
+  });
 
   // Final error handler — records the failure for the admin system log and
   // never leaks internals to the client.

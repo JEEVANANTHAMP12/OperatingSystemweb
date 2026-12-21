@@ -21,6 +21,7 @@ import { Link } from "react-router-dom";
 
 import { hasCookieConsent } from "@/lib/cookie-consent";
 import { cn } from "@/lib/utils";
+import { isHttpsUrl } from "@/lib/url";
 
 const GITHUB_REPO = "JEEVANANTHAMP12/OperatingSystemweb";
 const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
@@ -92,6 +93,15 @@ function isHumanContributor(item: unknown): item is Contributor {
     typeof contributions !== "number" ||
     !Number.isFinite(contributions) ||
     contributions <= 0
+  ) {
+    return false;
+  }
+
+  // The profile link must be a real GitHub page and the avatar a real https
+  // image — a poisoned API response can never become a `javascript:` link.
+  if (
+    !isHttpsUrl(htmlUrl, ["github.com", "www.github.com"]) ||
+    !isHttpsUrl(avatarUrl)
   ) {
     return false;
   }
