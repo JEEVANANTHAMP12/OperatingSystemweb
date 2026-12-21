@@ -1,29 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   Award,
-  Award as AwardIcon,
-  BadgeCheck,
   CheckCircle2,
   Clock,
-  Edit,
-  Flame,
-  GraduationCap,
+  LayoutGrid,
   Loader2,
   LogOut,
   ShieldCheck,
-  Sparkles,
   User as UserIcon,
 } from "lucide-react";
-import { DetailRow } from "@/src/components/profile/DetailRow";
-import {
-  ADMIN_LINKS,
-  ADMIN_PERMISSIONS,
-  localDateKey,
-} from "@/src/components/profile/profile-constants";
 
 import {
   createCertification,
@@ -39,16 +28,9 @@ import {
   updateMyProfile,
   type MyProfile,
 } from "@/lib/api-service";
-import { getInitials, useAuth } from "@/lib/auth-context";
-import { buttonVariants } from "@/components/ui/button-variants";
+import { useAuth } from "@/lib/auth-context";
+import { removeUserAvatar, uploadUserAvatar } from "@/lib/avatar-upload";
 import { formatDate, formatRelative } from "@/lib/format";
-import {
-  calculateLevel,
-  calculateTotalXp,
-  DEFAULT_CHALLENGE_XP,
-  levelProgressPct,
-  xpForNextLevel,
-} from "@/lib/xp";
 import type {
   BadgeRecord,
   CertificationRecord,
@@ -59,24 +41,59 @@ import type {
   UserBadgeRecord,
   UserChallengeProgressRecord,
 } from "@/lib/types";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import {
+  calculateLevel,
+  calculateTotalXp,
+  DEFAULT_CHALLENGE_XP,
+} from "@/lib/xp";
+import { AccountSettingsCard } from "@/src/components/profile/AccountSettingsCard";
+import { CertificatesAndBadges } from "@/src/components/profile/CertificatesAndBadges";
+import { CompletedLessonsCard } from "@/src/components/profile/CompletedLessonsCard";
+import { DetailRow } from "@/src/components/profile/DetailRow";
+import {
+  EditProfileSheet,
+  type PendingAvatarChange,
+} from "@/src/components/profile/EditProfileSheet";
+import {
+  ADMIN_LINKS,
+  ADMIN_PERMISSIONS,
+} from "@/src/components/profile/profile-constants";
+import {
+  buildActivityHeatmap,
+  computeStreakStats,
+  findNextLesson,
+  sortCompletedLessons,
+} from "@/src/components/profile/profile-metrics";
+import { ModuleProgressCard } from "@/src/components/profile/ModuleProgressCard";
+import { ProfileHero } from "@/src/components/profile/ProfileHero";
+import { ProfileStatsGrid } from "@/src/components/profile/ProfileStatsGrid";
+import { StudyActivityHeatmap } from "@/src/components/profile/StudyActivityHeatmap";
+
+type ProfileTab = "overview" | "achievements" | "history" | "account";
+
+const TABS: Array<{ id: ProfileTab; label: string; icon: typeof LayoutGrid }> = [
+  { id: "overview", label: "Overview", icon: LayoutGrid },
+  { id: "achievements", label: "Achievements", icon: Award },
+  { id: "history", label: "History", icon: Clock },
+  { id: "account", label: "Account", icon: UserIcon },
+];
 
 export function ProfilePage() {
-  const { user, profile, accessToken, isAdmin, loading: authLoading, signingOut, refreshProfile, signOut } = useAuth();
+  const {
+    user,
+    profile,
+    accessToken,
+    isAdmin,
+    loading: authLoading,
+    signingOut,
+    refreshProfile,
+    signOut,
+  } = useAuth();
   const { hash } = useLocation();
   const navigate = useNavigate();
 
+  const [activeTab, setActiveTab] = useState<ProfileTab>("overview");
   const [myProfile, setMyProfile] = useState<MyProfile | null>(null);
   const [modules, setModules] = useState<ModuleWithLessons[]>([]);
   const [dbModules, setDbModules] = useState<DashboardModuleSummary[]>([]);
@@ -85,22 +102,19 @@ export function ProfilePage() {
   const [challengeProgress, setChallengeProgress] = useState<
     UserChallengeProgressRecord[]
   >([]);
-  const [certifications, setCertifications] = useState<CertificationRecord[]>(
-    [],
-  );
+  const [certifications, setCertifications] = useState<CertificationRecord[]>([]);
   const [badges, setBadges] = useState<BadgeRecord[]>([]);
   const [userBadges, setUserBadges] = useState<UserBadgeRecord[]>([]);
-  const [claimingModuleSlug, setClaimingModuleSlug] = useState<string | null>(
-    null,
-  );
-  const [editMode, setEditMode] = useState(false);
+  const [claimingModuleSlug, setClaimingModuleSlug] = useState<string | null>(null);
+
+  const [editOpen, setEditOpen] = useState(false);
   const [editName, setEditName] = useState("");
-  const [editAvatar, setEditAvatar] = useState("");
+  const [editError, setEditError] = useState<string | null>(null);
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<string | null>(null);
-  const [avatarFailed, setAvatarFailed] = useState(false);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -112,13 +126,18 @@ export function ProfilePage() {
 
   useEffect(() => {
     if (hash === "#edit") {
-      setEditMode(true);
+      setEditName(myProfile?.fullName ?? profile.fullName ?? "");
+      setEditError(null);
+      setEditOpen(true);
     } else if (hash === "#certificates") {
-      document
-        .getElementById("certifications-section")
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      setActiveTab("achievements");
+      window.setTimeout(() => {
+        document
+          .getElementById("certifications-section")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
     }
-  }, [hash]);
+  }, [hash, myProfile?.fullName, profile.fullName]);
 
   const loadData = useCallback(async () => {
     if (!accessToken) {
@@ -146,11 +165,8 @@ export function ProfilePage() {
       if (account) {
         setMyProfile(account);
         setEditName(account.fullName ?? "");
-        setEditAvatar(account.avatarUrl ?? "");
       }
 
-      // Admins do not have a learner profile, so skip curriculum/progress
-      // requests entirely and keep the console experience separate.
       if (!isAdmin) {
         const [
           curriculumRes,
@@ -196,15 +212,55 @@ export function ProfilePage() {
     void loadData();
   }, [loadData]);
 
+  const completedIds = useMemo(
+    () =>
+      new Set(
+        progress.filter((row) => row.completed).map((row) => row.lesson_id),
+      ),
+    [progress],
+  );
+
+  const completedChallenges = useMemo(
+    () => challengeProgress.filter((item) => item.completed),
+    [challengeProgress],
+  );
+
+  const activityTimestamps = useMemo(
+    () => [
+      ...progress
+        .filter((row) => row.completed && row.completed_at)
+        .map((row) => row.completed_at),
+      ...completedChallenges
+        .filter((row) => row.completed_at)
+        .map((row) => row.completed_at),
+    ],
+    [completedChallenges, progress],
+  );
+
+  const streakStats = useMemo(
+    () => computeStreakStats(activityTimestamps),
+    [activityTimestamps],
+  );
+
+  const heatmapDays = useMemo(
+    () => buildActivityHeatmap(activityTimestamps, 28),
+    [activityTimestamps],
+  );
+
+  const nextLesson = useMemo(
+    () => findNextLesson(modules, completedIds),
+    [completedIds, modules],
+  );
+
+  const sortedCompletedLessons = useMemo(
+    () => sortCompletedLessons(modules, progress),
+    [modules, progress],
+  );
+
   const displayName =
     myProfile?.fullName?.trim() || profile.fullName || "OS Learner";
   const avatarUrl = myProfile?.avatarUrl ?? profile.avatarUrl;
   const memberSince = myProfile?.createdAt ?? user?.created_at ?? null;
-
-  useEffect(() => {
-    setAvatarFailed(false);
-  }, [avatarUrl]);
-
   const lastSignIn = user?.last_sign_in_at ?? null;
   const verified = Boolean(user?.email_confirmed_at);
   const provider =
@@ -212,20 +268,14 @@ export function ProfilePage() {
       ? user.app_metadata.provider
       : "email";
 
-  const completedIds = new Set(
-    progress.filter((row) => row.completed).map((row) => row.lesson_id),
-  );
   const completedLessons = modules.reduce(
-    (sum, module) =>
-      sum + module.lessons.filter((lesson) => completedIds.has(lesson.id)).length,
+    (sum, mod) =>
+      sum + mod.lessons.filter((lesson) => completedIds.has(lesson.id)).length,
     0,
   );
   const totalLessons = modules.reduce(
-    (sum, module) => sum + module.lessons.length,
+    (sum, mod) => sum + mod.lessons.length,
     0,
-  );
-  const completedChallenges = challengeProgress.filter(
-    (item) => item.completed,
   );
   const challengeXpById = new Map(challenges.map((c) => [c.id, c.xp_points]));
   const challengeXp = completedChallenges.reduce(
@@ -235,28 +285,6 @@ export function ProfilePage() {
   );
   const totalXp = calculateTotalXp(completedLessons, challengeXp);
   const level = calculateLevel(totalXp);
-  const streak = (() => {
-    const days = new Set([
-      ...progress
-        .filter((row) => row.completed && row.completed_at)
-        .map((row) => localDateKey(row.completed_at as string)),
-      ...completedChallenges
-        .filter((row) => row.completed_at)
-        .map((row) => localDateKey(row.completed_at as string)),
-    ]);
-    if (days.size === 0) return 0;
-    const cursor = new Date();
-    cursor.setHours(0, 0, 0, 0);
-    if (!days.has(localDateKey(cursor))) {
-      cursor.setDate(cursor.getDate() - 1);
-    }
-    let value = 0;
-    while (days.has(localDateKey(cursor))) {
-      value += 1;
-      cursor.setDate(cursor.getDate() - 1);
-    }
-    return value;
-  })();
 
   const dbModuleById = new Map(dbModules.map((m) => [m.id, m]));
   const moduleTitleById = new Map<string, string>();
@@ -281,6 +309,26 @@ export function ProfilePage() {
   const fallbackUnmappedCerts =
     dbModules.length === 0 && certifications.length >= completedModulesCount;
 
+  const earnedBadgeIds = new Set(userBadges.map((item) => item.badge_id));
+  const earnedBadges = badges.filter((badge) => earnedBadgeIds.has(badge.id));
+  const unearnedBadges = badges.filter((badge) => !earnedBadgeIds.has(badge.id));
+
+  const moduleProgress = modules.map((mod) => {
+    const done = mod.lessons.filter((lesson) =>
+      completedIds.has(lesson.id),
+    ).length;
+    const percent = mod.lessons.length
+      ? Math.round((done / mod.lessons.length) * 100)
+      : 0;
+    return { ...mod, done, percent };
+  });
+
+  function openEditSheet() {
+    setEditName(myProfile?.fullName ?? profile.fullName ?? "");
+    setEditError(null);
+    setEditOpen(true);
+  }
+
   async function handleClaimCertificate(moduleSlug: string) {
     if (!accessToken) return;
     setClaimingModuleSlug(moduleSlug);
@@ -297,61 +345,44 @@ export function ProfilePage() {
     }
   }
 
-  const earnedBadgeIds = new Set(userBadges.map((item) => item.badge_id));
-  const earnedBadges = badges.filter((badge) => earnedBadgeIds.has(badge.id));
-  const unearnedBadges = badges.filter(
-    (badge) => !earnedBadgeIds.has(badge.id),
-  );
-  const moduleProgress = modules.map((module) => {
-    const done = module.lessons.filter((lesson) =>
-      completedIds.has(lesson.id),
-    ).length;
-    const percent = module.lessons.length
-      ? Math.round((done / module.lessons.length) * 100)
-      : 0;
-    return { ...module, done, percent };
-  });
-
-  async function handleSave(event: FormEvent) {
-    event.preventDefault();
-    if (!accessToken) return;
+  async function handleSaveProfile(pendingAvatar: PendingAvatarChange) {
+    if (!accessToken || !user) return;
 
     const trimmedName = editName.trim();
-    const trimmedAvatar = editAvatar.trim();
     if (trimmedName && (trimmedName.length < 2 || trimmedName.length > 120)) {
-      setError("Full name must be between 2 and 120 characters.");
+      setEditError("Full name must be between 2 and 120 characters.");
       return;
-    }
-    if (trimmedAvatar) {
-      try {
-        const parsed = new URL(trimmedAvatar);
-        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-          setError("Avatar URL must start with http:// or https://.");
-          return;
-        }
-      } catch {
-        setError("Please enter a valid avatar URL.");
-        return;
-      }
     }
 
     setSaving(true);
-    setError(null);
+    setEditError(null);
     setSavedAt(null);
 
     try {
+      let nextAvatarUrl: string | null | undefined = undefined;
+      if (pendingAvatar.kind === "upload") {
+        nextAvatarUrl = await uploadUserAvatar(user.id, pendingAvatar.blob);
+      } else if (pendingAvatar.kind === "remove") {
+        await removeUserAvatar(user.id);
+        nextAvatarUrl = null;
+      }
+
       const updated = await updateMyProfile(accessToken, {
         fullName: trimmedName || null,
-        avatarUrl: trimmedAvatar || null,
+        ...(nextAvatarUrl !== undefined ? { avatarUrl: nextAvatarUrl } : {}),
       });
       setMyProfile(updated);
       setEditName(updated.fullName ?? "");
-      setEditAvatar(updated.avatarUrl ?? "");
-      setEditMode(false);
-      setSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+      setEditOpen(false);
+      setSavedAt(
+        new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+      );
       await refreshProfile();
     } catch (err) {
-      setError(
+      setEditError(
         err instanceof Error ? err.message : "Failed to update your profile.",
       );
     } finally {
@@ -359,11 +390,16 @@ export function ProfilePage() {
     }
   }
 
+  async function handleSignOut() {
+    await signOut();
+    navigate("/login", { replace: true });
+  }
+
   if (authLoading || loading) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" />
+      <div className="flex min-h-[50vh] items-center justify-center font-['Nunito',system-ui,sans-serif]">
+        <div className="flex items-center gap-2 text-sm font-bold text-muted-foreground">
+          <Loader2 className="size-4 animate-spin text-[#58cc02]" />
           Loading your profile…
         </div>
       </div>
@@ -377,110 +413,30 @@ export function ProfilePage() {
   return (
     <div
       className={cn(
+        "font-['Nunito',system-ui,sans-serif]",
         isAdmin
-          ? "animate-os-fade-up"
-          : "mx-auto w-full max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8 lg:py-12",
+          ? "animate-os-fade-up space-y-6"
+          : "mx-auto w-full max-w-[1200px] space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-10",
       )}
     >
-      <div className="animate-os-fade-up overflow-hidden rounded-[28px] border border-border/80 bg-card shadow-xs">
-        <div className="h-28 bg-gradient-to-r from-[#eef6ef] via-[#e3f4e9] to-[#d6e6d9] dark:from-[#121d17] dark:via-[#15241c] dark:to-[#1a2f24]" />
-        <div className="px-5 pb-6 sm:px-8">
-          <div className="-mt-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div className="flex items-end gap-4">
-              <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl border-4 border-card bg-gradient-to-br from-[#2fa866] to-[#1e7a47] font-mono text-2xl font-bold text-white shadow-md">
-                {avatarUrl && !avatarFailed ? (
-                  <img
-                    src={avatarUrl}
-                    alt={`${displayName} avatar`}
-                    onError={() => setAvatarFailed(true)}
-                    className="size-full object-cover"
-                  />
-                ) : (
-                  getInitials(displayName)
-                )}
-              </div>
-              <div className="min-w-0 pb-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="truncate text-2xl font-medium tracking-[-0.03em] sm:text-3xl">
-                    {displayName}
-                  </h1>
-                  <Badge
-                    variant="secondary"
-                    className="gap-1 text-[10px] uppercase tracking-wide"
-                  >
-                    {isAdmin ? (
-                      <ShieldCheck className="size-3" />
-                    ) : (
-                      <Sparkles className="size-3" />
-                    )}
-                    {isAdmin ? "Administrator" : "Learner"}
-                  </Badge>
-                  {verified ? (
-                    <Badge variant="outline" className="gap-1 text-[10px]">
-                      <BadgeCheck className="size-3 text-emerald-500" />
-                      verified
-                    </Badge>
-                  ) : null}
-                </div>
-                <p className="mt-1 truncate text-sm text-muted-foreground">
-                  {user.email ?? "No email on file"}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Member since {formatDate(memberSince)}
-                  {lastSignIn
-                    ? ` · last sign-in ${formatRelative(lastSignIn)}`
-                    : ""}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap shrink-0 items-center gap-2 pb-1">
-              {!isAdmin ? (
-                <Link
-                  to="/learn"
-                  className={buttonVariants({ variant: "outline", size: "sm" })}
-                >
-                  Continue learning
-                  <ArrowRight className="size-3.5" />
-                </Link>
-              ) : null}
-              <Button
-                variant={editMode ? "secondary" : "outline"}
-                size="sm"
-                onClick={() => {
-                  setEditMode((value) => !value);
-                  setEditName(myProfile?.fullName ?? profile.fullName ?? "");
-                  setEditAvatar(myProfile?.avatarUrl ?? "");
-                }}
-              >
-                <Edit className="size-3.5" />
-                {editMode ? "Close editor" : "Edit profile"}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={signingOut}
-                onClick={async () => {
-                  await signOut();
-                  navigate("/login", { replace: true });
-                }}
-              >
-                {signingOut ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : (
-                  <LogOut className="size-3.5" />
-                )}
-                {signingOut ? "Signing out…" : "Sign out"}
-              </Button>
-            </div>
-          </div>
-        </div>
-      </div>
+      <ProfileHero
+        displayName={displayName}
+        email={user.email ?? null}
+        avatarUrl={avatarUrl}
+        memberSince={memberSince}
+        lastSignIn={lastSignIn}
+        verified={verified}
+        isAdmin={isAdmin}
+        level={level}
+        totalXp={totalXp}
+        nextLesson={nextLesson}
+        onEditClick={openEditSheet}
+      />
 
       {savedAt ? (
         <div
           role="status"
-          className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-medium text-emerald-700 dark:text-emerald-300"
+          className="rounded-[14px] border-2 border-[#cdeeb0] bg-[#eefbe3] px-4 py-3 text-[13px] font-bold text-[#2b6b00] dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
         >
           Profile saved at {savedAt}.
         </div>
@@ -489,76 +445,17 @@ export function ProfilePage() {
       {error ? (
         <div
           role="alert"
-          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-xs font-medium text-destructive"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border-2 border-[#fecdca] bg-[#fef3f2] px-4 py-3 text-[13px] font-bold text-[#b42318] dark:border-destructive/40 dark:bg-destructive/15 dark:text-destructive"
         >
           <span>{error}</span>
-          <Button
+          <button
             type="button"
-            variant="outline"
-            size="sm"
             onClick={() => void loadData()}
+            className="inline-flex h-8 cursor-pointer items-center rounded-[10px] border-2 border-[#fecdca] bg-white px-3 text-[12px] font-extrabold text-[#b42318] hover:bg-[#fee4e2]"
           >
             Retry
-          </Button>
+          </button>
         </div>
-      ) : null}
-
-      {editMode ? (
-        <Card className="mt-6">
-          <CardHeader>
-            <CardTitle className="text-base">Edit profile</CardTitle>
-            <CardDescription>
-              Your name appears on the dashboard and in the admin console.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSave} className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="fullName">Full name</Label>
-                <Input
-                  id="fullName"
-                  value={editName}
-                  onChange={(event) => setEditName(event.target.value)}
-                  placeholder="Your name"
-                  maxLength={120}
-                  disabled={saving}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="avatarUrl">Avatar URL</Label>
-                <Input
-                  id="avatarUrl"
-                  type="url"
-                  value={editAvatar}
-                  onChange={(event) => setEditAvatar(event.target.value)}
-                  placeholder="https://…"
-                  maxLength={2048}
-                  disabled={saving}
-                />
-              </div>
-              <div className="flex gap-2 sm:col-span-2">
-                <Button type="submit" disabled={saving}>
-                  {saving ? (
-                    <>
-                      <Loader2 className="size-3.5 animate-spin" />
-                      Saving…
-                    </>
-                  ) : (
-                    "Save changes"
-                  )}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setEditMode(false)}
-                  disabled={saving}
-                >
-                  Cancel
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
       ) : null}
 
       {isAdmin ? (
@@ -568,34 +465,107 @@ export function ProfilePage() {
           verified={verified}
           provider={provider}
           userId={user.id}
+          signingOut={signingOut}
+          onSignOut={handleSignOut}
         />
       ) : (
-        <LearnerProfile
-          modules={modules}
-          moduleProgress={moduleProgress}
-          completedLessons={completedLessons}
-          totalLessons={totalLessons}
-          completedChallenges={completedChallenges.length}
-          certifications={certifications}
-          moduleTitleById={moduleTitleById}
-          certifiedSlugs={certifiedSlugs}
-          fallbackUnmappedCerts={fallbackUnmappedCerts}
-          claimingModuleSlug={claimingModuleSlug}
-          onClaimCertificate={handleClaimCertificate}
-          earnedBadges={earnedBadges}
-          unearnedBadges={unearnedBadges}
-          completedIds={completedIds}
-          totalXp={totalXp}
-          level={level}
-          streak={streak}
-          memberSince={memberSince}
-          lastSignIn={lastSignIn}
-          verified={verified}
-          provider={provider}
-          email={user.email ?? null}
-          userId={user.id}
-        />
+        <>
+          <ProfileStatsGrid
+            completedLessons={completedLessons}
+            totalLessons={totalLessons}
+            completedChallenges={completedChallenges.length}
+            currentStreak={streakStats.current}
+            bestStreak={streakStats.best}
+            totalXp={totalXp}
+            level={level}
+            certificationsCount={certifications.length}
+          />
+
+          {/* Section tabs */}
+          <nav
+            aria-label="Profile sections"
+            className="flex gap-2 overflow-x-auto pb-1"
+          >
+            {TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={cn(
+                    "inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-[14px] border-2 px-4 text-[14px] font-extrabold transition-all duration-150",
+                    active
+                      ? "border-[#46a302] border-b-4 bg-[#eefbe3] text-[#2b6b00] dark:border-emerald-500/50 dark:bg-emerald-500/15 dark:text-emerald-300"
+                      : "border-[#e5e7eb] border-b-4 bg-white text-muted-foreground hover:border-[#cdeeb0] hover:text-[#1f2430] dark:border-border dark:bg-card dark:hover:text-foreground",
+                  )}
+                >
+                  <Icon className="size-4" aria-hidden="true" />
+                  {tab.label}
+                </button>
+              );
+            })}
+          </nav>
+
+          {activeTab === "overview" ? (
+            <div className="space-y-6">
+              <StudyActivityHeatmap days={heatmapDays} streak={streakStats} />
+              <ModuleProgressCard
+                modules={moduleProgress}
+                completedIds={completedIds}
+              />
+            </div>
+          ) : null}
+
+          {activeTab === "achievements" ? (
+            <CertificatesAndBadges
+              certifications={certifications}
+              moduleProgress={moduleProgress}
+              moduleTitleById={moduleTitleById}
+              certifiedSlugs={certifiedSlugs}
+              fallbackUnmappedCerts={fallbackUnmappedCerts}
+              claimingModuleSlug={claimingModuleSlug}
+              onClaimCertificate={handleClaimCertificate}
+              earnedBadges={earnedBadges}
+              unearnedBadges={unearnedBadges}
+            />
+          ) : null}
+
+          {activeTab === "history" ? (
+            <CompletedLessonsCard
+              entries={sortedCompletedLessons}
+              totalLessons={totalLessons}
+            />
+          ) : null}
+
+          {activeTab === "account" ? (
+            <AccountSettingsCard
+              email={user.email ?? null}
+              provider={provider}
+              verified={verified}
+              memberSince={memberSince}
+              lastSignIn={lastSignIn}
+              userId={user.id}
+              signingOut={signingOut}
+              onEditClick={openEditSheet}
+              onSignOut={handleSignOut}
+            />
+          ) : null}
+        </>
       )}
+
+      <EditProfileSheet
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        name={editName}
+        currentAvatarUrl={avatarUrl}
+        onNameChange={setEditName}
+        saving={saving}
+        error={editError}
+        onSaveProfile={handleSaveProfile}
+      />
     </div>
   );
 }
@@ -606,521 +576,121 @@ function AdminProfile({
   verified,
   provider,
   userId,
+  signingOut,
+  onSignOut,
 }: {
   memberSince: string | null;
   lastSignIn: string | null;
   verified: boolean;
   provider: string;
   userId: string;
+  signingOut: boolean;
+  onSignOut: () => void | Promise<void>;
 }) {
   return (
-    <div className="mt-6 space-y-6">
+    <div className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <ShieldCheck className="size-4 text-emerald-500" />
-              Administrator access
-            </CardTitle>
-            <CardDescription>
-              This account runs the operations console. Learner lessons,
-              challenges, XP, and badges are deliberately not shown here.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-3 sm:grid-cols-2">
+        <section className="rounded-[24px] border-2 border-[#e5e7eb] border-b-4 bg-white p-5 sm:p-6 dark:border-border dark:bg-card">
+          <h2 className="flex items-center gap-2 text-[17px] font-extrabold text-[#1f2430] dark:text-foreground">
+            <ShieldCheck className="size-4.5 text-[#58cc02]" />
+            Administrator access
+          </h2>
+          <p className="mt-0.5 text-[13px] font-semibold text-muted-foreground">
+            This account runs the operations console. Learner lessons,
+            challenges, XP, and badges are not shown here.
+          </p>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
             {ADMIN_LINKS.map((item) => {
               const Icon = item.icon;
               return (
                 <Link
                   key={item.to}
                   to={item.to}
-                  className="group rounded-xl border border-border/60 p-3 transition-colors hover:border-border hover:bg-muted/40"
+                  className="group rounded-[16px] border-2 border-[#e5e7eb] bg-[#f6f7f9]/60 p-3.5 transition-colors hover:border-[#cdeeb0] hover:bg-white dark:border-border dark:bg-secondary/35"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="grid size-8 place-items-center rounded-lg bg-muted text-muted-foreground group-hover:text-foreground">
+                    <span className="grid size-8 place-items-center rounded-[10px] bg-white text-muted-foreground group-hover:text-[#58cc02] dark:bg-card">
                       <Icon className="size-4" />
                     </span>
                     <ArrowRight className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
                   </div>
-                  <p className="mt-2 text-xs font-semibold">{item.label}</p>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="mt-2.5 text-[13px] font-extrabold text-[#1f2430] dark:text-foreground">
+                    {item.label}
+                  </p>
+                  <p className="text-[11px] font-semibold text-muted-foreground">
                     {item.description}
                   </p>
                 </Link>
               );
             })}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <UserIcon className="size-4" />
-              Account & security
-            </CardTitle>
-            <CardDescription>
-              Identity details reported by Supabase auth.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <dl className="space-y-3 text-xs">
-              <DetailRow
-                label="Role"
-                value={
-                  <Badge variant="secondary" className="text-[10px]">
-                    Administrator
-                  </Badge>
-                }
-              />
-              <DetailRow
-                label="Authentication"
-                value={<span className="capitalize">{provider}</span>}
-              />
-              <DetailRow
-                label="Status"
-                value={verified ? "Email verified" : "Verification pending"}
-              />
-              <DetailRow label="Member since" value={formatDate(memberSince)} />
-              <DetailRow label="Last sign-in" value={formatRelative(lastSignIn)} />
-              <DetailRow label="User ID" value={userId} mono />
-            </dl>
-          </CardContent>
-        </Card>
+        <section className="rounded-[24px] border-2 border-[#e5e7eb] border-b-4 bg-white p-5 sm:p-6 dark:border-border dark:bg-card">
+          <h2 className="flex items-center gap-2 text-[17px] font-extrabold text-[#1f2430] dark:text-foreground">
+            <UserIcon className="size-4.5 text-[#1cb0f6]" />
+            Account &amp; security
+          </h2>
+          <p className="mt-0.5 text-[13px] font-semibold text-muted-foreground">
+            Identity details reported by Supabase Auth.
+          </p>
+          <dl className="mt-5 space-y-3">
+            <DetailRow
+              label="Role"
+              value={
+                <span className="inline-flex rounded-full bg-[#eefbe3] px-2.5 py-0.5 text-[11px] font-extrabold text-[#2b6b00]">
+                  Administrator
+                </span>
+              }
+            />
+            <DetailRow
+              label="Authentication"
+              value={<span className="capitalize">{provider}</span>}
+            />
+            <DetailRow
+              label="Status"
+              value={verified ? "Email verified" : "Verification pending"}
+            />
+            <DetailRow label="Member since" value={formatDate(memberSince)} />
+            <DetailRow label="Last sign-in" value={formatRelative(lastSignIn)} />
+            <DetailRow label="User ID" value={userId} mono />
+          </dl>
+
+          <button
+            type="button"
+            disabled={signingOut}
+            onClick={() => void onSignOut()}
+            className="mt-5 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[12px] border-2 border-[#fecdca] bg-[#fef3f2] text-[13px] font-extrabold text-[#b42318] transition-colors hover:bg-[#fee4e2] disabled:opacity-60"
+          >
+            {signingOut ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <LogOut className="size-4" />
+            )}
+            {signingOut ? "Signing out…" : "Sign out"}
+          </button>
+        </section>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Admin permissions</CardTitle>
-          <CardDescription>
-            Actions available from this account in the admin console.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-2 sm:grid-cols-3">
+      <section className="rounded-[24px] border-2 border-[#e5e7eb] border-b-4 bg-white p-5 sm:p-6 dark:border-border dark:bg-card">
+        <h2 className="text-[17px] font-extrabold text-[#1f2430] dark:text-foreground">
+          Admin permissions
+        </h2>
+        <p className="mt-0.5 text-[13px] font-semibold text-muted-foreground">
+          Actions available from this account in the admin console.
+        </p>
+        <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
           {ADMIN_PERMISSIONS.map((permission) => (
             <div
               key={permission}
-              className="flex items-start gap-2 rounded-lg border border-border/60 px-3 py-2 text-xs"
+              className="flex items-start gap-2 rounded-[12px] border-2 border-[#e5e7eb] bg-[#f6f7f9]/55 px-3.5 py-2.5 text-[12px] font-bold dark:border-border dark:bg-secondary/35"
             >
-              <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-emerald-500" />
+              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[#58cc02]" />
               <span>{permission}</span>
             </div>
           ))}
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-function LearnerProfile({
-  modules,
-  moduleProgress,
-  completedLessons,
-  totalLessons,
-  completedChallenges,
-  certifications,
-  moduleTitleById,
-  certifiedSlugs,
-  fallbackUnmappedCerts,
-  claimingModuleSlug,
-  onClaimCertificate,
-  earnedBadges,
-  unearnedBadges,
-  completedIds,
-  totalXp,
-  level,
-  streak,
-  memberSince,
-  lastSignIn,
-  verified,
-  provider,
-  email,
-  userId,
-}: {
-  modules: ModuleWithLessons[];
-  moduleProgress: (ModuleWithLessons & {
-    done: number;
-    percent: number;
-  })[];
-  completedLessons: number;
-  totalLessons: number;
-  completedChallenges: number;
-  certifications: CertificationRecord[];
-  moduleTitleById: Map<string, string>;
-  certifiedSlugs: Set<string>;
-  fallbackUnmappedCerts: boolean;
-  claimingModuleSlug: string | null;
-  onClaimCertificate: (moduleSlug: string) => void;
-  earnedBadges: BadgeRecord[];
-  unearnedBadges: BadgeRecord[];
-  completedIds: Set<string>;
-  totalXp: number;
-  level: number;
-  streak: number;
-  memberSince: string | null;
-  lastSignIn: string | null;
-  verified: boolean;
-  provider: string;
-  email: string | null;
-  userId: string;
-}) {
-  const stats = [
-    {
-      label: "Lessons completed",
-      value: String(completedLessons),
-      hint: `of ${totalLessons} total`,
-      icon: GraduationCap,
-    },
-    {
-      label: "Challenges",
-      value: String(completedChallenges),
-      hint: "interactive challenges",
-      icon: AwardIcon,
-    },
-    {
-      label: "Current streak",
-      value: String(streak),
-      hint: streak === 1 ? "day in a row" : "days in a row",
-      icon: Flame,
-    },
-    {
-      label: "Total XP",
-      value: String(totalXp),
-      hint: `level ${level}`,
-      icon: Sparkles,
-    },
-    {
-      label: "Certifications",
-      value: String(certifications.length),
-      hint: "earned certificates",
-      icon: Award,
-    },
-  ];
-
-  return (
-    <div className="mt-6 space-y-6">
-      <Card>
-        <CardContent className="pt-6">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <h2 className="text-lg font-semibold">Level {level}</h2>
-              <p className="text-xs text-muted-foreground">{totalXp} total XP</p>
-            </div>
-            <div className="text-right">
-              <p className="text-[11px] font-medium text-muted-foreground">
-                XP to next level
-              </p>
-              <p className="text-sm font-semibold">
-                {xpForNextLevel(totalXp)}
-              </p>
-            </div>
-          </div>
-          <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full bg-gradient-to-r from-primary to-primary/65 transition-all duration-1000"
-              style={{
-                width: `${levelProgressPct(totalXp)}%`,
-              }}
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {stats.map((stat) => {
-          const Icon = stat.icon;
-          return (
-            <Card key={stat.label}>
-              <CardHeader className="flex-row items-center justify-between pb-2">
-                <CardDescription className="text-xs">
-                  {stat.label}
-                </CardDescription>
-                <Icon className="size-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <p className="text-2xl font-bold tabular-nums">{stat.value}</p>
-                <p className="text-xs text-muted-foreground">{stat.hint}</p>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Skill progress</CardTitle>
-            <CardDescription>
-              Your progress through each operating systems module.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {moduleProgress.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-border/70 px-3 py-8 text-center text-xs text-muted-foreground">
-                No curriculum modules are available yet.
-              </p>
-            ) : (
-              moduleProgress.map((module) => (
-                <div key={module.id}>
-                  <div className="mb-1 flex items-center justify-between gap-3">
-                    <span className="truncate text-sm font-medium">
-                      {module.title}
-                    </span>
-                    <span className="text-xs font-semibold tabular-nums">
-                      {module.percent}%
-                    </span>
-                  </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                    <div
-                      className="h-full bg-gradient-to-r from-primary to-primary/65 transition-all duration-1000"
-                      style={{ width: `${module.percent}%` }}
-                    />
-                  </div>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {module.done} of {module.lessons.length} lessons
-                  </p>
-                </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <UserIcon className="size-4" />
-              Account details
-            </CardTitle>
-            <CardDescription>Your learner account information.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <dl className="space-y-3 text-xs">
-              <DetailRow label="Email" value={email ?? "—"} />
-              <DetailRow
-                label="Role"
-                value={
-                  <Badge variant="outline" className="text-[10px]">
-                    Learner
-                  </Badge>
-                }
-              />
-              <DetailRow
-                label="Authentication"
-                value={<span className="capitalize">{provider}</span>}
-              />
-              <DetailRow
-                label="Status"
-                value={verified ? "Email verified" : "Verification pending"}
-              />
-              <DetailRow label="Member since" value={formatDate(memberSince)} />
-              <DetailRow label="Last sign-in" value={formatRelative(lastSignIn)} />
-              <DetailRow label="Account ID" value={userId} mono />
-            </dl>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader className="flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-base">Completed lessons</CardTitle>
-            <CardDescription>
-              Lessons you have finished across the curriculum.
-            </CardDescription>
-          </div>
-          <Badge variant="secondary" className="text-xs">
-            {completedLessons} / {totalLessons}
-          </Badge>
-        </CardHeader>
-        <CardContent>
-          {completedLessons === 0 ? (
-            <div className="py-8 text-center text-muted-foreground">
-              <Clock className="mx-auto size-8 opacity-50" />
-              <p className="mt-2 text-sm">No lessons completed yet</p>
-              <p className="text-xs">Start learning to track your progress.</p>
-              <Link
-                to="/learn"
-                className={buttonVariants({ variant: "outline", size: "sm" }) + " mt-3 inline-flex"}
-              >
-                Browse curriculum
-                <ArrowRight className="size-3.5" />
-              </Link>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {modules.flatMap((module) =>
-                module.lessons
-                  .filter((lesson) => completedIds.has(lesson.id))
-                  .map((lesson) => (
-                    <div
-                      key={lesson.id}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-background p-3"
-                    >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <CheckCircle2 className="size-4 shrink-0 text-emerald-500" />
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-medium">
-                            {lesson.title}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {module.title}
-                          </p>
-                        </div>
-                      </div>
-                      <span className="shrink-0 text-xs text-muted-foreground">
-                        {lesson.duration}
-                      </span>
-                    </div>
-                  )),
-              )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <div id="certifications-section" className="grid scroll-mt-24 gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader className="flex-row items-center justify-between">
-            <div>
-              <CardTitle className="text-base">Certifications</CardTitle>
-              <CardDescription>
-                Certificates earned for completed modules.
-              </CardDescription>
-            </div>
-            <Link
-              to="/learn"
-              className="text-xs text-muted-foreground hover:text-foreground"
-            >
-              Earn more →
-            </Link>
-          </CardHeader>
-          <CardContent>
-            {certifications.length === 0 &&
-            moduleProgress.every(
-              (m) => m.lessons.length === 0 || m.done < m.lessons.length,
-            ) ? (
-              <div className="py-6 text-center text-muted-foreground">
-                <AwardIcon className="mx-auto size-8 opacity-50" />
-                <p className="mt-2 text-sm">No certifications yet</p>
-                <p className="text-xs">Complete modules to earn certificates.</p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {certifications.map((cert) => (
-                  <div
-                    key={cert.id}
-                    className="flex items-center gap-3 rounded-lg border border-border/60 bg-background p-3"
-                  >
-                    <div className="flex size-8 items-center justify-center rounded-full bg-primary font-mono text-xs font-bold text-primary-foreground">
-                      {cert.certificate_code.charAt(0)}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">
-                        {moduleTitleById.get(cert.module_id) ??
-                          `Module ${cert.module_id.slice(0, 8)}`}
-                      </p>
-                      <p className="truncate font-mono text-[10px] text-muted-foreground">
-                        {cert.certificate_code}
-                      </p>
-                    </div>
-                    <AwardIcon className="size-4 text-muted-foreground" />
-                  </div>
-                ))}
-                {!fallbackUnmappedCerts
-                  ? moduleProgress
-                      .filter(
-                        (m) =>
-                          m.lessons.length > 0 &&
-                          m.done >= m.lessons.length &&
-                          !certifiedSlugs.has(m.slug) &&
-                          !certifiedSlugs.has(m.id),
-                      )
-                      .map((mod) => (
-                    <div
-                      key={mod.id}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-emerald-500/40 bg-emerald-500/5 p-3"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">
-                          {mod.title}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          All lessons completed — ready to claim
-                        </p>
-                      </div>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={claimingModuleSlug === mod.slug}
-                        onClick={() => onClaimCertificate(mod.slug)}
-                      >
-                        {claimingModuleSlug === mod.slug
-                          ? "Claiming…"
-                          : "Claim certificate"}
-                      </Button>
-                    </div>
-                  ))
-                  : null}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Badges</CardTitle>
-            <CardDescription>
-              Achievements unlocked as you learn.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {earnedBadges.length > 0 ? (
-              <>
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Earned ({earnedBadges.length})
-                </p>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  {earnedBadges.map((badge) => (
-                    <div
-                      key={badge.id}
-                      className="flex flex-col items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3"
-                    >
-                      <span className="text-2xl">{badge.icon}</span>
-                      <p className="text-center text-xs font-medium leading-tight">
-                        {badge.name}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <p className="py-4 text-center text-xs text-muted-foreground">
-                No badges earned yet. Keep learning to unlock them.
-              </p>
-            )}
-
-            {unearnedBadges.length > 0 ? (
-              <>
-                <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Locked ({unearnedBadges.length})
-                </p>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  {unearnedBadges.map((badge) => (
-                    <div
-                      key={badge.id}
-                      className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border/70 bg-muted/20 p-3 opacity-60"
-                    >
-                      <span className="text-2xl opacity-50">{badge.icon}</span>
-                      <p className="text-center text-xs font-medium leading-tight text-muted-foreground">
-                        {badge.name}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </>
-            ) : null}
-          </CardContent>
-        </Card>
-      </div>
+        </div>
+      </section>
     </div>
   );
 }
