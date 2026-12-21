@@ -55,7 +55,7 @@ export const config = {
   supabaseAnonKey: optionalEnv("SUPABASE_ANON_KEY"),
   supabaseServiceRoleKey: optionalEnv("SUPABASE_SERVICE_ROLE_KEY"),
   supabaseJwtSecret: optionalEnv("SUPABASE_JWT_SECRET"),
-  appUrl: (optionalEnv("APP_URL") ?? "https://operatingsystemcource.vercel.app").replace(
+  appUrl: (optionalEnv("APP_URL") ?? "https://operatingsystemlearn.vercel.app").replace(
     /\/+$/,
     "",
   ),
@@ -77,10 +77,10 @@ export const config = {
       console.warn(
         "CORS_ORIGINS is not set in production; defaulting to production origin only.",
       );
-      return ["https://operatingsystemcource.vercel.app"];
+      return ["https://operatingsystemlearn.vercel.app"];
     }
     return [
-      "https://operatingsystemcource.vercel.app",
+      "https://operatingsystemlearn.vercel.app",
       "http://localhost:3000",
     ];
   })(),

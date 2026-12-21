@@ -8,7 +8,7 @@
 </p>
 
 <p>
-  <a href="https://operatingsystemcource.vercel.app">
+  <a href="https://operatingsystemlearn.vercel.app">
     <img src="https://img.shields.io/badge/Live_App-OS.learn-2fa866?style=for-the-badge&logo=vercel&logoColor=white" alt="Live App" />
   </a>
   <a href="https://github.com/JEEVANANTHAMP12/OperatingSystemweb/actions/workflows/ci.yml">

@@ -100,7 +100,7 @@ describe("Onboarding welcome and start-progress emails", () => {
   it("escapes user names and lesson titles in rendered HTML emails", async () => {
     const sent: MailMessage[] = [];
     const emailService = new EmailService({
-      appUrl: "https://operatingsystemcource.vercel.app/",
+      appUrl: "https://operatingsystemlearn.vercel.app/",
       sender: async (msg) => {
         sent.push(msg);
       },
@@ -122,14 +122,14 @@ describe("Onboarding welcome and start-progress emails", () => {
     assert.equal(sent[0].html.includes("<script>"), false);
     assert.equal(sent[0].html.includes("&lt;script&gt;"), true);
     assert.equal(
-      sent[0].html.includes("https://operatingsystemcource.vercel.app/learn"),
+      sent[0].html.includes("https://operatingsystemlearn.vercel.app/learn"),
       true,
     );
 
     assert.equal(sent[1].subject, "You started your OS.learn progress!");
     assert.equal(sent[1].html.includes("1.1 &lt;Kernel&gt; &amp; Boot"), true);
     assert.equal(
-      sent[1].html.includes("https://operatingsystemcource.vercel.app/dashboard"),
+      sent[1].html.includes("https://operatingsystemlearn.vercel.app/dashboard"),
       true,
     );
   });
@@ -137,7 +137,7 @@ describe("Onboarding welcome and start-progress emails", () => {
   it("sends welcome email once, then start-progress email once after welcome", async () => {
     const sent: MailMessage[] = [];
     const emailService = new EmailService({
-      appUrl: "https://operatingsystemcource.vercel.app",
+      appUrl: "https://operatingsystemlearn.vercel.app",
       sender: async (msg) => {
         sent.push(msg);
       },
@@ -178,7 +178,7 @@ describe("Onboarding welcome and start-progress emails", () => {
     const sent: MailMessage[] = [];
     let failFirst = true;
     const emailService = new EmailService({
-      appUrl: "https://operatingsystemcource.vercel.app",
+      appUrl: "https://operatingsystemlearn.vercel.app",
       sender: async (msg) => {
         if (failFirst) {
           failFirst = false;
