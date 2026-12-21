@@ -13,8 +13,17 @@ export type WorkerRateLimitConfig = {
   tokenVerifier?: TokenVerifier | null;
 };
 
+export type EdgeRateLimitBindings = {
+  global?: RateLimit;
+  auth?: RateLimit;
+  write?: RateLimit;
+  health?: RateLimit;
+};
+
+type RuleName = "global" | "auth" | "write" | "health";
+
 type Rule = {
-  name: string;
+  name: RuleName;
   max: number;
 };
 
@@ -88,9 +97,10 @@ export type RateLimitDecision = {
 };
 
 /**
- * Best-effort per-isolate sliding-window rate limiter for Cloudflare Workers v1.
- * Shared across requests inside the same isolate; pair with Cloudflare WAF
- * Rate Limiting Rules for global enforcement across edge PoPs.
+ * Edge-enforced rate limiter using Cloudflare Workers native `ratelimits`
+ * bindings (`RL_GLOBAL`, `RL_AUTH`, `RL_WRITE`, `RL_HEALTH`) in production,
+ * with a sliding-window per-isolate fallback when running in unit tests where
+ * bindings are absent.
  */
 export function createWorkerRateLimiter(options: WorkerRateLimitConfig) {
   const hits = new Map<string, number[]>();
@@ -114,6 +124,7 @@ export function createWorkerRateLimiter(options: WorkerRateLimitConfig) {
   return async function check(
     request: Request,
     pathname: string,
+    bindings?: EdgeRateLimitBindings,
   ): Promise<RateLimitDecision> {
     if (!options.enabled) {
       return { allowed: true, headers: {} };
@@ -136,14 +147,45 @@ export function createWorkerRateLimiter(options: WorkerRateLimitConfig) {
       }
     }
 
-    const now = Date.now();
-    cleanup(now);
     const rule = classifyRequest(request.method, pathname, options);
-    const effectiveMax = isAdminUser ? Math.max(rule.max * 4, 600) : rule.max;
     const subject = verifiedUserId
       ? `user:${verifiedUserId}`
       : `ip:${getClientIp(request)}`;
     const key = `${rule.name}:${subject}`;
+
+    // Prefer Cloudflare native edge rate-limit bindings when attached.
+    // Verified admins bypass the stricter non-global buckets and use RL_GLOBAL
+    // so dashboard polling doesn't trip auth/write limits.
+    const selectedBinding =
+      isAdminUser && bindings?.global
+        ? bindings.global
+        : bindings?.[rule.name];
+
+    if (selectedBinding) {
+      const effectiveMax = isAdminUser ? options.globalMax : rule.max;
+      const { success } = await selectedBinding.limit({ key });
+      const headers: Record<string, string> = {
+        "RateLimit-Limit": String(effectiveMax),
+        "RateLimit-Reset": "60",
+      };
+      if (success) {
+        return { allowed: true, headers };
+      }
+      return {
+        allowed: false,
+        headers: {
+          ...headers,
+          "RateLimit-Remaining": "0",
+          "Retry-After": "60",
+        },
+        retryAfterSeconds: 60,
+        message: `Too many requests (${rule.name} limit). Try again in 60s.`,
+      };
+    }
+
+    const now = Date.now();
+    cleanup(now);
+    const effectiveMax = isAdminUser ? Math.max(rule.max * 4, 600) : rule.max;
 
     if (!hits.has(key) && hits.size >= MAX_TRACKED_KEYS) {
       pruneExpired(now);

@@ -378,6 +378,30 @@ export function createWorkerApp(options?: {
     }),
   );
 
+  // Additional hardening headers matching Vercel frontend defaults.
+  app.use("*", async (c, next) => {
+    await next();
+    c.res.headers.set(
+      "Permissions-Policy",
+      "camera=(), microphone=(), geolocation=()",
+    );
+    const p = c.req.path;
+    const isPrivate =
+      p.startsWith("/api/auth") ||
+      p.startsWith("/api/users") ||
+      p.startsWith("/api/progress") ||
+      p.startsWith("/api/dashboard") ||
+      p.startsWith("/api/challenges/user") ||
+      p.startsWith("/api/certifications") ||
+      p.startsWith("/api/badges/user") ||
+      p.startsWith("/api/presence") ||
+      p.startsWith("/api/privacy") ||
+      p.startsWith("/api/admin");
+    if (isPrivate) {
+      c.res.headers.set("Cache-Control", "no-store");
+    }
+  });
+
   app.use(
     "*",
     cors({
@@ -441,9 +465,14 @@ export function createWorkerApp(options?: {
     }
   });
 
-  // Rate limiting for /api routes.
+  // Rate limiting for /api routes (native Cloudflare edge bindings when attached).
   app.use("/api/*", async (c, next) => {
-    const decision = await c.var.services.rateLimiter(c.req.raw, c.req.path);
+    const decision = await c.var.services.rateLimiter(c.req.raw, c.req.path, {
+      global: c.env.RL_GLOBAL,
+      auth: c.env.RL_AUTH,
+      write: c.env.RL_WRITE,
+      health: c.env.RL_HEALTH,
+    });
     for (const [key, value] of Object.entries(decision.headers)) {
       c.header(key, value);
     }

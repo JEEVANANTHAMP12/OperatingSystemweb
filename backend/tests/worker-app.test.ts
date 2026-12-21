@@ -307,4 +307,38 @@ describe("Cloudflare Worker Hono app", () => {
       globalThis.fetch = originalFetch;
     }
   });
+
+  it("enforces Cloudflare native ratelimit bindings and sets Permissions-Policy + private Cache-Control", async () => {
+    let calls = 0;
+    const mockLimiter = {
+      async limit() {
+        calls += 1;
+        return { success: calls <= 1 };
+      },
+    } as unknown as RateLimit;
+
+    const { app, env } = makeTestApp({ RL_GLOBAL: mockLimiter, RL_AUTH: mockLimiter });
+    const origin = "https://operatingsystemlearn.vercel.app";
+
+    const ok = await app.request(
+      "https://os-learn-api.workers.dev/api/modules",
+      { headers: { Origin: origin } },
+      env,
+    );
+    assert.equal(ok.status, 200);
+    assert.equal(ok.headers.get("permissions-policy"), "camera=(), microphone=(), geolocation=()");
+
+    const blocked = await app.request(
+      "https://os-learn-api.workers.dev/api/modules",
+      { headers: { Origin: origin } },
+      env,
+    );
+    assert.equal(blocked.status, 429);
+    assert.equal(blocked.headers.get("access-control-allow-origin"), origin);
+    assert.equal(blocked.headers.get("retry-after"), "60");
+
+    const authBlocked = await app.request("https://os-learn-api.workers.dev/api/auth/me", {}, env);
+    assert.equal(authBlocked.status, 429);
+    assert.equal(authBlocked.headers.get("cache-control"), "no-store");
+  });
 });
