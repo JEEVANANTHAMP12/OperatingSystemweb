@@ -230,7 +230,9 @@ function ModernSidebar({
                     <Check className="size-4 stroke-[3]" aria-hidden="true" />
                   </span>
                 ) : isCurrentModule ? (
-                  <span className="flex size-8 flex-none rounded-full border-[3px] border-solid border-[#58cc02] bg-white dark:bg-card" />
+                  <span className="flex size-8 flex-none items-center justify-center rounded-full border-[3px] border-solid border-[#58cc02] bg-white font-['Nunito',system-ui,sans-serif] text-[13px] font-extrabold text-[#2b6b00] dark:bg-card dark:text-emerald-400">
+                    {mIdx + 1}
+                  </span>
                 ) : (
                   <span className="flex size-8 flex-none items-center justify-center rounded-full bg-[#e5e7eb] font-['Nunito',system-ui,sans-serif] text-[13px] font-extrabold text-[#6b7280] dark:bg-muted dark:text-muted-foreground">
                     {mIdx + 1}
