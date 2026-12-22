@@ -729,7 +729,8 @@ export function createWorkerApp(options?: {
     if (!validatedBody.ok) return validatedBody.response;
 
     const user = c.var.user!;
-    const { progress, certifications, badges, onboardingEmails } = c.var.services;
+    const { progress, dashboard, certifications, badges, onboardingEmails } =
+      c.var.services;
 
     try {
       const { record, dbLessonId, lessonTitle } = await progress.setCompleted(
@@ -758,10 +759,32 @@ export function createWorkerApp(options?: {
         );
       }
 
+      const freshDashboard = await dashboard
+        .getForUser(user.id, user.token)
+        .catch(() => null);
+      const summary = freshDashboard
+        ? {
+            lessonsCompleted: freshDashboard.stats.lessonsCompleted,
+            lessonsTotal: freshDashboard.stats.lessonsTotal,
+            completionPct:
+              freshDashboard.stats.lessonsTotal > 0
+                ? Math.round(
+                    (freshDashboard.stats.lessonsCompleted /
+                      freshDashboard.stats.lessonsTotal) *
+                      100,
+                  )
+                : 0,
+            xpEarned: freshDashboard.stats.xpEarned,
+            streakDays: freshDashboard.stats.streakDays,
+            challengesCompleted: freshDashboard.stats.challengesCompleted,
+          }
+        : null;
+
       return c.json({
         progress: record,
         newlyIssuedCertification,
         newlyAwardedBadges,
+        summary,
       });
     } catch (error) {
       const msg = errorMessage(error, "");

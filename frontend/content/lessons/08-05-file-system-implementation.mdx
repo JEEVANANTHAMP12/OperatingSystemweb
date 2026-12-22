@@ -8,6 +8,10 @@ level: "Intermediate"
 description: "Virtual File System (VFS), Linux inodes, and journaling file systems."
 ---
 
+## Teacher's Brief (Start Here)
+
+> The **VFS** is like a universal power adapter—your apps always call the exact same `open()`/`read()`/`write()`, whether the file lives on an SSD (`ext4`), a USB stick (`FAT32`), or a remote server (`NFS`). **Journaling** is a receipt book written *before* edits so the OS can recover cleanly if power cuts out.
+
 ## VFS & Inodes
 
 **VFS** provides a unified interface (`open`, `read`, `write`) across `ext4`, `NTFS`, `FAT32`, and network file systems. **Inodes** store file metadata and block pointers.
@@ -21,19 +25,26 @@ Writes metadata changes to a **journal** before applying them, enabling fast cra
 - VFS decouples system calls from specific on-disk file system formats.
 
 
-## Official Study Notes & Exam Reference
+## Official Study Notes & Professor's Deep Dive
 
-> **Textbook Reference:** A **file** is a named collection of related information recorded on secondary storage, abstracted by the OS from physical disk blocks.
+> **Formal Perspective (Crash Consistency & Journaling):** Updating a file touches multiple on-disk structures (inode, data block, free-space bitmap). If power fails mid-way, the filesystem becomes corrupt. A **write-ahead journal (WAL)** logs intent first:
+> 1. Write transaction record to the **journal**.
+> 2. Write a **commit** block.
+> 3. **Checkpoint** changes to actual filesystem locations.
+> On reboot, replay committed transactions and discard uncommitted ones.
 
-### File Allocation Methods
-| Method | Sequential Access | Random Access | External Fragmentation? |
-| --- | --- | --- | --- |
-| **Contiguous** | Very Fast | Very Fast | Yes |
-| **Linked (FAT)** | Fast | Slow (pointer chasing) | No |
-| **Indexed (inode)** | Fast | Fast | No (small index-block overhead) |
+## Hands-On Practice
 
-### Key Exam & Interview Points
-- **inode (Index Node):** Stores file metadata (permissions, size, timestamps) and direct/indirect pointers to data blocks—not the filename (which lives in the directory entry).
+**Lab: List every mounted filesystem type handled by your kernel's VFS.**
+
+```bash
+# Shows device, mount point, and filesystem driver (ext4, tmpfs, proc, sysfs...)
+mount | head -n 10
+df -T | head -n 10
+```
+
+**Quick Check:** Are `/proc` and `/sys` real files stored on your SSD?
+- **Answer:** **No** — they are *virtual* filesystems generated dynamically in RAM by the kernel through the VFS layer.
 
 ## Video Walkthrough
 

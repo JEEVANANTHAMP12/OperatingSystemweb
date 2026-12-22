@@ -161,7 +161,7 @@ function AuthHeader() {
 function AuthFooter() {
   return (
     <footer className="relative z-10 mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 pb-3.5 pt-2 text-xs text-muted-foreground sm:px-8">
-      <span>Free forever. Built for curious minds.</span>
+      <span>Free and open source.</span>
       <div className="flex items-center gap-4">
         <Link to="/privacy" className="underline-offset-4 hover:text-foreground hover:underline">
           Privacy
@@ -193,7 +193,7 @@ function MarketingAside({
     >
       <p className="inline-flex w-fit items-center gap-2 rounded-full border border-primary/20 bg-primary/[0.06] px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">
         <span className="size-1.5 rounded-full bg-primary shadow-[0_0_0_4px_color-mix(in_srgb,var(--primary)_14%,transparent)]" />
-        OS.learn <span className="text-muted-foreground/60">/</span> The kernel track
+        OSLearn <span className="text-muted-foreground/60">/</span> The kernel track
       </p>
 
       <h1 className="mt-7 max-w-xl text-balance text-[clamp(2.7rem,4vw,3.8rem)] font-medium leading-[1.04] tracking-[-0.055em]">
@@ -510,7 +510,7 @@ export function AuthPage() {
                   className="w-1/2 text-center"
                 >
                   <p>
-                    New to OS.learn?{" "}
+                    New to OSLearn?{" "}
                     <button
                       type="button"
                       onClick={() => handleSelectMode("register")}

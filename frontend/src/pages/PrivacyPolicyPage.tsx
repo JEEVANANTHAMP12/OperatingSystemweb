@@ -37,7 +37,7 @@ export function PrivacyPolicyPage() {
           </div>
 
           <h1 className="mt-4 font-['Gabarito',system-ui,sans-serif] text-[32px] font-bold leading-[38px] tracking-[-0.02em] text-[#1f2a24] sm:text-[42px] sm:leading-[48px]">
-            How OS.learn handles your data
+            How OSLearn handles your data
           </h1>
           <p className="mt-2 font-['DM_Mono','JetBrains_Mono',monospace] text-[13px] text-[#5b6b62]">
             Effective date: December 18, 2026
@@ -111,7 +111,7 @@ export function PrivacyPolicyPage() {
                 3. Third-party services &amp; embeds
               </h2>
               <p>
-                OS.learn uses Supabase for authentication and database storage,
+                OSLearn uses Supabase for authentication and database storage,
                 and uses privacy-enhanced YouTube embeds (
                 <code className="rounded-[8px] border border-solid border-[#d6e6d9] bg-white px-2 py-0.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[13px] text-[#1f2a24]">
                   youtube-nocookie.com

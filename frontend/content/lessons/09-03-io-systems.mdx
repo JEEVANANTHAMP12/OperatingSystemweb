@@ -8,6 +8,10 @@ level: "Intermediate"
 description: "I/O hardware, application I/O interface, kernel I/O subsystem, and DMA."
 ---
 
+## Teacher's Brief (Start Here)
+
+> Without **DMA**, copying a movie from disk to RAM forces the CPU to act like a clerk carrying **one letter at a time**. With **DMA**, the CPU says *"Copy these 4 MB to address X and ring the bell (interrupt) when you're done,"* freeing the CPU to run your apps.
+
 ## I/O Hardware & Interfaces
 
 Devices communicate via ports, buses, and controllers using polling or interrupts.
@@ -21,17 +25,28 @@ Lets a device controller transfer blocks directly to/from RAM without involving 
 - DMA frees the CPU from byte-by-byte I/O transfers.
 
 
-## Official Study Notes & Exam Reference
+## Official Study Notes & Professor's Deep Dive
 
-> **Textbook Reference:** Secondary storage and I/O subsystems manage mechanical/solid-state latencies and device diversity through standardized driver interfaces and scheduling.
+> **Formal Perspective (Polling vs. Interrupts vs. DMA):**
+> - **Polling (Programmed I/O):** CPU spins checking a status register — zero interrupt overhead, ideal for ultra-fast devices (e.g., high-speed NVMe/DPDK).
+> - **Interrupt-Driven I/O:** Device raises an IRQ when ready — avoids busy-waiting, good for slow/bursty devices (keyboard, mouse).
+> - **DMA (Direct Memory Access):** Device controller transfers whole blocks directly over the bus to RAM, raising a **single interrupt** per block.
 
-### Disk Scheduling Algorithms
-| Algorithm | Movement Pattern | Starvation? |
-| --- | --- | --- |
-| **FCFS** | Services requests in arrival order | No |
-| **SSTF** | Shortest Seek Time First (nearest track) | Yes |
-| **SCAN (Elevator)** | Sweeps end-to-end, reversing direction | No |
-| **C-SCAN** | Sweeps one way, jumps back to start | No (more uniform wait time) |
+### Buffering & Spooling
+- **Buffering** smooths speed mismatches between devices and apps (and enables double-buffering for media).
+- **Spooling** queues exclusive device output (like print jobs) on disk so multiple processes don't interleave.
+
+## Hands-On Practice
+
+**Lab: Inspect hardware interrupts on your system (Linux/WSL).**
+
+```bash
+# View interrupt counters per IRQ line
+head -n 15 /proc/interrupts
+```
+
+**Quick Check:** Why does a keyboard use **interrupts** instead of **polling**?
+- **Answer:** Keystrokes happen only a few times per second; polling would waste billions of CPU cycles checking an empty register.
 
 ## Video Walkthrough
 

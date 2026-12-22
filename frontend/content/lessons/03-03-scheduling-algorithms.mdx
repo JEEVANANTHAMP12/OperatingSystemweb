@@ -8,6 +8,10 @@ level: "Intermediate"
 description: "FCFS, SJF, SRTF, Priority, Round Robin, Multilevel Queue, and MLFQ."
 ---
 
+## Teacher's Brief (Start Here)
+
+> Think of **FCFS** as a grocery line (fair until someone has 200 items), **SJF** as an express lane (fastest average wait), **Priority** as an ER triage desk (urgent patients first), and **Round Robin** as a board game where everyone gets a 30-second turn.
+
 ## FCFS & SJF / SRTF
 
 - **FCFS (First Come First Serve)**: Simple queue, but suffers from the *convoy effect* when a long job blocks short ones.
@@ -47,6 +51,44 @@ description: "FCFS, SJF, SRTF, Priority, Round Robin, Multilevel Queue, and MLFQ
 | **SJF / SRTF** | No / Yes | Yes (long jobs) | Minimum average waiting time |
 | **Round Robin** | Yes (Time Quantum `q`) | No | Fair time-sharing & responsiveness |
 | **Priority** | Optional | Yes (solved by **Aging**) | Real-time & differentiated workloads |
+
+## Hands-On Practice
+
+**Lab: Simulate Round Robin scheduling in C (`rr.c`).**
+
+```c
+#include <stdio.h>
+
+int main(void) {
+    int bt[] = {5, 3, 6};       // Burst times for P1, P2, P3
+    int rem[] = {5, 3, 6};      // Remaining times
+    int n = 3, q = 2, t = 0, done = 0;
+    int wt[3] = {0};
+
+    while (done < n) {
+        for (int i = 0; i < n; i++) {
+            if (rem[i] > 0) {
+                int slice = rem[i] > q ? q : rem[i];
+                t += slice;
+                rem[i] -= slice;
+                if (rem[i] == 0) {
+                    done++;
+                    wt[i] = t - bt[i];
+                    printf("P%d finished at t=%d (WT=%d)\n", i + 1, t, wt[i]);
+                }
+            }
+        }
+    }
+    double avg = (wt[0] + wt[1] + wt[2]) / 3.0;
+    printf("Average Waiting Time = %.2f\n", avg);
+    return 0;
+}
+```
+
+Compile and run: `gcc rr.c -o rr && ./rr`
+
+**Quick Check:** What happens to Round Robin as the time quantum `q` becomes very large (larger than every burst time)?
+- **Answer:** It degenerates into **FCFS** (no preemptions ever occur).
 
 ## Video Walkthrough
 

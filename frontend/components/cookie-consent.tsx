@@ -107,7 +107,7 @@ export function CookieConsentBanner() {
 
   return (
     <MotionConfig reducedMotion="user">
-      {/* OS.learn Floating Cookie Banner */}
+      {/* OSLearn Floating Cookie Banner */}
       <AnimatePresence>
         {showBanner ? (
           <motion.aside
@@ -127,7 +127,7 @@ export function CookieConsentBanner() {
                 </span>
                 <div className="min-w-0">
                   <p className="text-[15px] font-extrabold leading-tight text-[#1f2430] dark:text-foreground">
-                    We use cookies to keep OS.learn smooth
+                    We use cookies to keep OSLearn smooth
                   </p>
                   <p className="mt-1 text-[13px] font-semibold leading-snug text-[#4b5263] dark:text-muted-foreground">
                     Essential cookies keep you signed in. Optional ones save your
@@ -189,7 +189,7 @@ export function CookieConsentBanner() {
         ) : null}
       </AnimatePresence>
 
-      {/* OS.learn Preferences Modal */}
+      {/* OSLearn Preferences Modal */}
       <AnimatePresence>
         {modalOpen ? (
           <motion.div
@@ -226,7 +226,7 @@ export function CookieConsentBanner() {
                       Cookie Preferences
                     </h2>
                     <p className="text-[13px] font-semibold text-[#4b5263] dark:text-muted-foreground">
-                      Choose what OS.learn can store on your device.
+                      Choose what OSLearn can store on your device.
                     </p>
                   </div>
                 </div>

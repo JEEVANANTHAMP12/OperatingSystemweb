@@ -8,6 +8,10 @@ level: "Beginner"
 description: "Goals of protection, protection domains, access matrix, and ACLs."
 ---
 
+## Teacher's Brief (Start Here)
+
+> **Protection** is like hotel keycards: a guest's card only opens *their* room and the gym—never the manager's office or another guest's room. Giving each program only the keys it actually needs is the **Principle of Least Privilege**.
+
 ## Protection & Domains
 
 Ensures programs only access resources they are authorized to use, following the **Principle of Least Privilege**.
@@ -28,6 +32,22 @@ An **Access Matrix** maps domains (rows) × objects (columns) to permissions. **
 ### Access Control & Security Principles
 - **Principle of Least Privilege:** Every program and user should operate using the minimum set of privileges necessary to complete the job.
 - **Access Matrix:** Rows represent **Domains** (users/processes), columns represent **Objects** (files/devices), and cells hold **Access Rights** (`read`, `write`, `execute`). Implemented in practice via **ACLs** (per-object) or **Capability Lists** (per-domain).
+
+## Hands-On Practice
+
+**Lab: Decode & change Unix ACL/permission bits (`r=4, w=2, x=1`).**
+
+```bash
+touch secret.txt
+chmod 600 secret.txt    # Owner: rw-, Group: ---, Others: ---
+ls -l secret.txt
+chmod 644 secret.txt    # Owner: rw-, Group: r--, Others: r--
+ls -l secret.txt
+rm secret.txt
+```
+
+**Quick Check:** Why is `chmod 777` a serious security mistake on a shared server?
+- **Answer:** It gives *every* local user full read, write, and execute rights—violating the **Principle of Least Privilege**.
 
 ## Video Walkthrough
 

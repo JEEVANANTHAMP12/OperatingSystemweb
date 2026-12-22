@@ -8,6 +8,10 @@ level: "Beginner"
 description: "Why scheduling is needed, CPU-I/O burst cycles, and preemptive vs non-preemptive scheduling."
 ---
 
+## Teacher's Brief (Start Here)
+
+> Imagine a coffee shop with **one barista (CPU)** and a line of customers (ready processes). The **CPU scheduler** is the policy deciding who gets served next—so nobody stands forever and quick espresso orders don't get stuck behind 20-drink catering orders.
+
 ## Why Scheduling is Needed
 
 When multiple processes are ready to run, the CPU scheduler decides which one runs next so the CPU stays busy and users get fast responses.
@@ -28,22 +32,32 @@ Programs alternate between **CPU bursts** (computing) and **I/O bursts** (waitin
 - Modern OSs use preemptive scheduling to prevent any single app from hogging the CPU.
 
 
-## Official Study Notes & Exam Reference
+## Official Study Notes & Professor's Deep Dive
 
-> **Textbook Reference:** CPU scheduling is the basis of multiprogrammed operating systems. By switching the CPU among processes, the OS makes the computer more productive.
+> **Formal Perspective (Dispatcher & Long/Short/Medium-Term Schedulers):** The **short-term scheduler** selects the next ready process in microseconds; the **dispatcher** actually gives it the CPU (context switch + switch to user mode + jump to PC). **Dispatch latency** is the time taken to stop one process and start another.
 
-### Scheduling Metrics & Formulas
-- **Turnaround Time:** `Completion Time - Arrival Time`
-- **Waiting Time:** `Turnaround Time - Burst Time`
-- **Response Time:** `First CPU Allocation Time - Arrival Time`
+### Four Scheduling Decision Points
+1. Running → Waiting (e.g., I/O request) — *non-preemptive*
+2. Running → Ready (e.g., timer interrupt) — **preemptive**
+3. Waiting → Ready (e.g., I/O completed) — **preemptive**
+4. Running → Terminated (`exit()`) — *non-preemptive*
 
-### Algorithm Comparison
-| Algorithm | Preemptive? | Starvation? | Optimal For |
-| --- | --- | --- | --- |
-| **FCFS** | No | No | Simplicity (suffers from Convoy Effect) |
-| **SJF / SRTF** | No / Yes | Yes (long jobs) | Minimum average waiting time |
-| **Round Robin** | Yes (Time Quantum `q`) | No | Fair time-sharing & responsiveness |
-| **Priority** | Optional | Yes (solved by **Aging**) | Real-time & differentiated workloads |
+## Hands-On Practice
+
+**Lab: Observe CPU preemption and scheduling priorities on Linux/WSL.**
+
+```bash
+# Inspect your CPU cores and scheduling policy of the current shell
+nproc
+ps -o pid,ni,pri,cls,comm -p $$
+
+# Run a CPU-bound loop with lower priority using nice
+nice -n 10 sh -c 'i=0; while [ $i -lt 500000 ]; do i=$((i+1)); done' &
+ps -o pid,ni,pri,comm
+```
+
+**Quick Check:** Why must preemptive scheduling protect shared kernel data structures?
+- **Answer:** A process can be preempted mid-update inside a kernel call; without locks or disabling preemption, another process could see inconsistent state.
 
 ## Video Walkthrough
 

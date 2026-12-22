@@ -8,6 +8,10 @@ level: "Intermediate"
 description: "How user programs request kernel services using system calls like fork, exec, open, read, and write."
 ---
 
+## Teacher's Brief (Start Here)
+
+> A **system call** is like a bank teller window. You (a user program) are not allowed to walk straight into the vault (hardware). You slip a request form (system call number + arguments) through the glass, the teller (kernel) checks your permission, does the work safely, and hands back the result.
+
 ## What are System Calls?
 
 A **system call** is the controlled gateway through which a user-space program asks the kernel to perform a privileged operation (like reading a file or creating a process).
@@ -41,20 +45,46 @@ close(fd);
 - Every file, network, and process operation ultimately uses system calls.
 
 
-## Official Study Notes & Exam Reference
+## Official Study Notes & Professor's Deep Dive
 
-> **Textbook Reference (Silberschatz / Tanenbaum):** An operating system is a program that manages a computer's hardware, provides a basis for application programs, and acts as an intermediary between the computer user and the computer hardware.
+> **Formal Perspective (Trap Flow):** On x86-64 Linux, invoking a syscall executes the `syscall` instruction with the syscall number in `rax` and arguments in `rdi, rsi, rdx, r10, r8, r9`. The CPU switches privilege ring from **Ring 3 → Ring 0**, saves the user `rip`/`rflags`, validates pointers (preventing user code from forging kernel addresses), dispatches through `sys_call_table[rax]`, and returns via `sysret` with the result (or negative `-errno`).
 
-### Kernel vs. User Mode (Dual-Mode Operation)
-| Feature | User Mode (`Mode Bit = 1`) | Kernel Mode (`Mode Bit = 0`) |
-| --- | --- | --- |
-| **Privileges** | Restricted; cannot execute privileged instructions | Full hardware access; executes any CPU instruction |
-| **Memory Access** | Limited to process's own virtual address space | Accesses all physical & kernel memory |
-| **Transition** | Enters Kernel Mode via **System Call / Trap / Interrupt** | Returns to User Mode via `IRET` / `SYSRET` |
+### Three Ways to Pass Parameters to the Kernel
+1. **CPU Registers** — fastest, used when argument count fits in registers (Linux standard).
+2. **Parameter Block in Memory** — register holds a pointer to a struct (used by older/variable-length calls).
+3. **Stack** — arguments pushed by user program and popped by the OS.
 
-### Key Exam & Interview Points
-- **Resource Allocator & Control Program:** The OS arbitrates conflicting requests for CPU time, memory space, file storage, and I/O devices.
-- **Interrupt-Driven Architecture:** Modern OSes are event-driven; hardware signals via interrupts and software signals via traps (exceptions or system calls).
+### Library Call vs. System Call
+- `printf()` is a **C library function** that buffers output in user space.
+- It only invokes the **`write()` system call** when the buffer fills, hits `\n` (on a terminal), or flushes.
+
+## Hands-On Practice
+
+**Lab: Trace real system calls in action.**
+
+Compile this minimal POSIX program (`hello_sys.c`):
+
+```c
+#include <unistd.h>
+#include <string.h>
+
+int main(void) {
+    const char *msg = "Hello from the write() syscall!\n";
+    write(STDOUT_FILENO, msg, strlen(msg));
+    return 0;
+}
+```
+
+Compile and trace every system call it triggers:
+
+```bash
+gcc hello_sys.c -o hello_sys
+./hello_sys
+strace -e trace=write,openat,close ./hello_sys   # Linux/WSL
+```
+
+**Quick Check:** Why does `strace` show `openat` and `close` calls even though our code only called `write()`?
+- **Answer:** The dynamic linker loads shared libraries (like `libc.so`) into memory before `main()` even runs.
 
 ## Video Walkthrough
 

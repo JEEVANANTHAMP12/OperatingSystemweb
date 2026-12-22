@@ -206,7 +206,7 @@ export const TurnstileWidget = forwardRef<
   }
 
   return (
-    <div className={cn("flex w-full flex-col items-center gap-1.5", className)}>
+    <div className={cn("relative z-0 flex w-full flex-col items-center gap-1.5 overflow-hidden", className)}>
       <div
         ref={containerRef}
         className="flex min-h-[65px] w-full items-center justify-center"

@@ -8,6 +8,10 @@ level: "Beginner"
 description: "Explore process, memory, file system, device management, security, and user interfaces."
 ---
 
+## Teacher's Brief (Start Here)
+
+> If a computer is a restaurant, the **OS is the manager**—assigning tables (RAM), dispatching chefs (CPU), keeping the pantry organized (files), translating orders for each appliance (drivers), and checking who is allowed in the kitchen (security).
+
 ## Process Management
 
 The OS creates, schedules, pauses, and terminates running programs (processes). It decides which process gets the CPU next and ensures processes can communicate safely.
@@ -39,20 +43,38 @@ Users interact with the OS either through a **Command-Line Interface (CLI)** lik
 - Security and user interfaces (CLI/GUI) are core OS responsibilities.
 
 
-## Official Study Notes & Exam Reference
+## Official Study Notes & Professor's Deep Dive
 
-> **Textbook Reference (Silberschatz / Tanenbaum):** An operating system is a program that manages a computer's hardware, provides a basis for application programs, and acts as an intermediary between the computer user and the computer hardware.
+> **Formal Perspective (Silberschatz / OSTEP):** An OS is simultaneously an **extended machine** (abstracting raw hardware into clean objects like processes, address spaces, and files) and a **resource manager** (multiplexing physical resources fairly in *time* and *space*).
 
-### Kernel vs. User Mode (Dual-Mode Operation)
-| Feature | User Mode (`Mode Bit = 1`) | Kernel Mode (`Mode Bit = 0`) |
+### Time vs. Space Multiplexing
+| Resource | Multiplexing Type | Mechanism |
 | --- | --- | --- |
-| **Privileges** | Restricted; cannot execute privileged instructions | Full hardware access; executes any CPU instruction |
-| **Memory Access** | Limited to process's own virtual address space | Accesses all physical & kernel memory |
-| **Transition** | Enters Kernel Mode via **System Call / Trap / Interrupt** | Returns to User Mode via `IRET` / `SYSRET` |
+| **CPU** | Time multiplexing | Time-sliced scheduling & context switching |
+| **RAM** | Space multiplexing | Virtual memory, paging, and frame allocation |
+| **Disk / SSD** | Space + Time multiplexing | File systems (space) & I/O schedulers (time) |
 
-### Key Exam & Interview Points
-- **Resource Allocator & Control Program:** The OS arbitrates conflicting requests for CPU time, memory space, file storage, and I/O devices.
-- **Interrupt-Driven Architecture:** Modern OSes are event-driven; hardware signals via interrupts and software signals via traps (exceptions or system calls).
+### Protection Boundaries
+- **Hardware protection:** Dual-mode bit prevents user code from modifying page tables, disabling interrupts, or writing directly to disk controllers.
+- **Policy vs. Mechanism:** Good OS design separates *how* something is done (mechanism, e.g., timer interrupt) from *what* decision is made (policy, e.g., which process runs next).
+
+## Hands-On Practice
+
+**Lab: Inspect your live OS managing processes, memory, and files.**
+
+```bash
+# 1. See active processes managed by the OS
+ps -eo pid,comm,%cpu,%mem --sort=-%cpu | head -n 6
+
+# 2. Check RAM usage (free vs. available)
+free -h
+
+# 3. Inspect mounted filesystems and disk space
+df -h | head -n 6
+```
+
+**Quick Exercise:** Look at `free -h` and compare **used** vs. **available** memory. Why is `available` larger than `free`?
+- **Answer:** Linux uses idle RAM as a disk page cache to speed up file reads and immediately reclaims it when an app needs memory.
 
 ## Video Walkthrough
 

@@ -8,6 +8,10 @@ level: "Beginner"
 description: "CPU utilization, throughput, turnaround time, waiting time, and response time."
 ---
 
+## Teacher's Brief (Start Here)
+
+> Measuring a scheduler is like grading a restaurant: **utilization** = is the chef busy? **throughput** = orders finished per hour, **turnaround** = total wait from ordering to eating, **waiting** = time sitting hungry in line, and **response** = how fast they bring your water.
+
 ## Core Metrics
 
 - **CPU Utilization**: Percentage of time the CPU is doing useful work (aim for high).
@@ -23,22 +27,35 @@ description: "CPU utilization, throughput, turnaround time, waiting time, and re
 - Interactive systems prioritize low response time.
 
 
-## Official Study Notes & Exam Reference
+## Official Study Notes & Professor's Deep Dive
 
-> **Textbook Reference:** CPU scheduling is the basis of multiprogrammed operating systems. By switching the CPU among processes, the OS makes the computer more productive.
+> **Formal Perspective (Optimization Formulas):**
+> - **Turnaround Time (TAT)** `= Completion Time - Arrival Time`
+> - **Waiting Time (WT)** `= TAT - Burst Time`
+> - **Response Time (RT)** `= First CPU Start Time - Arrival Time`
+> - **Note:** For non-preemptive scheduling, `WT == RT` because once a process starts, it never stops until completion.
 
-### Scheduling Metrics & Formulas
-- **Turnaround Time:** `Completion Time - Arrival Time`
-- **Waiting Time:** `Turnaround Time - Burst Time`
-- **Response Time:** `First CPU Allocation Time - Arrival Time`
+### Throughput vs. Response Time Trade-off
+- Short **time quanta** lower response time (great for interactive UI) but increase context-switch overhead, slightly reducing throughput.
+- Long **time quanta** maximize throughput (great for batch jobs) but feel laggy to users.
 
-### Algorithm Comparison
-| Algorithm | Preemptive? | Starvation? | Optimal For |
-| --- | --- | --- | --- |
-| **FCFS** | No | No | Simplicity (suffers from Convoy Effect) |
-| **SJF / SRTF** | No / Yes | Yes (long jobs) | Minimum average waiting time |
-| **Round Robin** | Yes (Time Quantum `q`) | No | Fair time-sharing & responsiveness |
-| **Priority** | Optional | Yes (solved by **Aging**) | Real-time & differentiated workloads |
+## Hands-On Practice
+
+**Worked Exercise:** Compute `TAT`, `WT`, and `RT` for **FCFS**:
+
+| Process | Arrival | Burst | Start | Completion |
+| --- | --- | --- | --- | --- |
+| P1 | 0 | 5 | 0 | 5 |
+| P2 | 1 | 3 | 5 | 8 |
+| P3 | 2 | 1 | 8 | 9 |
+
+- **P1:** `TAT = 5-0 = 5`, `WT = 5-5 = 0`, `RT = 0-0 = 0`
+- **P2:** `TAT = 8-1 = 7`, `WT = 7-3 = 4`, `RT = 5-1 = 4`
+- **P3:** `TAT = 9-2 = 7`, `WT = 7-1 = 6`, `RT = 8-2 = 6`
+- **Averages:** Avg `TAT = 19/3 = 6.33`, Avg `WT = 10/3 = 3.33`
+
+**Challenge:** Re-order the same jobs as `P1 (0→5)`, then `P3 (5→6)`, then `P2 (6→9)`. What is the new average waiting time?
+- **Answer:** P1=`0`, P3=`3`, P2=`5` → Avg `WT = 8/3 = 2.67` (lower!).
 
 ## Video Walkthrough
 

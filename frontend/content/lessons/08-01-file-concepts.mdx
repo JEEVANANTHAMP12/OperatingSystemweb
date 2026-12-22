@@ -8,6 +8,10 @@ level: "Beginner"
 description: "File attributes, operations, types, and structure."
 ---
 
+## Teacher's Brief (Start Here)
+
+> A **file** is like a labeled envelope in a filing cabinet. To you, it has a friendly name and pages of text. To the OS, it's a numbered **inode** pointing to scattered 4 KB blocks on disk—plus a rulebook saying who can open, edit, or delete it.
+
 ## Attributes & Operations
 
 Files have metadata (name, size, permissions, timestamps) and support `create`, `open`, `read`, `write`, `seek`, and `delete`.
@@ -34,6 +38,19 @@ Text, binary, executable, and structured records.
 
 ### Key Exam & Interview Points
 - **inode (Index Node):** Stores file metadata (permissions, size, timestamps) and direct/indirect pointers to data blocks—not the filename (which lives in the directory entry).
+
+## Hands-On Practice
+
+**Lab: Inspect real file metadata and inode numbers.**
+
+```bash
+# View permissions, owner, size, timestamp, and inode number
+ls -li README.md
+stat README.md
+```
+
+**Quick Check:** Why can you rename a 5 GB file *instantly* inside the same filesystem?
+- **Answer:** Renaming only updates the name entry in the directory—none of the 5 GB of data blocks are moved or copied!
 
 ## Video Walkthrough
 

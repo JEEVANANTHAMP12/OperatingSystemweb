@@ -521,6 +521,7 @@ export function ProfilePage() {
 
           {activeTab === "achievements" ? (
             <CertificatesAndBadges
+              learnerName={displayName}
               certifications={certifications}
               moduleProgress={moduleProgress}
               moduleTitleById={moduleTitleById}

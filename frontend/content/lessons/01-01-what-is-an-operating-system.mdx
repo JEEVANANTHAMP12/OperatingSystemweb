@@ -8,6 +8,10 @@ level: "Beginner"
 description: "Definition of an OS, its core goals, computer system structure, and real-world examples."
 ---
 
+## Teacher's Brief (Start Here)
+
+> Think of the **Operating System** as an **airport air-traffic controller**. Applications are airplanes that just want to take off and land safely. The OS decides who uses the runway (CPU), where each plane parks (RAM), and makes sure two planes never collide.
+
 ## Definition of an Operating System
 
 An **Operating System (OS)** is the foundational system software that sits between computer hardware and user applications. Without an OS, every program would need to know how to talk directly to disk controllers, memory chips, and display drivers. The OS abstracts away that complexity and provides a clean, safe environment for programs to run.
@@ -54,6 +58,21 @@ Think of a computer as four layers:
 ### Key Exam & Interview Points
 - **Resource Allocator & Control Program:** The OS arbitrates conflicting requests for CPU time, memory space, file storage, and I/O devices.
 - **Interrupt-Driven Architecture:** Modern OSes are event-driven; hardware signals via interrupts and software signals via traps (exceptions or system calls).
+
+## Hands-On Practice
+
+**Lab: Identify your OS and check its dual-mode boundary.**
+
+```bash
+# macOS / Linux / WSL
+uname -a
+
+# Windows PowerShell
+Get-ComputerInfo | Select-Object OsName, OsVersion, OsArchitecture
+```
+
+**Quick Check:** Which layer sits *directly* between your browser and your laptop's RAM chip?
+- **Answer:** The Operating System (kernel). The browser only sees virtual memory managed by the OS.
 
 ## Video Walkthrough
 

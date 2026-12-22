@@ -8,6 +8,10 @@ level: "Intermediate"
 description: "Bit vector, linked list, grouping, and counting."
 ---
 
+## Teacher's Brief (Start Here)
+
+> A **bitmap** for free disk space is like a **movie-theater seat map**: every seat gets 1 tiny bit (`1` = empty, `0` = taken). Finding 4 empty seats in a row is super fast!
+
 ## Tracking Free Blocks
 
 - **Bit Vector (Bitmap)**: 1 bit per block (`1` = free, `0` = used).
@@ -19,19 +23,22 @@ description: "Bit vector, linked list, grouping, and counting."
 - Bitmaps make finding contiguous free blocks fast.
 
 
-## Official Study Notes & Exam Reference
+## Official Study Notes & Professor's Deep Dive
 
-> **Textbook Reference:** A **file** is a named collection of related information recorded on secondary storage, abstracted by the OS from physical disk blocks.
+> **Formal Perspective (Bitmap Space Overhead):** For a disk of total size `D` and block size `B`:
+>
+> `Bitmap size (in bits) = D / B` → `Bitmap size (in bytes) = D / (8 * B)`
+>
+> Bitmaps are compact and enable hardware-accelerated scanning (`FFS` / `CTZ` bit instructions) to locate contiguous runs quickly.
 
-### File Allocation Methods
-| Method | Sequential Access | Random Access | External Fragmentation? |
-| --- | --- | --- | --- |
-| **Contiguous** | Very Fast | Very Fast | Yes |
-| **Linked (FAT)** | Fast | Slow (pointer chasing) | No |
-| **Indexed (inode)** | Fast | Fast | No (small index-block overhead) |
+## Hands-On Practice
 
-### Key Exam & Interview Points
-- **inode (Index Node):** Stores file metadata (permissions, size, timestamps) and direct/indirect pointers to data blocks—not the filename (which lives in the directory entry).
+**Worked Calculation:** How large is the free-space bitmap for a **1 TB** disk (`2^40` bytes) with **4 KB** blocks (`2^12` bytes)?
+1. Number of blocks = `2^40 / 2^12 = 2^28` blocks.
+2. Bitmap size = `2^28 bits = 2^25 bytes = 32 MB`.
+
+**Quick Check:** Why do modern file systems like `ext4` prefer *extents* + *counting* over single-block linked lists?
+- **Answer:** Tracking `(start_block, length)` runs dramatically reduces metadata size and fragmentation on multi-gigabyte files.
 
 ## Video Walkthrough
 

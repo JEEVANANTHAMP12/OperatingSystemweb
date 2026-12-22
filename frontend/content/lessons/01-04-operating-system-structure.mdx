@@ -8,6 +8,10 @@ level: "Intermediate"
 description: "Monolithic, microkernel, hybrid, layered, and modular kernel architectures."
 ---
 
+## Teacher's Brief (Start Here)
+
+> Imagine building a house. A **monolithic kernel** puts all rooms, plumbing, and wiring inside one giant room—fast to walk across, but one leak floods everything. A **microkernel** separates them into locked apartments connected by a hallway (IPC)—safer, but walking takes longer.
+
 ## Monolithic Kernel
 
 All core OS services—scheduling, memory, file systems, device drivers—run together in kernel space. **Pros**: Very fast communication. **Cons**: A bug in one driver can crash the entire system. (Example: traditional Unix/Linux).
@@ -32,20 +36,39 @@ Combines both worlds: keeps performance-critical services in kernel space while 
 - Hybrid kernels power Windows and macOS.
 
 
-## Official Study Notes & Exam Reference
+## Official Study Notes & Professor's Deep Dive
 
-> **Textbook Reference (Silberschatz / Tanenbaum):** An operating system is a program that manages a computer's hardware, provides a basis for application programs, and acts as an intermediary between the computer user and the computer hardware.
+> **Architectural Trade-off:** The defining tension of kernel architecture is **fault isolation vs. IPC/context-switch overhead**.
 
-### Kernel vs. User Mode (Dual-Mode Operation)
-| Feature | User Mode (`Mode Bit = 1`) | Kernel Mode (`Mode Bit = 0`) |
-| --- | --- | --- |
-| **Privileges** | Restricted; cannot execute privileged instructions | Full hardware access; executes any CPU instruction |
-| **Memory Access** | Limited to process's own virtual address space | Accesses all physical & kernel memory |
-| **Transition** | Enters Kernel Mode via **System Call / Trap / Interrupt** | Returns to User Mode via `IRET` / `SYSRET` |
+### Architecture Comparison
+| Architecture | Where Drivers Run | Fault Isolation | Performance | Real-World Examples |
+| --- | --- | --- | --- | --- |
+| **Monolithic** | Kernel space | Low (crash propagates) | Highest (direct function calls) | Linux, FreeBSD |
+| **Microkernel** | User space | High (isolated servers) | Lower (IPC message passing) | seL4, QNX, MINIX 3 |
+| **Hybrid** | Mixed (core + selected drivers) | Medium | High | Windows NT, macOS (XNU) |
+| **Modular (LKM)** | Loaded dynamically into kernel | Low | Highest | Modern Linux kernels |
 
 ### Key Exam & Interview Points
-- **Resource Allocator & Control Program:** The OS arbitrates conflicting requests for CPU time, memory space, file storage, and I/O devices.
-- **Interrupt-Driven Architecture:** Modern OSes are event-driven; hardware signals via interrupts and software signals via traps (exceptions or system calls).
+- **Trusted Computing Base (TCB):** Microkernels minimize TCB size, making formal security verification (like seL4) practical.
+- **Why Linux stays monolithic:** Direct kernel calls avoid extra user-kernel transitions and IPC buffer copies on every disk or network packet.
+
+## Hands-On Practice
+
+**Lab: Explore your kernel's architecture and loaded modules (Linux / WSL).**
+
+```bash
+# 1. Print kernel name and release version
+uname -srm
+
+# 2. List currently loaded kernel modules (LKMs)
+lsmod | head -n 10
+
+# 3. Inspect details of one module (e.g., overlay or ext4)
+modinfo overlay 2>/dev/null | head -n 6
+```
+
+**Quick Check:** Why can a buggy GPU driver crash the entire OS on a monolithic kernel (e.g., blue screen / kernel panic), while in a microkernel only the graphics server restarts?
+- **Answer:** In a monolithic kernel, drivers share the same privileged address space as the kernel; in a microkernel, drivers run as unprivileged user-space processes isolated by hardware memory protection.
 
 ## Video Walkthrough
 

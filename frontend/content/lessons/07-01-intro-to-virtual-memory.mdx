@@ -8,6 +8,10 @@ level: "Beginner"
 description: "Virtual memory, demand paging, and how page faults work."
 ---
 
+## Teacher's Brief (Start Here)
+
+> **Virtual memory** is like having a tiny desk (RAM) and a giant filing cabinet (SSD). You only keep the pages you're *actually reading right now* on your desk. When you need a page still in the cabinet, you pause for a moment to fetch it—that's a **page fault**.
+
 ## What is Virtual Memory?
 
 Separates logical memory from physical RAM, allowing programs larger than physical RAM to run.
@@ -36,6 +40,18 @@ Pages are loaded into RAM only when accessed. Accessing an unloaded page trigger
 | **FIFO** | Evict oldest loaded page | Yes |
 | **Optimal (OPT)** | Evict page not used for longest future time | No (theoretical benchmark) |
 | **LRU** | Evict least recently used page | No (stack algorithm) |
+
+## Hands-On Practice
+
+**Lab: Compute Effective Access Time with Page Faults.**
+
+Formula: `EAT = (1 - p) * ma + p * page_fault_time`
+
+Suppose RAM access `ma = 200 ns`, page-fault service time = `8 ms` (`8,000,000 ns`), and fault rate `p = 0.001` (1 fault per 1000 accesses):
+- `EAT = 0.999 * 200 + 0.001 * 8,000,000 = 199.8 + 8000 ≈ 8.2 µs` (over **40× slower** than RAM!).
+
+**Quick Check:** Why must a page-fault rate stay below `10^-6` (1 in a million) for snappy performance?
+- **Answer:** Disk/SSD latency is orders of magnitude slower than RAM, so even tiny fault rates dominate average memory latency.
 
 ## Video Walkthrough
 

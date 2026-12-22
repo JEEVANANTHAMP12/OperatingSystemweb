@@ -8,6 +8,10 @@ level: "Beginner"
 description: "What deadlock is and how it differs from starvation."
 ---
 
+## Teacher's Brief (Start Here)
+
+> **Deadlock** is two cars meeting nose-to-nose on a one-lane bridge—neither can move forward until the other backs up. **Starvation** is a side-street car waiting forever because main-road traffic never stops.
+
 ## What is Deadlock?
 
 A **deadlock** is a permanent standstill where a set of processes are each waiting for a resource held by another process in the set.
@@ -23,22 +27,32 @@ A **deadlock** is a permanent standstill where a set of processes are each waiti
 - Starvation is indefinite postponement.
 
 
-## Official Study Notes & Exam Reference
+## Official Study Notes & Professor's Deep Dive
 
-> **Textbook Reference:** A **race condition** occurs when multiple processes or threads access and manipulate shared data concurrently, and the outcome depends on the particular order of execution.
+> **Formal Perspective (Liveness vs. Safety):** Deadlock is a **safety violation** (the system enters a permanently frozen state with no valid transition out). Starvation is a **liveness/fairness violation** (valid transitions exist, yet one process is indefinitely postponed).
 
-### Critical Section Requirements
-Every valid solution to the Critical Section Problem must satisfy all three conditions:
-1. **Mutual Exclusion:** At most one process can execute in its critical section at any time.
-2. **Progress:** If no process is in its critical section and some wish to enter, only those not in their remainder section can participate in deciding who enters next.
-3. **Bounded Waiting:** There is a bound on the number of times other processes can enter their critical sections after a process has made a request.
+### Quick Diagnostic Table
+| Property | Deadlock | Starvation | Livelock |
+| --- | --- | --- | --- |
+| **Threads blocked?** | Yes (sleeping) | Some ready, one waits | No (actively retrying) |
+| **System progress?** | Zero | Other threads progress | Zero useful progress |
+| **Typical fix** | Lock ordering / Banker's | Aging / fair queues | Randomized backoff |
 
-### Synchronization Primitives
-| Primitive | Mechanism | Best Used For |
-| --- | --- | --- |
-| **Mutex** | Binary lock with ownership | Protecting a single shared resource |
-| **Semaphore** | Integer counter with `wait()` / `signal()` | Signaling & controlling `N` identical resources |
-| **Monitor** | High-level language construct with condition variables | Clean, deadlock-resistant encapsulation |
+## Hands-On Practice
+
+**Spot the Bug:** Look at these two functions:
+
+```c
+// Thread 1              // Thread 2
+lock(&A);                lock(&B);
+lock(&B);                lock(&A);
+```
+
+**Quick Exercise:**
+1. Describe the exact interleaving that freezes both threads.
+2. Rewrite Thread 2 so deadlock is mathematically impossible.
+
+- **Answer:** If Thread 1 acquires `A` and Thread 2 acquires `B` simultaneously, each blocks forever waiting for the other's lock. Fix: make Thread 2 acquire `lock(&A)` **before** `lock(&B)`.
 
 ## Video Walkthrough
 

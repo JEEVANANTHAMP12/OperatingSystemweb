@@ -142,10 +142,10 @@ export function ContributingPage() {
           </div>
 
           <h1 className="mt-4 font-['Gabarito',system-ui,sans-serif] text-[32px] font-bold leading-[38px] tracking-[-0.02em] text-[#1f2a24] sm:text-[44px] sm:leading-[50px]">
-            Contributing to OS.learn
+            Contributing to OSLearn
           </h1>
           <p className="mt-3 max-w-[65ch] text-[16px] leading-[27px] text-[#3d4a42] sm:text-[17px]">
-            Thank you for helping make <strong>OS.learn</strong> better — whether
+            Thank you for helping make <strong>OSLearn</strong> better — whether
             you are fixing a typo in a kernel lesson, adding a diagram, polishing
             UI components, or hardening the API.
           </p>

@@ -8,6 +8,10 @@ level: "Intermediate"
 description: "Threads vs processes, user vs kernel threads, and multithreading models."
 ---
 
+## Teacher's Brief (Start Here)
+
+> If a **process** is a whole kitchen, **threads** are multiple chefs working inside that *same* kitchen. They share the stove and pantry (heap, code, open files) so teamwork is instant—but each chef keeps their own clipboard (stack and registers) so they don't lose track of their step.
+
 ## What is a Thread?
 
 A **thread** is the smallest unit of CPU execution inside a process. Multiple threads in the same process share code, heap, and open files, but each has its own **stack** and **registers**.
@@ -35,20 +39,51 @@ A **thread** is the smallest unit of CPU execution inside a process. Multiple th
 - Threads are lighter and faster to switch than full processes.
 
 
-## Official Study Notes & Exam Reference
+## Official Study Notes & Professor's Deep Dive
 
-> **Textbook Reference:** A **process** is a program in execution—an active entity with a program counter, registers, stack, heap, and data section—whereas a **program** is a passive executable file on disk.
+> **Formal Perspective (Amdahl's Law):** Adding threads only speeds up the *parallelizable* fraction `P` of a program. With `N` CPU cores:
+>
+> `Speedup(N) = 1 / ((1 - P) + P / N)`
 
-### Process Control Block (PCB) & Thread Comparison
-| Aspect | Process | Thread |
+### Concurrency vs. Parallelism
+| Term | Definition | Requirement |
 | --- | --- | --- |
-| **Address Space** | Isolated virtual address space | Shares code, data, and open files with sibling threads |
-| **Context Switch Cost** | High (TLB flush, page table switch) | Low (only registers, PC, and stack pointer) |
-| **Communication** | Requires IPC (Pipes, Shared Memory, Sockets) | Direct via shared process memory (requires synchronization) |
+| **Concurrency** | Multiple tasks making progress by interleaving | Possible on a **single** CPU core |
+| **Parallelism** | Multiple tasks executing at the exact same instant | Requires **multiple** CPU cores |
 
-### Key Exam & Interview Points
-- **5-State Process Model:** `New -> Ready -> Running -> Waiting (Blocked) -> Terminated`.
-- **Context Switch:** Saving the state (PCB) of the currently running process and restoring the state of the next scheduled process.
+### Shared vs. Private Thread State
+- **Shared:** Text (code), Data/BSS (globals), Heap, Open file descriptors, Signal handlers.
+- **Private:** Thread ID, Program Counter (PC), Register set, Call stack, `errno`.
+
+## Hands-On Practice
+
+**Lab: Spawn two POSIX threads in C (`threads_demo.c`).**
+
+```c
+#include <stdio.h>
+#include <pthread.h>
+
+void *worker(void *arg) {
+    int id = *(int *)arg;
+    printf("Hello from thread %d\n", id);
+    return NULL;
+}
+
+int main(void) {
+    pthread_t t1, t2;
+    int id1 = 1, id2 = 2;
+    pthread_create(&t1, NULL, worker, &id1);
+    pthread_create(&t2, NULL, worker, &id2);
+    pthread_join(t1, NULL);
+    pthread_join(t2, NULL);
+    return 0;
+}
+```
+
+Compile and run: `gcc threads_demo.c -pthread -o threads_demo && ./threads_demo`
+
+**Quick Check:** Why might thread `2` sometimes print *before* thread `1`?
+- **Answer:** The OS scheduler decides which ready thread runs on a core first, so thread execution order is non-deterministic unless synchronized.
 
 ## Video Walkthrough
 

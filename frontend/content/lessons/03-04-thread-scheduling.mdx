@@ -8,6 +8,10 @@ level: "Intermediate"
 description: "Contention scope (PCS vs SCS) and scheduler activations."
 ---
 
+## Teacher's Brief (Start Here)
+
+> On modern OSs (Linux, Windows, macOS), the CPU doesn't actually schedule *processes*—it schedules **threads**. **PCS** is like students competing for a single desk inside one classroom; **SCS** is like everyone in the whole school competing for seats in the auditorium.
+
 ## Contention Scope
 
 - **Process-Contention Scope (PCS)**: User-level threads compete for CPU time within the same process.
@@ -23,22 +27,38 @@ A mechanism where the kernel provides virtual processors (LWPs) to a user-space 
 - Scheduler activations coordinate user-space thread libraries with the kernel.
 
 
-## Official Study Notes & Exam Reference
+## Official Study Notes & Professor's Deep Dive
 
-> **Textbook Reference:** CPU scheduling is the basis of multiprogrammed operating systems. By switching the CPU among processes, the OS makes the computer more productive.
+> **Formal Perspective (POSIX `pthread` Scope):** POSIX defines `PTHREAD_SCOPE_PROCESS` (PCS — competition within the process, typical for M:N user-level threading) and `PTHREAD_SCOPE_SYSTEM` (SCS — competition across all kernel threads, required for 1:1 threading like Linux NPTL and Windows).
 
-### Scheduling Metrics & Formulas
-- **Turnaround Time:** `Completion Time - Arrival Time`
-- **Waiting Time:** `Turnaround Time - Burst Time`
-- **Response Time:** `First CPU Allocation Time - Arrival Time`
+### Real-Time Thread Scheduling (Linux)
+- `SCHED_OTHER` (CFS/EEVDF): Default fair-share scheduler for normal threads.
+- `SCHED_FIFO` / `SCHED_RR`: Strict real-time priority queues (priorities `1..99`) that always preempt normal threads.
 
-### Algorithm Comparison
-| Algorithm | Preemptive? | Starvation? | Optimal For |
-| --- | --- | --- | --- |
-| **FCFS** | No | No | Simplicity (suffers from Convoy Effect) |
-| **SJF / SRTF** | No / Yes | Yes (long jobs) | Minimum average waiting time |
-| **Round Robin** | Yes (Time Quantum `q`) | No | Fair time-sharing & responsiveness |
-| **Priority** | Optional | Yes (solved by **Aging**) | Real-time & differentiated workloads |
+## Hands-On Practice
+
+**Lab: Query your thread's contention scope in C (`scope.c`).**
+
+```c
+#include <stdio.h>
+#include <pthread.h>
+
+int main(void) {
+    pthread_attr_t attr;
+    int scope;
+    pthread_attr_init(&attr);
+    pthread_attr_getscope(&attr, &scope);
+    printf("Default scope: %s\n",
+           scope == PTHREAD_SCOPE_SYSTEM ? "SCS (System)" : "PCS (Process)");
+    pthread_attr_destroy(&attr);
+    return 0;
+}
+```
+
+Compile and run: `gcc scope.c -pthread -o scope && ./scope`
+
+**Quick Check:** Why does Linux only support `PTHREAD_SCOPE_SYSTEM`?
+- **Answer:** Linux uses a **1:1 threading model**, where every POSIX thread maps directly to a kernel-scheduled task (`task_struct`).
 
 ## Video Walkthrough
 

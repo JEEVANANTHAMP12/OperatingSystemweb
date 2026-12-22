@@ -8,6 +8,10 @@ level: "Beginner"
 description: "Magnetic disks, SSDs, and disk attachment."
 ---
 
+## Teacher's Brief (Start Here)
+
+> An **HDD** is like a vinyl record player—a physical arm has to move to the right groove and wait for it to spin under the needle. An **SSD** is like a grid of instant light switches—no moving parts, so random reads are hundreds of times faster.
+
 ## HDDs vs SSDs
 
 - **Magnetic Disks (HDDs)**: Spinning platters with seek time + rotational latency.
@@ -22,17 +26,29 @@ Host-attached (SATA, NVMe) vs Network-attached (NAS, SAN).
 - SSDs eliminate mechanical seek and rotational delays.
 
 
-## Official Study Notes & Exam Reference
+## Official Study Notes & Professor's Deep Dive
 
-> **Textbook Reference:** Secondary storage and I/O subsystems manage mechanical/solid-state latencies and device diversity through standardized driver interfaces and scheduling.
+> **Formal Perspective (HDD Access Time Formula):**
+> `Total Time = Seek Time + Rotational Latency + Transfer Time`
+>
+> For a disk spinning at `RPM`, average rotational latency is **half a revolution**:
+> `Avg Rotation = (60 / RPM) / 2` seconds.
+> Example: `7200 RPM` → `(60 / 7200) / 2 ≈ 4.17 ms`.
 
-### Disk Scheduling Algorithms
-| Algorithm | Movement Pattern | Starvation? |
-| --- | --- | --- |
-| **FCFS** | Services requests in arrival order | No |
-| **SSTF** | Shortest Seek Time First (nearest track) | Yes |
-| **SCAN (Elevator)** | Sweeps end-to-end, reversing direction | No |
-| **C-SCAN** | Sweeps one way, jumps back to start | No (more uniform wait time) |
+### SSD Flash Caveat (Wear Leveling & TRIM)
+Flash cells cannot overwrite in place—they must erase a whole *block* before rewriting pages, and have finite write cycles. The SSD controller runs **wear leveling** and uses OS **`TRIM`** hints to keep writes fast and extend drive life.
+
+## Hands-On Practice
+
+**Lab: Check whether your system's storage is rotational (HDD) or SSD.**
+
+```bash
+# ROTA = 1 (HDD), ROTA = 0 (SSD/NVMe) on Linux/WSL
+lsblk -d -o name,rota,size,model
+```
+
+**Quick Check:** What is the average rotational latency of a `10,000 RPM` HDD?
+- **Answer:** `(60 / 10000) / 2 = 0.003 s = 3 ms`.
 
 ## Video Walkthrough
 

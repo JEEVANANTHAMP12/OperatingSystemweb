@@ -8,6 +8,10 @@ level: "Intermediate"
 description: "Equal, proportional, global, and local frame allocation."
 ---
 
+## Teacher's Brief (Start Here)
+
+> If 50 students share 500 study desks (RAM frames), **equal allocation** gives everyone 10 desks. **Proportional allocation** gives a student working on a huge thesis more desks than someone taking a 1-page quiz.
+
 ## Allocation Strategies
 
 - **Equal**: Every process gets the same number of frames.
@@ -19,21 +23,24 @@ description: "Equal, proportional, global, and local frame allocation."
 - Global allocation offers higher throughput but can let one process affect others.
 
 
-## Official Study Notes & Exam Reference
+## Official Study Notes & Professor's Deep Dive
 
-> **Textbook Reference:** **Virtual memory** separates logical memory as perceived by users from physical memory, allowing execution of processes that are not completely in RAM.
+> **Formal Perspective (Proportional Formula):** If total available frames = `m`, process `P_i` has virtual size `s_i`, and `S = Σ s_i`, then:
+>
+> `a_i = floor((s_i / S) * m)` (subject to minimum frames per process required by CPU instruction architecture).
 
-### Demand Paging & Page Faults
-1. CPU references a page; MMU checks the **valid-invalid bit** in the page table.
-2. If invalid (`0`), hardware triggers a **page-fault trap** to the OS.
-3. OS locates the page on backing store (swap), finds a free frame (or evicts a victim), loads the page, updates the page table, and restarts the instruction.
+### Global vs. Local Trade-off
+- **Global replacement:** Better overall throughput (idle frames aren't wasted), *but* one greedy process can steal frames and degrade everyone else.
+- **Local replacement:** Predictable, isolated performance per process, *but* can leave free frames unused.
 
-### Page Replacement Algorithms
-| Algorithm | Principle | Belady's Anomaly? |
-| --- | --- | --- |
-| **FIFO** | Evict oldest loaded page | Yes |
-| **Optimal (OPT)** | Evict page not used for longest future time | No (theoretical benchmark) |
-| **LRU** | Evict least recently used page | No (stack algorithm) |
+## Hands-On Practice
+
+**Worked Calculation:** Available frames `m = 64`. Process `A` has size `10` pages; Process `B` has size `127` pages (`S = 137`).
+- `A` gets `(10 / 137) * 64 ≈ 4.67 → 4` frames (or 5 after rounding).
+- `B` gets `(127 / 137) * 64 ≈ 59.33 → 59` frames.
+
+**Quick Check:** Which allocation scheme is better for a real-time system needing strict latency guarantees?
+- **Answer:** **Local allocation**, so another noisy process cannot steal its frames and cause unexpected page faults.
 
 ## Video Walkthrough
 

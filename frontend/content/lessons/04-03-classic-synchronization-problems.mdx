@@ -8,6 +8,10 @@ level: "Intermediate"
 description: "Producer-Consumer, Readers-Writers, Dining Philosophers, and Sleeping Barber."
 ---
 
+## Teacher's Brief (Start Here)
+
+> Classic concurrency problems are like **practice drills for athletes**: Producer-Consumer teaches safe queues, Readers-Writers teaches shared caches, and Dining Philosophers teaches how two locks grabbed in the wrong order freeze a whole system.
+
 ## Producer-Consumer (Bounded Buffer)
 
 Producers add items to a fixed-size buffer; consumers remove them. Solved using a mutex plus `empty` and `full` counting semaphores.
@@ -26,22 +30,27 @@ Multiple readers can read simultaneously, but a writer needs exclusive access.
 - Classic problems model real-world concurrency patterns like queues, caches, and resource pools.
 
 
-## Official Study Notes & Exam Reference
+## Official Study Notes & Professor's Deep Dive
 
-> **Textbook Reference:** A **race condition** occurs when multiple processes or threads access and manipulate shared data concurrently, and the outcome depends on the particular order of execution.
+> **Formal Perspective (Lock Ordering Invariant):** In Producer-Consumer, you **must** acquire `wait(empty)` (or `wait(full)`) **before** `wait(mutex)`. Reversing them causes immediate deadlock when the buffer is full (producer holds `mutex` while sleeping on `empty`, blocking the consumer from freeing a slot).
 
-### Critical Section Requirements
-Every valid solution to the Critical Section Problem must satisfy all three conditions:
-1. **Mutual Exclusion:** At most one process can execute in its critical section at any time.
-2. **Progress:** If no process is in its critical section and some wish to enter, only those not in their remainder section can participate in deciding who enters next.
-3. **Bounded Waiting:** There is a bound on the number of times other processes can enter their critical sections after a process has made a request.
+### Dining Philosophers Deadlock Fixes
+1. **Asymmetry:** Odd philosophers pick up left first; even pick up right first.
+2. **Resource Hierarchy:** Always acquire the lower-numbered chopstick first (breaks circular wait).
+3. **Limiting Occupancy:** Allow at most `N - 1 = 4` philosophers to sit at the table at once.
 
-### Synchronization Primitives
-| Primitive | Mechanism | Best Used For |
-| --- | --- | --- |
-| **Mutex** | Binary lock with ownership | Protecting a single shared resource |
-| **Semaphore** | Integer counter with `wait()` / `signal()` | Signaling & controlling `N` identical resources |
-| **Monitor** | High-level language construct with condition variables | Clean, deadlock-resistant encapsulation |
+## Hands-On Practice
+
+**Lab: Bounded-buffer semaphore trace.**
+
+Assume buffer size `N = 3`, `empty = 3`, `full = 0`, `mutex = 1`.
+Trace the values step by step:
+1. Producer produces item A: `wait(empty)→2`, `wait(mutex)→0`, add A, `signal(mutex)→1`, `signal(full)→1`.
+2. Producer produces item B: `empty = 1`, `full = 2`, `mutex = 1`.
+3. Consumer consumes item A: `wait(full)→1`, `wait(mutex)→0`, remove A, `signal(mutex)→1`, `signal(empty)→2`.
+
+**Quick Check:** In Step 1, what happens if a *4th* producer calls `wait(empty)` when `empty = 0`?
+- **Answer:** It blocks until a consumer removes an item and calls `signal(empty)`.
 
 ## Video Walkthrough
 

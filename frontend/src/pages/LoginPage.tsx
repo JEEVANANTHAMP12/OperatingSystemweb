@@ -388,7 +388,7 @@ export function LoginPage() {
 
           <div className="flex w-full flex-wrap items-center justify-center gap-1.5 pt-1">
             <span className="font-['Nunito'] text-[16px] font-semibold leading-[22px] text-[#4b5263]">
-              New to OS.learn?
+              New to OSLearn?
             </span>
             <Link
               to={registerHref}

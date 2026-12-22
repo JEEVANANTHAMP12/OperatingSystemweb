@@ -8,6 +8,10 @@ level: "Intermediate"
 description: "Process creation, termination, hierarchies, and context switching."
 ---
 
+## Teacher's Brief (Start Here)
+
+> In Unix, `fork()` is like photocopying a chef—suddenly there are two identical chefs standing at the same line of the recipe. Then `exec()` hands the new chef a brand-new recipe, and `wait()` lets the original chef pause until the helper finishes.
+
 ## Process Creation
 
 A parent process creates a child process (e.g., via `fork()` in Unix/Linux). The child can either run the same program or load a new one using `exec()`.
@@ -31,20 +35,44 @@ When the OS switches the CPU from Process A to Process B, it saves A's registers
 - Processes form a parent-child tree rooted at PID 1.
 
 
-## Official Study Notes & Exam Reference
+## Official Study Notes & Professor's Deep Dive
 
-> **Textbook Reference:** A **process** is a program in execution—an active entity with a program counter, registers, stack, heap, and data section—whereas a **program** is a passive executable file on disk.
+> **Formal Perspective (`fork` Semantics):** `fork()` returns **twice**: `0` inside the child process and the child's positive `pid` inside the parent (`-1` on failure). Modern kernels use **Copy-on-Write (COW)** so parent and child share physical memory pages marked read-only until either writes to a page, avoiding an expensive upfront memory copy.
 
-### Process Control Block (PCB) & Thread Comparison
-| Aspect | Process | Thread |
+### Zombie vs. Orphan Processes
+| State | What Happened | Kernel Resolution |
 | --- | --- | --- |
-| **Address Space** | Isolated virtual address space | Shares code, data, and open files with sibling threads |
-| **Context Switch Cost** | High (TLB flush, page table switch) | Low (only registers, PC, and stack pointer) |
-| **Communication** | Requires IPC (Pipes, Shared Memory, Sockets) | Direct via shared process memory (requires synchronization) |
+| **Zombie (`Z`)** | Child exited, but parent hasn't called `wait()` yet | Entry stays in process table until parent reaps its exit status |
+| **Orphan** | Parent exited before child finished | Re-parented to `init` / `systemd` (`PID 1`), which calls `wait()` |
 
-### Key Exam & Interview Points
-- **5-State Process Model:** `New -> Ready -> Running -> Waiting (Blocked) -> Terminated`.
-- **Context Switch:** Saving the state (PCB) of the currently running process and restoring the state of the next scheduled process.
+### Context Switch Cost
+A full process context switch is **direct overhead** (saving registers + PCB) *plus* **indirect overhead** (cold CPU caches and TLB misses).
+
+## Hands-On Practice
+
+**Lab: Run `fork()` + `wait()` in C (`fork_demo.c`).**
+
+```c
+#include <stdio.h>
+#include <unistd.h>
+#include <sys/wait.h>
+
+int main(void) {
+    pid_t pid = fork();
+    if (pid == 0) {
+        printf("Child:  PID=%d, PPID=%d\n", getpid(), getppid());
+    } else if (pid > 0) {
+        wait(NULL); // Reap child to prevent a zombie
+        printf("Parent: PID=%d, created child %d\n", getpid(), pid);
+    }
+    return 0;
+}
+```
+
+Compile and run: `gcc fork_demo.c -o fork_demo && ./fork_demo`
+
+**Quick Check:** If a program calls `fork()` three times in a row with no `if` conditions, how many total processes exist?
+- **Answer:** `2^3 = 8` processes (1 original + 7 descendants).
 
 ## Video Walkthrough
 

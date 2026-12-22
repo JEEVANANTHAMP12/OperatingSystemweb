@@ -8,6 +8,10 @@ level: "Beginner"
 description: "Single-level, two-level, tree-structured, acyclic graph, and general graph directories."
 ---
 
+## Teacher's Brief (Start Here)
+
+> A **directory** is just a special lookup table mapping **human filenames → inode numbers**. A **hard link** adds a second name pointing to the *same* inode; a **symbolic link** is a shortcut storing the *path* to the original name.
+
 ## Directory Designs
 
 - **Single-Level**: One directory for all users.
@@ -20,19 +24,26 @@ description: "Single-level, two-level, tree-structured, acyclic graph, and gener
 - Tree-structured directories with links balance organization and sharing.
 
 
-## Official Study Notes & Exam Reference
+## Official Study Notes & Professor's Deep Dive
 
-> **Textbook Reference:** A **file** is a named collection of related information recorded on secondary storage, abstracted by the OS from physical disk blocks.
+> **Formal Perspective (Hard Link vs. Symbolic Link):**
+> - **Hard Link:** Shares the exact same inode and increments its `link_count`. File data is only freed when `link_count == 0` **and** no process holds an open descriptor to it. Cannot span filesystems or link directories (to avoid cycles).
+> - **Symbolic Link (`symlink`):** A separate tiny inode storing a target path string. Works across filesystems, but becomes a **dangling link** if the target is deleted.
 
-### File Allocation Methods
-| Method | Sequential Access | Random Access | External Fragmentation? |
-| --- | --- | --- | --- |
-| **Contiguous** | Very Fast | Very Fast | Yes |
-| **Linked (FAT)** | Fast | Slow (pointer chasing) | No |
-| **Indexed (inode)** | Fast | Fast | No (small index-block overhead) |
+## Hands-On Practice
 
-### Key Exam & Interview Points
-- **inode (Index Node):** Stores file metadata (permissions, size, timestamps) and direct/indirect pointers to data blocks—not the filename (which lives in the directory entry).
+**Lab: Compare a hard link and a symlink yourself.**
+
+```bash
+echo "hello" > orig.txt
+ln orig.txt hard.txt          # Hard link (same inode)
+ln -s orig.txt soft.txt       # Symbolic link (new inode)
+ls -li orig.txt hard.txt soft.txt
+rm orig.txt
+cat hard.txt                  # Still prints "hello"!
+cat soft.txt                  # Error: No such file or directory
+rm hard.txt soft.txt
+```
 
 ## Video Walkthrough
 

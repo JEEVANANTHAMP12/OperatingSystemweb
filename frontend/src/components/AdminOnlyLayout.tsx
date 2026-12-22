@@ -217,7 +217,7 @@ export function AdminOnlyLayout() {
 
       <footer className="border-t border-solid border-[#e5e7eb] bg-white pb-16 dark:border-border dark:bg-card md:pb-0">
         <div className="mx-auto flex w-full max-w-[1380px] flex-col gap-1 px-4 py-4 text-[12px] font-semibold text-[#6b7280] dark:text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <p>© {new Date().getFullYear()} OS.learn · Admin console</p>
+          <p>© {new Date().getFullYear()} OSLearn · Admin console</p>
           <p className="truncate">
             Signed in as{" "}
             <span className="font-extrabold text-[#1f2430] dark:text-foreground">

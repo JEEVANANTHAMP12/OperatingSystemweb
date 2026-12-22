@@ -8,6 +8,10 @@ level: "Intermediate"
 description: "What thrashing is, its causes, Working Set Model, and Page Fault Frequency."
 ---
 
+## Teacher's Brief (Start Here)
+
+> **Thrashing** is like trying to study with 10 textbooks when your desk only fits 1 book. You spend 99% of your time swapping books back and forth from the shelf and 1% actually reading!
+
 ## What is Thrashing?
 
 When processes don't have enough frames, they spend more time paging to/from disk than executing instructions.
@@ -22,21 +26,27 @@ When processes don't have enough frames, they spend more time paging to/from dis
 - Thrashing collapses CPU utilization due to excessive paging.
 
 
-## Official Study Notes & Exam Reference
+## Official Study Notes & Professor's Deep Dive
 
-> **Textbook Reference:** **Virtual memory** separates logical memory as perceived by users from physical memory, allowing execution of processes that are not completely in RAM.
+> **Formal Perspective (Working-Set Model, Denning):** Let `WSS_i(Δ)` be the set of distinct pages referenced by process `P_i` in the last `Δ` memory references. Let `D = Σ |WSS_i|` be total demand and `m` be total RAM frames.
+> - **Condition for thrashing:** `D > m`.
+> - **OS Remedy:** Suspend (swap out) one or more processes to lower the degree of multiprogramming until `D <= m`.
 
-### Demand Paging & Page Faults
-1. CPU references a page; MMU checks the **valid-invalid bit** in the page table.
-2. If invalid (`0`), hardware triggers a **page-fault trap** to the OS.
-3. OS locates the page on backing store (swap), finds a free frame (or evicts a victim), loads the page, updates the page table, and restarts the instruction.
+### Page-Fault Frequency (PFF) Control Loop
+- If a process's fault rate > **upper threshold** → allocate it an extra frame.
+- If a process's fault rate < **lower threshold** → reclaim a frame from it.
 
-### Page Replacement Algorithms
-| Algorithm | Principle | Belady's Anomaly? |
-| --- | --- | --- |
-| **FIFO** | Evict oldest loaded page | Yes |
-| **Optimal (OPT)** | Evict page not used for longest future time | No (theoretical benchmark) |
-| **LRU** | Evict least recently used page | No (stack algorithm) |
+## Hands-On Practice
+
+**Lab: Spot swap / paging pressure on Linux/WSL.**
+
+```bash
+# Watch si (swap in) and so (swap out) per second (3 samples)
+vmstat 1 3
+```
+
+**Quick Check:** If `si` and `so` stay high while CPU `%id` (idle) is also high, what is happening?
+- **Answer:** **Thrashing** — processes are stalled waiting for disk swaps instead of doing useful CPU work.
 
 ## Video Walkthrough
 

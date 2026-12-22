@@ -8,6 +8,10 @@ level: "Beginner"
 description: "CIA triad, program/system threats, authentication, firewalls, and cryptography."
 ---
 
+## Teacher's Brief (Start Here)
+
+> **Protection** locks the doors *inside* your house; **Security** defends against burglars trying to break in from *outside*. Every security control protects at least one pillar of **CIA**: keeping secrets (**C**), stopping tampering (**I**), and staying online (**A**).
+
 ## CIA Triad
 
 - **Confidentiality**: Keep data secret.
@@ -30,6 +34,21 @@ Defend against malware (trojans, viruses, worms) and network attacks using stron
 ### Access Control & Security Principles
 - **Principle of Least Privilege:** Every program and user should operate using the minimum set of privileges necessary to complete the job.
 - **Access Matrix:** Rows represent **Domains** (users/processes), columns represent **Objects** (files/devices), and cells hold **Access Rights** (`read`, `write`, `execute`). Implemented in practice via **ACLs** (per-object) or **Capability Lists** (per-domain).
+
+## Hands-On Practice
+
+**Lab: Verify file integrity with a cryptographic hash (SHA-256).**
+
+```bash
+# Compute a SHA-256 digest (Linux/macOS/WSL)
+sha256sum README.md
+
+# Windows PowerShell
+Get-FileHash README.md -Algorithm SHA256
+```
+
+**Quick Check:** Which pillar of the **CIA triad** does a SHA-256 checksum protect, and which attack targets **Availability**?
+- **Answer:** A SHA-256 hash protects **Integrity** (even a 1-bit change produces a totally different hash). A **DDoS (Distributed Denial of Service)** attack targets **Availability**.
 
 ## Video Walkthrough
 

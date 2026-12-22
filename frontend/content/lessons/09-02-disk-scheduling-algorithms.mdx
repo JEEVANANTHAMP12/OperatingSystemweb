@@ -8,6 +8,10 @@ level: "Intermediate"
 description: "FCFS, SSTF, SCAN, C-SCAN, LOOK, and C-LOOK."
 ---
 
+## Teacher's Brief (Start Here)
+
+> Disk scheduling is just an **elevator problem**. **FCFS** runs up and down randomly in request order (exhausting!). **SSTF** always stops at the nearest floor (fast, but top-floor riders wait forever). **SCAN/LOOK** sweeps smoothly up to the highest requested floor, then turns around.
+
 ## Algorithms
 
 - **FCFS**: Services requests in arrival order.
@@ -31,6 +35,17 @@ description: "FCFS, SSTF, SCAN, C-SCAN, LOOK, and C-LOOK."
 | **SSTF** | Shortest Seek Time First (nearest track) | Yes |
 | **SCAN (Elevator)** | Sweeps end-to-end, reversing direction | No |
 | **C-SCAN** | Sweeps one way, jumps back to start | No (more uniform wait time) |
+
+## Hands-On Practice
+
+**Worked Calculation (Total Head Movement):**
+Queue: `98, 183, 37, 122, 14, 124, 65, 67` · Head starts at **`53`** (tracks `0..199`):
+
+- **FCFS:** `|53-98|+|98-183|+|183-37|+|37-122|+|122-14|+|14-124|+|124-65|+|65-67|` = **`640` tracks**
+- **SSTF:** Order `53→65→67→37→14→98→122→124→183` = `12+2+30+23+84+24+2+59` = **`236` tracks**
+
+**Quick Check:** Which algorithm gives the **lowest** head movement here, and what is the difference between **SCAN** and **LOOK**?
+- **Answer:** **SSTF** (`236` vs `640`). **LOOK** reverses at the *last requested track*, whereas **SCAN** travels all the way to the physical edge (`0` or `199`).
 
 ## Video Walkthrough
 

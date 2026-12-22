@@ -8,6 +8,10 @@ level: "Intermediate"
 description: "Prevention, avoidance, detection, and recovery."
 ---
 
+## Teacher's Brief (Start Here)
+
+> Dealing with deadlocks is like handling traffic accidents: **prevention** builds one-way roads (no head-on collisions), **avoidance** checks congestion before letting a car enter, **detection** sends a tow truck after a crash, and **Ostrich** ignores rare accidents completely.
+
 ## Four Strategies
 
 1. **Prevention**: Design the system so at least one of the 4 conditions can never hold (e.g., global lock ordering).
@@ -20,22 +24,39 @@ description: "Prevention, avoidance, detection, and recovery."
 - Lock ordering breaks Circular Wait and is the most practical prevention technique.
 
 
-## Official Study Notes & Exam Reference
+## Official Study Notes & Professor's Deep Dive
 
-> **Textbook Reference:** A set of processes is in a **deadlock** state when every process in the set is waiting for an event that can be caused only by another process in the set.
+> **Formal Perspective (Why Most OSs Use the Ostrich Algorithm):** General-purpose kernels (Linux, Windows) do *not* run Banker's Algorithm because processes rarely declare maximum future claims, and running safety checks on every allocation costs too much. Instead, developers enforce **lock ordering** in kernel code and rely on users/watchdogs to kill hung apps.
 
-### Coffman Conditions (All 4 Must Hold Simultaneously)
-1. **Mutual Exclusion:** At least one resource must be held in a non-sharable mode.
-2. **Hold and Wait:** A process is holding at least one resource and waiting for additional resources held by others.
-3. **No Preemption:** Resources cannot be forcibly taken away; they must be released voluntarily.
-4. **Circular Wait:** A closed chain of processes exists where each waits for a resource held by the next.
-
-### Deadlock Handling Strategies
-| Strategy | Approach | Trade-off |
+### Breaking Each Coffman Condition
+| Condition | How to Break It | Practicality |
 | --- | --- | --- |
-| **Prevention** | Break at least one Coffman condition | Low device utilization |
-| **Avoidance (Banker's)** | Check if allocation leaves system in a **Safe State** | Requires knowing max resource claims upfront |
-| **Detection & Recovery** | Allow deadlocks, detect via Wait-For Graph, then abort/preempt | Runtime overhead during detection |
+| **Mutual Exclusion** | Use read-only/spooling/lock-free structures | Often impossible for hardware |
+| **Hold and Wait** | Request all resources atomically upfront | Poor utilization, starvation risk |
+| **No Preemption** | Release held locks if next request fails (`trylock`) | Risk of livelock / extra rollback |
+| **Circular Wait** | Impose global numeric order on locks | **Most practical** |
+
+## Hands-On Practice
+
+**Lab: Break Circular Wait with `trylock` or Lock Ordering.**
+
+Rewrite these two functions to enforce strict ascending lock order (`id(A) < id(B)`):
+
+```c
+void transfer(Account *from, Account *to, int amt) {
+    Account *first  = (from->id < to->id) ? from : to;
+    Account *second = (from->id < to->id) ? to   : from;
+    pthread_mutex_lock(&first->lock);
+    pthread_mutex_lock(&second->lock);
+    from->balance -= amt;
+    to->balance   += amt;
+    pthread_mutex_unlock(&second->lock);
+    pthread_mutex_unlock(&first->lock);
+}
+```
+
+**Quick Check:** Why can't `transfer(A, B)` and `transfer(B, A)` deadlock now?
+- **Answer:** Both threads always acquire the lower-ID lock first, making a circular wait mathematically impossible.
 
 ## Video Walkthrough
 

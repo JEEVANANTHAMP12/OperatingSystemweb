@@ -24,7 +24,7 @@ import type {
 } from "@/lib/types";
 
 /**
- * API service layer for the Express backend.
+ * API service layer for the OSLearn Cloudflare Workers API.
  *
  * The browser calls these functions directly; they forward the Supabase access
  * token to the API so the token never has to be stored in client state.
@@ -42,10 +42,20 @@ type ProgressListResponse = {
   progress: ProgressRecord[];
 };
 
+export type ProgressSummary = {
+  lessonsCompleted: number;
+  lessonsTotal: number;
+  completionPct: number;
+  xpEarned: number;
+  streakDays: number;
+  challengesCompleted: number;
+};
+
 export type ProgressUpdateResponse = {
   progress: ProgressRecord;
   newlyIssuedCertification?: CertificationRecord | null;
   newlyAwardedBadges?: { badge: BadgeRecord; isNew: boolean }[];
+  summary?: ProgressSummary | null;
 };
 
 type ProfileResponse = {

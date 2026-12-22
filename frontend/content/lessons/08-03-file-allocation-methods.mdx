@@ -8,6 +8,10 @@ level: "Intermediate"
 description: "Contiguous, linked, indexed, and linked indexed allocation."
 ---
 
+## Teacher's Brief (Start Here)
+
+> Think of storing a book on a disk. **Contiguous** keeps all chapters back-to-back (super fast to read, hard to grow). **Linked** puts a "next page is on block #42" note on each page. **Indexed (inode)** keeps a **table of contents** listing every chapter's exact block.
+
 ## Allocation Methods
 
 - **Contiguous**: Fast sequential access, but external fragmentation.
@@ -19,19 +23,23 @@ description: "Contiguous, linked, indexed, and linked indexed allocation."
 - Indexed allocation (used by Unix inodes) supports fast random and sequential access.
 
 
-## Official Study Notes & Exam Reference
+## Official Study Notes & Professor's Deep Dive
 
-> **Textbook Reference:** A **file** is a named collection of related information recorded on secondary storage, abstracted by the OS from physical disk blocks.
+> **Formal Perspective (Unix Inode Max File Size):** With block size `B = 4 KB` and pointer size `P = 4 bytes`, one index block holds `k = B / P = 1024` pointers.
+> - **12 direct pointers:** `12 * 4 KB = 48 KB`
+> - **1 single indirect:** `1024 * 4 KB = 4 MB`
+> - **1 double indirect:** `1024^2 * 4 KB = 4 GB`
+> - **1 triple indirect:** `1024^3 * 4 KB = 4 TB`
 
-### File Allocation Methods
-| Method | Sequential Access | Random Access | External Fragmentation? |
-| --- | --- | --- | --- |
-| **Contiguous** | Very Fast | Very Fast | Yes |
-| **Linked (FAT)** | Fast | Slow (pointer chasing) | No |
-| **Indexed (inode)** | Fast | Fast | No (small index-block overhead) |
+## Hands-On Practice
 
-### Key Exam & Interview Points
-- **inode (Index Node):** Stores file metadata (permissions, size, timestamps) and direct/indirect pointers to data blocks—not the filename (which lives in the directory entry).
+**Worked Calculation:** If block size is `2 KB` and each disk block pointer is `4 bytes`:
+1. How many pointers fit in one index block? `2048 / 4 = 512`.
+2. What is the maximum size addressable by a **single indirect block**?
+   - **Answer:** `512 * 2 KB = 1024 KB = 1 MB`.
+
+**Quick Check:** Why does FAT (File Allocation Table) improve random access over classic linked allocation?
+- **Answer:** FAT stores all the `next`-block pointers in a compact table cached in RAM, avoiding disk seeks for every hop.
 
 ## Video Walkthrough
 

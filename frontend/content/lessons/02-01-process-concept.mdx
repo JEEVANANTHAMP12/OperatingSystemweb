@@ -8,6 +8,10 @@ level: "Beginner"
 description: "What a process is, process vs program, PCB, and the 5-state process lifecycle."
 ---
 
+## Teacher's Brief (Start Here)
+
+> A **program** is a recipe sitting in a cookbook. A **process** is a chef actively cooking that recipe—with their own counter (memory), bookmark (program counter), and notes (registers). Two chefs can cook the same recipe at the same time as two separate processes.
+
 ## What is a Process?
 
 A **process** is a program in execution. While a program is a passive file sitting on disk, a process is active—it has a program counter, registers, stack, heap, and open files.
@@ -56,6 +60,24 @@ A process moves through five primary states:
 ### Key Exam & Interview Points
 - **5-State Process Model:** `New -> Ready -> Running -> Waiting (Blocked) -> Terminated`.
 - **Context Switch:** Saving the state (PCB) of the currently running process and restoring the state of the next scheduled process.
+
+## Hands-On Practice
+
+**Lab: Inspect your process's PID, parent PID, and memory layout.**
+
+```bash
+# 1. Print your shell's PID and parent PID
+echo "PID=$$ PPID=$PPID"
+
+# 2. See process state (S=sleeping, R=running, Z=zombie)
+ps -o pid,ppid,stat,comm
+
+# 3. Inspect a process's virtual memory map (Linux/WSL)
+head -n 12 /proc/self/maps
+```
+
+**Quick Check:** When a process is blocked waiting for a keystroke from the keyboard, what state is it in?
+- **Answer:** **Waiting (Blocked)** — it moves back to **Ready** once the keyboard interrupt delivers the input.
 
 ## Video Walkthrough
 

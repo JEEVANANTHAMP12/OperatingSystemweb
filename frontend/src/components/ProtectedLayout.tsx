@@ -69,7 +69,7 @@ export function ProtectedLayout() {
 
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip bg-[#f6f7f9] font-['Nunito',system-ui,sans-serif] text-[#1f2430] dark:bg-background dark:text-foreground">
-      {/* Slim learner header: brand + account menu (the old AppHeader is gone). */}
+      {/* Learner header */}
       <header className="sticky top-0 z-40 border-b border-solid border-[#e5e7eb] bg-white dark:border-border dark:bg-card">
         <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <Link

@@ -120,7 +120,7 @@ export function CookiePolicyPage() {
           </div>
 
           <h1 className="mt-4 font-['Gabarito',system-ui,sans-serif] text-[32px] font-bold leading-[38px] tracking-[-0.02em] text-[#1f2a24] sm:text-[42px] sm:leading-[48px]">
-            Cookies &amp; local storage on OS.learn
+            Cookies &amp; local storage on OSLearn
           </h1>
           <p className="mt-2 font-['DM_Mono','JetBrains_Mono',monospace] text-[13px] text-[#5b6b62]">
             Last updated: December 18, 2026
@@ -128,7 +128,7 @@ export function CookiePolicyPage() {
 
           <div className="mt-6 space-y-6 text-[15.5px] leading-[26px] text-[#3d4a42]">
             <p>
-              OS.learn uses small browser cookies and local storage entries to
+              OSLearn uses small browser cookies and local storage entries to
               keep your account secure, remember your interface preferences, and
               measure course activity when enabled. You control all
               non-essential categories below.

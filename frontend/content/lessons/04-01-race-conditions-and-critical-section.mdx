@@ -8,6 +8,10 @@ level: "Intermediate"
 description: "Race conditions, the critical section problem, and the 3 requirements for a valid solution."
 ---
 
+## Teacher's Brief (Start Here)
+
+> Imagine two people withdrawing \$50 from the **same \$100 bank account** at the exact same second. Both read `\$100`, both subtract `\$50`, and both write back `\$50`—the bank just lost `\$50`! That timing bug is a **race condition**.
+
 ## Race Condition
 
 A **race condition** occurs when multiple threads/processes access and modify shared data concurrently, and the final result depends on the exact timing of execution.
@@ -44,6 +48,38 @@ Every valid solution to the Critical Section Problem must satisfy all three cond
 | **Mutex** | Binary lock with ownership | Protecting a single shared resource |
 | **Semaphore** | Integer counter with `wait()` / `signal()` | Signaling & controlling `N` identical resources |
 | **Monitor** | High-level language construct with condition variables | Clean, deadlock-resistant encapsulation |
+
+## Hands-On Practice
+
+**Lab: Trigger a real race condition in C (`race.c`).**
+
+```c
+#include <stdio.h>
+#include <pthread.h>
+
+volatile long counter = 0;
+
+void *inc(void *arg) {
+    (void)arg;
+    for (int i = 0; i < 100000; i++) counter++; // Not atomic!
+    return NULL;
+}
+
+int main(void) {
+    pthread_t t1, t2;
+    pthread_create(&t1, NULL, inc, NULL);
+    pthread_create(&t2, NULL, inc, NULL);
+    pthread_join(t1, NULL);
+    pthread_join(t2, NULL);
+    printf("Expected: 200000 | Actual: %ld\n", counter);
+    return 0;
+}
+```
+
+Compile and run: `gcc race.c -pthread -o race && ./race`
+
+**Quick Check:** Why does `counter++` lose updates across two threads?
+- **Answer:** It compiles to 3 separate machine steps (`LOAD`, `ADD`, `STORE`). A thread switch between `LOAD` and `STORE` overwrites the other thread's increment.
 
 ## Video Walkthrough
 

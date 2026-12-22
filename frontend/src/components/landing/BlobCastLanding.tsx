@@ -10,12 +10,14 @@ import {
   Highlighter,
   Languages,
   Mail,
+  Menu,
   Minus,
   MonitorSmartphone,
   RefreshCw,
   SquarePen,
   Star,
   SunMoon,
+  X,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -447,6 +449,7 @@ function ContributorAvatarPill({ contributor }: { contributor: Contributor }) {
 
 export function BlobCastLanding() {
   const [selectedQuiz, setSelectedQuiz] = useState<"P1" | "P2" | "P3">("P1");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toggles, setToggles] = useState<Record<string, boolean>>({
     highlights: true,
     bookmarks: true,
@@ -527,6 +530,7 @@ export function BlobCastLanding() {
   );
 
   function scrollToId(id: string) {
+    setMobileMenuOpen(false);
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
   }
 
@@ -535,7 +539,7 @@ export function BlobCastLanding() {
   return (
     <div className="flex min-h-dvh w-full flex-col items-center overflow-x-clip bg-[#eef6ef] font-['Figtree',system-ui,sans-serif] text-[#1f2a24]">
       {/* Header */}
-      <header className="sticky top-0 z-50 flex w-full flex-none items-center justify-center border-b border-solid border-[#d6e6d9] bg-[#eef6ef]/95 px-4 backdrop-blur-sm sm:px-8 lg:px-10">
+      <header className="sticky top-0 z-50 flex w-full flex-none flex-col items-center justify-center border-b border-solid border-[#d6e6d9] bg-[#eef6ef] px-4 sm:px-8 lg:px-10">
         <div className="flex h-[72px] w-full max-w-[1200px] items-center gap-3 lg:gap-8">
           <Link
             to="/"
@@ -551,17 +555,17 @@ export function BlobCastLanding() {
           >
             <button
               type="button"
-              onClick={() => scrollToId("features")}
+              onClick={() => scrollToId("curriculum")}
               className="cursor-pointer rounded-full px-3.5 py-2 font-['Figtree',system-ui,sans-serif] text-[15px] font-semibold leading-[20px] text-[#3d4a42] transition-colors hover:bg-white hover:text-[#1f2a24]"
             >
               Browse
             </button>
             <button
               type="button"
-              onClick={() => scrollToId("curriculum")}
+              onClick={() => scrollToId("features")}
               className="cursor-pointer rounded-full px-3.5 py-2 font-['Figtree',system-ui,sans-serif] text-[15px] font-semibold leading-[20px] text-[#3d4a42] transition-colors hover:bg-white hover:text-[#1f2a24]"
             >
-              Topics
+              Features
             </button>
             <Link
               to="/login"
@@ -578,7 +582,7 @@ export function BlobCastLanding() {
             </button>
           </nav>
 
-          <div className="flex grow items-center justify-end gap-3">
+          <div className="flex grow items-center justify-end gap-2 sm:gap-3">
             <Link
               to="/login"
               className="hidden px-2 font-['Figtree',system-ui,sans-serif] text-[15px] font-semibold leading-[20px] text-[#1f2a24] hover:underline sm:inline-block"
@@ -588,16 +592,79 @@ export function BlobCastLanding() {
 
             <Link
               to="/register"
-              className="flex h-10 flex-none items-center justify-center rounded-full bg-[#2fa866] px-5 font-['Figtree',system-ui,sans-serif] text-[15px] font-bold leading-[20px] text-[#0b2414] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#35b871] hover:shadow-md"
+              className="flex h-10 flex-none items-center justify-center rounded-full bg-[#2fa866] px-4 font-['Figtree',system-ui,sans-serif] text-[14px] font-bold leading-[20px] text-[#0b2414] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#35b871] hover:shadow-md sm:px-5 sm:text-[15px]"
             >
               Sign up
             </Link>
+
+            <button
+              type="button"
+              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={mobileMenuOpen}
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#c4dbc9] bg-white text-[#1f2a24] transition-colors hover:border-[#2fa866] lg:hidden"
+            >
+              {mobileMenuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+            </button>
           </div>
         </div>
+
+        {/* Mobile / Tablet Navigation Panel */}
+        {mobileMenuOpen ? (
+          <nav
+            aria-label="Mobile navigation"
+            className="flex w-full max-w-[1200px] flex-col gap-1 border-t border-[#d6e6d9] pb-4 pt-3 lg:hidden"
+          >
+            <button
+              type="button"
+              onClick={() => scrollToId("curriculum")}
+              className="flex w-full cursor-pointer items-center rounded-xl px-3.5 py-2.5 text-left text-[15px] font-semibold text-[#1f2a24] transition-colors hover:bg-white"
+            >
+              Browse topics
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToId("features")}
+              className="flex w-full cursor-pointer items-center rounded-xl px-3.5 py-2.5 text-left text-[15px] font-semibold text-[#1f2a24] transition-colors hover:bg-white"
+            >
+              Features
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToId("open-source")}
+              className="flex w-full cursor-pointer items-center rounded-xl px-3.5 py-2.5 text-left text-[15px] font-semibold text-[#1f2a24] transition-colors hover:bg-white"
+            >
+              Contribute
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToId("faq")}
+              className="flex w-full cursor-pointer items-center rounded-xl px-3.5 py-2.5 text-left text-[15px] font-semibold text-[#1f2a24] transition-colors hover:bg-white"
+            >
+              FAQ
+            </button>
+            <div className="mt-2 flex items-center gap-2 border-t border-[#d6e6d9] pt-3">
+              <Link
+                to="/login"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex h-10 flex-1 items-center justify-center rounded-full border-2 border-[#c4dbc9] bg-white text-[14px] font-bold text-[#1f2a24]"
+              >
+                Sign in
+              </Link>
+              <Link
+                to="/register"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex h-10 flex-1 items-center justify-center rounded-full bg-[#2fa866] text-[14px] font-bold text-[#0b2414]"
+              >
+                Start reading
+              </Link>
+            </div>
+          </nav>
+        ) : null}
       </header>
 
       {/* Hero Section */}
-      <section className="flex w-full flex-none flex-col items-center gap-8 px-4 pb-10 pt-8 sm:px-8 lg:gap-10 lg:px-10 lg:pb-16 lg:pt-14">
+      <section className="flex w-full flex-none flex-col items-center gap-8 px-4 pb-10 pt-6 sm:px-8 lg:gap-10 lg:px-10 lg:pb-14 lg:pt-8">
         <div className="flex w-full max-w-[1200px] flex-col items-start gap-8 lg:flex-row lg:gap-12">
           <div className="flex w-full flex-col items-start gap-6 lg:sticky lg:top-[104px] lg:w-auto lg:min-w-0 lg:flex-1 lg:self-start lg:pt-12">
             <h1 className="w-full font-['Gabarito',system-ui,sans-serif] text-[42px] font-bold leading-[46px] tracking-[-0.02em] text-[#1f2a24] sm:text-[54px] sm:leading-[58px] lg:text-[64px] lg:leading-[68px]">
@@ -630,14 +697,14 @@ export function BlobCastLanding() {
           <div className="relative flex w-full flex-none flex-col items-start lg:mr-0 lg:w-[660px] xl:mr-[-24px] xl:w-[720px]">
             <div className="flex w-full flex-col items-start rounded-[24px] border border-solid border-[#d6e6d9] bg-white shadow-[0px_30px_60px_-24px_rgba(31,42,36,0.28)] transition-all duration-500 hover:-translate-y-1">
               <div className="flex w-full flex-col items-start border-b border-solid border-[#e6efe8]">
-                <div className="flex w-full items-center gap-3 px-5 py-4 lg:px-6">
-                  <span className="font-['DM_Mono','JetBrains_Mono',monospace] text-[13px] font-medium leading-[18px] text-[#5b6b62]">
+                <div className="flex w-full items-center gap-2.5 px-4 py-3.5 sm:gap-3 sm:px-5 lg:px-6">
+                  <span className="shrink-0 whitespace-nowrap rounded-full bg-[#eef6ef] px-2.5 py-0.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[11.5px] font-medium leading-[18px] text-[#1e7a47] sm:text-[12.5px]">
                     Lesson 3.4
                   </span>
-                  <span className="grow truncate font-['Figtree',system-ui,sans-serif] text-[15px] font-bold leading-[20px] text-[#1f2a24]">
+                  <span className="min-w-0 grow truncate font-['Figtree',system-ui,sans-serif] text-[14px] font-bold leading-[20px] text-[#1f2a24] sm:text-[15px]">
                     Processes &amp; CPU Scheduling
                   </span>
-                  <span className="hidden font-['DM_Mono','JetBrains_Mono',monospace] text-[13px] font-medium leading-[18px] text-[#5b6b62] sm:inline">
+                  <span className="hidden shrink-0 whitespace-nowrap font-['DM_Mono','JetBrains_Mono',monospace] text-[12.5px] font-medium leading-[18px] text-[#5b6b62] sm:inline">
                     8 min read
                   </span>
                 </div>
@@ -667,11 +734,11 @@ export function BlobCastLanding() {
                   </div>
                 </div>
 
-                <pre className="w-full overflow-x-auto rounded-[12px] bg-[#f3f5f4] px-4 py-3 font-['DM_Mono','JetBrains_Mono',monospace] text-[13px] leading-[21px] text-[#1f2a24]">
+                <pre className="w-full overflow-x-auto rounded-[12px] bg-[#f3f5f4] px-3.5 py-3 font-['DM_Mono','JetBrains_Mono',monospace] text-[11.5px] leading-[19px] text-[#1f2a24] sm:px-4 sm:text-[13px] sm:leading-[21px]">
                   <code>{`while (ready_queue) {
-    run(p, QUANTUM);   // 4 ms each
-    enqueue(p);        // back of the line
-    p = dequeue();
+  run(p, QUANTUM); // 4 ms
+  enqueue(p);      // back
+  p = dequeue();
 }`}</code>
                 </pre>
 
@@ -693,28 +760,28 @@ export function BlobCastLanding() {
                     />
                   </div>
 
-                  <div className="relative flex h-11 w-full flex-none items-stretch gap-1">
-                    <div className="flex flex-1 items-center justify-center rounded-[8px] bg-[#2fa866] transition-transform duration-200 hover:-translate-y-0.5">
+                  <div className="relative grid h-11 w-full flex-none grid-cols-5 items-stretch gap-1">
+                    <div className="flex min-w-0 items-center justify-center rounded-[8px] bg-[#2fa866] transition-transform duration-200 hover:-translate-y-0.5">
                       <span className="font-['DM_Mono','JetBrains_Mono',monospace] text-[13px] font-medium text-[#0b2414]">
                         P1
                       </span>
                     </div>
-                    <div className="flex flex-1 items-center justify-center rounded-[8px] bg-[#ff7a59] transition-transform duration-200 hover:-translate-y-0.5">
+                    <div className="flex min-w-0 items-center justify-center rounded-[8px] bg-[#ff7a59] transition-transform duration-200 hover:-translate-y-0.5">
                       <span className="font-['DM_Mono','JetBrains_Mono',monospace] text-[13px] font-medium text-[#1f2a24]">
                         P2
                       </span>
                     </div>
-                    <div className="flex flex-1 items-center justify-center rounded-[8px] bg-[#f6c744] transition-transform duration-200 hover:-translate-y-0.5">
+                    <div className="flex min-w-0 items-center justify-center rounded-[8px] bg-[#f6c744] transition-transform duration-200 hover:-translate-y-0.5">
                       <span className="font-['DM_Mono','JetBrains_Mono',monospace] text-[13px] font-medium text-[#1f2a24]">
                         P3
                       </span>
                     </div>
-                    <div className="flex flex-1 items-center justify-center rounded-[8px] bg-[#2fa866] ring-2 ring-[#1e7a47] transition-transform duration-200 hover:-translate-y-0.5">
-                      <span className="truncate px-1 font-['DM_Mono','JetBrains_Mono',monospace] text-[12px] font-medium text-[#0b2414] sm:text-[13px]">
-                        P1 running
+                    <div className="flex min-w-0 items-center justify-center rounded-[8px] bg-[#2fa866] ring-2 ring-[#1e7a47] transition-transform duration-200 hover:-translate-y-0.5">
+                      <span className="truncate px-1 font-['DM_Mono','JetBrains_Mono',monospace] text-[12px] font-bold text-[#0b2414] sm:text-[13px]">
+                        P1*
                       </span>
                     </div>
-                    <div className="flex flex-1 items-center justify-center rounded-[8px] bg-[#ff7a59] transition-transform duration-200 hover:-translate-y-0.5">
+                    <div className="flex min-w-0 items-center justify-center rounded-[8px] bg-[#ff7a59] transition-transform duration-200 hover:-translate-y-0.5">
                       <span className="font-['DM_Mono','JetBrains_Mono',monospace] text-[13px] font-medium text-[#1f2a24]">
                         P2
                       </span>
@@ -829,7 +896,7 @@ export function BlobCastLanding() {
       {/* Features Section */}
       <section
         id="features"
-        className="flex w-full flex-none flex-col items-center px-4 py-12 sm:px-8 lg:px-10 lg:py-24"
+        className="scroll-mt-24 flex w-full flex-none flex-col items-center px-4 py-12 sm:px-8 lg:px-10 lg:py-24"
       >
         <div className="flex w-full max-w-[1200px] flex-col items-start gap-8 lg:gap-10">
           <div className="flex w-full max-w-[680px] flex-col items-start gap-3">
@@ -1011,7 +1078,7 @@ export function BlobCastLanding() {
       {/* Curriculum Section */}
       <section
         id="curriculum"
-        className="flex w-full flex-none flex-col items-center px-4 pb-12 sm:px-8 lg:px-10 lg:pb-24"
+        className="scroll-mt-24 flex w-full flex-none flex-col items-center px-4 pb-12 sm:px-8 lg:px-10 lg:pb-24"
       >
         <div className="flex w-full max-w-[1200px] flex-col items-start gap-8 lg:gap-10">
           <div className="flex w-full flex-col items-start justify-between gap-5 lg:flex-row lg:items-end lg:gap-10">
@@ -1159,7 +1226,7 @@ export function BlobCastLanding() {
       {/* Open Source Section */}
       <section
         id="open-source"
-        className="flex w-full flex-none flex-col items-center bg-white px-4 py-12 sm:px-8 lg:px-10 lg:py-24"
+        className="scroll-mt-24 flex w-full flex-none flex-col items-center bg-white px-4 py-12 sm:px-8 lg:px-10 lg:py-24"
       >
         <div className="flex w-full max-w-[1200px] flex-col items-start gap-10 lg:flex-row lg:items-center lg:gap-16">
           <div className="flex w-full flex-1 flex-col items-start gap-6">
@@ -1343,7 +1410,7 @@ export function BlobCastLanding() {
       {/* FAQ Section */}
       <section
         id="faq"
-        className="flex w-full flex-none flex-col items-center px-4 py-12 sm:px-8 lg:px-10 lg:py-24"
+        className="scroll-mt-24 flex w-full flex-none flex-col items-center px-4 py-12 sm:px-8 lg:px-10 lg:py-24"
       >
         <div className="flex w-full max-w-[1200px] flex-col items-start gap-8 lg:flex-row lg:gap-16">
           <div className="flex w-full flex-none flex-col items-start gap-4 lg:w-[380px]">

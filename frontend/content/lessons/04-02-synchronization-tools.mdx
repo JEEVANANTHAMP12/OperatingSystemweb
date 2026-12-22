@@ -8,6 +8,10 @@ level: "Intermediate"
 description: "Mutex locks, binary & counting semaphores, monitors, and condition variables."
 ---
 
+## Teacher's Brief (Start Here)
+
+> A **mutex** is a **single bathroom key**—whoever takes it locks the door and *must* be the one to return it. A **counting semaphore** is a **stack of N parking passes**—cars take one on entry and drop one back on exit.
+
 ## Mutex Locks
 
 A **mutex** (mutual exclusion lock) has `acquire()` and `release()`. Only the thread that locked it can unlock it.
@@ -28,22 +32,53 @@ A **monitor** is a high-level construct that bundles shared data with synchroniz
 - Monitors and condition variables reduce manual locking bugs.
 
 
-## Official Study Notes & Exam Reference
+## Official Study Notes & Professor's Deep Dive
 
-> **Textbook Reference:** A **race condition** occurs when multiple processes or threads access and manipulate shared data concurrently, and the outcome depends on the particular order of execution.
+> **Formal Perspective (Spinlock vs. Blocking Lock):** A **spinlock** busy-waits in a tight loop using hardware atomics (`CAS` / `test-and-set`)—ideal on multicore CPUs when the critical section is very short (nanoseconds). A **blocking mutex** (`pthread_mutex_t` / Linux `futex`) puts contending threads to sleep so the CPU can run other work.
 
-### Critical Section Requirements
-Every valid solution to the Critical Section Problem must satisfy all three conditions:
-1. **Mutual Exclusion:** At most one process can execute in its critical section at any time.
-2. **Progress:** If no process is in its critical section and some wish to enter, only those not in their remainder section can participate in deciding who enters next.
-3. **Bounded Waiting:** There is a bound on the number of times other processes can enter their critical sections after a process has made a request.
+### Hardware Atomicity Foundation
+Modern locks rely on single indivisible CPU instructions such as **Compare-and-Swap (`cmpxchg`)** or **Load-Linked / Store-Conditional (`LL/SC`)** plus memory barriers to prevent compiler/CPU reordering.
 
-### Synchronization Primitives
-| Primitive | Mechanism | Best Used For |
-| --- | --- | --- |
-| **Mutex** | Binary lock with ownership | Protecting a single shared resource |
-| **Semaphore** | Integer counter with `wait()` / `signal()` | Signaling & controlling `N` identical resources |
-| **Monitor** | High-level language construct with condition variables | Clean, deadlock-resistant encapsulation |
+### Condition Variable Rule
+Always check the predicate in a **`while` loop** (not `if`) to guard against **spurious wakeups**:
+`while (!ready) pthread_cond_wait(&cv, &mtx);`
+
+## Hands-On Practice
+
+**Lab: Fix the race condition from Lesson 4.1 with a mutex (`mutex_fix.c`).**
+
+```c
+#include <stdio.h>
+#include <pthread.h>
+
+long counter = 0;
+pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+
+void *inc(void *arg) {
+    (void)arg;
+    for (int i = 0; i < 100000; i++) {
+        pthread_mutex_lock(&lock);
+        counter++;
+        pthread_mutex_unlock(&lock);
+    }
+    return NULL;
+}
+
+int main(void) {
+    pthread_t t1, t2;
+    pthread_create(&t1, NULL, inc, NULL);
+    pthread_create(&t2, NULL, inc, NULL);
+    pthread_join(t1, NULL);
+    pthread_join(t2, NULL);
+    printf("Expected: 200000 | Actual: %ld\n", counter);
+    return 0;
+}
+```
+
+Compile and run: `gcc mutex_fix.c -pthread -o mutex_fix && ./mutex_fix`
+
+**Quick Check:** Why does moving the lock *outside* the `for` loop make it drastically faster?
+- **Answer:** You acquire/release the mutex only twice instead of 200,000 times, eliminating lock contention and cache-line bouncing.
 
 ## Video Walkthrough
 
