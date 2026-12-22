@@ -148,6 +148,7 @@
   html {
     @apply font-sans scroll-smooth;
     overflow-x: clip;
+    scrollbar-gutter: stable;
   }
   ::selection {
     @apply bg-primary/20;

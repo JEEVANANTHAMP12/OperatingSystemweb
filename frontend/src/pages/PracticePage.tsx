@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
   ChevronUp,
   Code2,
   Cpu,
@@ -44,9 +46,9 @@ export function PracticePage() {
   const [solvedIds, setSolvedIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [typeFilter, setTypeFilter] = useState<FilterType>("all");
-  const [moduleFilter, setModuleFilter] = useState<string>("all");
   const [showUnsolvedOnly, setShowUnsolvedOnly] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [openModules, setOpenModules] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     let active = true;
@@ -90,13 +92,6 @@ export function PracticePage() {
     const matches = challenges.filter((c) => {
       if (typeFilter !== "all" && c.type !== typeFilter) return false;
       if (showUnsolvedOnly && solvedIds.has(c.id)) return false;
-      if (moduleFilter !== "all") {
-        const mod =
-          (c.module_slug ? moduleByKey.get(c.module_slug) : null) ??
-          (c.module_id ? moduleByKey.get(c.module_id) : null) ??
-          null;
-        if (!mod || mod.slug !== moduleFilter) return false;
-      }
       return true;
     });
 
@@ -132,21 +127,30 @@ export function PracticePage() {
     }
 
     return [...groups.values()].sort((a, b) => a.order - b.order);
-  }, [challenges, typeFilter, showUnsolvedOnly, moduleFilter, solvedIds, moduleByKey]);
+  }, [challenges, typeFilter, showUnsolvedOnly, solvedIds, moduleByKey]);
 
-  const availableModules = useMemo(() => {
-    const present = new Set<string>();
+  function toggleModule(key: string) {
+    setOpenModules((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  function handleTypeFilter(next: FilterType) {
+    setTypeFilter(next);
+  }
+
+  const typeCounts = useMemo(() => {
+    const counts = { all: challenges.length, quiz: 0, terminal: 0, code: 0 };
     for (const c of challenges) {
-      const mod =
-        (c.module_slug ? moduleByKey.get(c.module_slug) : null) ??
-        (c.module_id ? moduleByKey.get(c.module_id) : null) ??
-        null;
-      if (mod) present.add(mod.slug);
+      if (c.type === "quiz") counts.quiz += 1;
+      else if (c.type === "terminal") counts.terminal += 1;
+      else if (c.type === "code") counts.code += 1;
     }
-    return [...modules]
-      .filter((m) => present.has(m.slug))
-      .sort((a, b) => a.order - b.order);
-  }, [challenges, modules, moduleByKey]);
+    return counts;
+  }, [challenges]);
 
   const totalXp = challenges.reduce((s, c) => s + c.xp_points, 0);
   const earnedXp = challenges
@@ -154,6 +158,7 @@ export function PracticePage() {
     .reduce((s, c) => s + c.xp_points, 0);
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="mx-auto w-full max-w-[1160px] px-4 py-8 sm:px-6 lg:px-8">
       {/* Header Banner */}
       <div className="flex flex-col justify-between gap-4 rounded-[22px] border border-[#e5e7eb] bg-white p-6 dark:border-border dark:bg-card sm:flex-row sm:items-center">
@@ -191,35 +196,54 @@ export function PracticePage() {
         </div>
       </div>
 
-      {/* Primary Section Tabs */}
+      {/* Primary Section Tabs (animated sliding pill) */}
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-1.5 rounded-2xl bg-white p-1.5 ring-1 ring-[#e5e7eb] dark:bg-card dark:ring-border">
-          <button
-            type="button"
-            onClick={() => setActiveTab("challenges")}
-            className={cn(
-              "inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-[13.5px] font-extrabold transition-colors",
-              activeTab === "challenges"
-                ? "bg-[#58cc02] text-[#123000]"
-                : "text-[#4b5263] hover:text-[#1f2430] dark:text-muted-foreground dark:hover:text-foreground",
-            )}
-          >
-            <FlaskConical className="size-4" />
-            Challenges ({challenges.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("simulators")}
-            className={cn(
-              "inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-[13.5px] font-extrabold transition-colors",
-              activeTab === "simulators"
-                ? "bg-[#58cc02] text-[#123000]"
-                : "text-[#4b5263] hover:text-[#1f2430] dark:text-muted-foreground dark:hover:text-foreground",
-            )}
-          >
-            <Cpu className="size-4" />
-            Simulators (3)
-          </button>
+        <div
+          role="tablist"
+          aria-label="Practice sections"
+          className="inline-flex items-center gap-1 rounded-2xl bg-white p-1.5 ring-1 ring-[#e5e7eb] dark:bg-card dark:ring-border"
+        >
+          {(
+            [
+              {
+                id: "challenges" as const,
+                label: `Challenges (${challenges.length})`,
+                Icon: FlaskConical,
+              },
+              {
+                id: "simulators" as const,
+                label: "Simulators (3)",
+                Icon: Cpu,
+              },
+            ] as const
+          ).map(({ id, label, Icon }) => {
+            const isActive = activeTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveTab(id)}
+                className={cn(
+                  "relative inline-flex h-10 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 text-[13.5px] font-extrabold transition-colors",
+                  isActive
+                    ? "text-[#123000]"
+                    : "text-[#4b5263] hover:text-[#1f2430] dark:text-muted-foreground dark:hover:text-foreground",
+                )}
+              >
+                {isActive ? (
+                  <motion.span
+                    layoutId="practice-primary-tab-pill"
+                    transition={{ type: "spring", stiffness: 380, damping: 32, mass: 0.8 }}
+                    className="absolute inset-0 rounded-xl bg-[#58cc02] shadow-xs"
+                  />
+                ) : null}
+                <Icon className="relative z-10 size-4 shrink-0" />
+                <span className="relative z-10">{label}</span>
+              </button>
+            );
+          })}
         </div>
 
         <Link
@@ -231,81 +255,80 @@ export function PracticePage() {
         </Link>
       </div>
 
-      {/* Tab Content */}
-      {activeTab === "simulators" ? (
-        <div className="mt-6 space-y-6">
-          <CpuSchedulerSim />
-          <PageReplacementSim />
-          <DiskSchedulerSim />
-        </div>
-      ) : (
-        <>
-          {/* Challenge Filters */}
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-white p-1 ring-1 ring-[#e5e7eb] dark:bg-card dark:ring-border">
-              {(["all", "quiz", "terminal", "code"] as const).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setTypeFilter(t)}
-                  className={cn(
-                    "cursor-pointer rounded-lg px-3.5 py-1.5 text-[13px] font-extrabold capitalize transition-colors",
-                    typeFilter === t
-                      ? "bg-[#eefbe3] text-[#2b6b00] dark:bg-[#58cc02]/20 dark:text-[#74eb1f]"
-                      : "text-[#4b5263] hover:text-[#1f2430] dark:text-muted-foreground dark:hover:text-foreground",
-                  )}
-                >
-                  {t === "all" ? "All Labs" : t}
-                </button>
-              ))}
-            </div>
-
-            <label className="flex cursor-pointer items-center gap-2 text-[13px] font-bold text-[#4b5263] dark:text-muted-foreground">
-              <input
-                type="checkbox"
-                checked={showUnsolvedOnly}
-                onChange={(e) => setShowUnsolvedOnly(e.target.checked)}
-                className="size-4 accent-[#58cc02]"
-              />
-              Unsolved only
-            </label>
-          </div>
-
-          {/* Module Quick-Filter Chips */}
-          {availableModules.length > 0 ? (
-            <div className="mt-4 flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setModuleFilter("all")}
-                className={cn(
-                  "cursor-pointer rounded-full border px-3 py-1 text-[12px] font-extrabold transition-colors",
-                  moduleFilter === "all"
-                    ? "border-[#58cc02] bg-[#58cc02] text-[#123000]"
-                    : "border-[#e5e7eb] bg-white text-[#4b5263] hover:border-[#58cc02] dark:border-border dark:bg-card dark:text-muted-foreground",
-                )}
+      {/* Tab Content with Silky Blur-Fade Transition */}
+      <AnimatePresence mode="wait" initial={false}>
+        {activeTab === "simulators" ? (
+          <motion.div
+            key="practice-simulators-panel"
+            initial={{ opacity: 0, y: 10, filter: "blur(4px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            exit={{ opacity: 0, y: -8, filter: "blur(4px)" }}
+            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+            className="mt-6 space-y-6"
+          >
+            <CpuSchedulerSim />
+            <PageReplacementSim />
+            <DiskSchedulerSim />
+          </motion.div>
+        ) : (
+          <motion.div
+            key="practice-challenges-panel"
+            initial={{ opacity: 0, y: 10, filter: "blur(4px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            exit={{ opacity: 0, y: -8, filter: "blur(4px)" }}
+            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+          >
+            {/* Challenge Filters (uniform alignment + sliding pill) */}
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+              <div
+                role="group"
+                aria-label="Filter challenges by type"
+                className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-white p-1 ring-1 ring-[#e5e7eb] dark:bg-card dark:ring-border"
               >
-                All Modules
-              </button>
-              {availableModules.map((mod) => (
-                <button
-                  key={mod.slug}
-                  type="button"
-                  title={mod.title}
-                  onClick={() => setModuleFilter(mod.slug)}
-                  className={cn(
-                    "cursor-pointer rounded-full border px-3 py-1 font-mono text-[11.5px] font-bold transition-colors",
-                    moduleFilter === mod.slug
-                      ? "border-[#58cc02] bg-[#58cc02] text-[#123000]"
-                      : "border-[#e5e7eb] bg-white text-[#4b5263] hover:border-[#58cc02] dark:border-border dark:bg-card dark:text-muted-foreground",
-                  )}
-                >
-                  M{mod.order}
-                </button>
-              ))}
-            </div>
-          ) : null}
+                {(["all", "quiz", "terminal", "code"] as const).map((t) => {
+                  const isActive = typeFilter === t;
+                  return (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => handleTypeFilter(t)}
+                      className={cn(
+                        "relative inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 text-[13px] font-extrabold capitalize transition-colors",
+                        isActive
+                          ? "text-[#2b6b00] dark:text-[#74eb1f]"
+                          : "text-[#4b5263] hover:text-[#1f2430] dark:text-muted-foreground dark:hover:text-foreground",
+                      )}
+                    >
+                      {isActive ? (
+                        <motion.span
+                          layoutId="practice-type-filter-pill"
+                          transition={{ type: "spring", stiffness: 380, damping: 32, mass: 0.8 }}
+                          className="absolute inset-0 rounded-lg bg-[#eefbe3] dark:bg-[#58cc02]/20"
+                        />
+                      ) : null}
+                      <span className="relative z-10">
+                        {t === "all" ? "All Labs" : t}
+                      </span>
+                      <span className="relative z-10 font-mono text-[11px] font-bold opacity-75 tabular-nums">
+                        {typeCounts[t]}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
 
-          {/* Challenges Grouped Module-Wise (Inline Solvable!) */}
+              <label className="inline-flex h-9 cursor-pointer items-center gap-2 whitespace-nowrap text-[13px] font-bold text-[#4b5263] dark:text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={showUnsolvedOnly}
+                  onChange={(e) => setShowUnsolvedOnly(e.target.checked)}
+                  className="size-4 accent-[#58cc02]"
+                />
+                Unsolved only
+              </label>
+            </div>
+
+          {/* Challenges Grouped Module-Wise (Accordion) */}
           {loading ? (
             <div className="flex items-center justify-center gap-2 py-16 text-sm font-semibold text-muted-foreground">
               <Loader2 className="size-5 animate-spin text-[#58cc02]" />
@@ -319,7 +342,7 @@ export function PracticePage() {
               </p>
             </div>
           ) : (
-            <div className="mt-6 space-y-8">
+            <div className="mt-5 space-y-3.5">
               {groupedModules.map((group) => {
                 const groupSolved = group.items.filter((c) =>
                   solvedIds.has(c.id),
@@ -330,12 +353,24 @@ export function PracticePage() {
                     : 0;
                 const groupAllDone =
                   group.items.length > 0 && groupSolved === group.items.length;
+                const isModuleOpen =
+                  typeFilter !== "all" || openModules.has(group.key);
 
                 return (
                   <section key={group.key} className="space-y-3">
-                    {/* Module Section Header */}
-                    <div className="flex flex-col gap-2 rounded-[16px] border border-[#e5e7eb] bg-white px-4 py-3.5 dark:border-border dark:bg-card sm:flex-row sm:items-center sm:justify-between sm:px-5">
-                      <div className="flex items-center gap-3 min-w-0">
+                    {/* Clickable Module Accordion Header */}
+                    <button
+                      type="button"
+                      aria-expanded={isModuleOpen}
+                      onClick={() => toggleModule(group.key)}
+                      className={cn(
+                        "flex w-full cursor-pointer flex-col gap-2 rounded-[16px] border bg-white px-4 py-3.5 text-left transition-colors hover:border-[#58cc02]/70 dark:bg-card sm:flex-row sm:items-center sm:justify-between sm:px-5",
+                        isModuleOpen
+                          ? "border-[#58cc02]/60"
+                          : "border-[#e5e7eb] dark:border-border",
+                      )}
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
                         <span
                           className={cn(
                             "flex size-8 shrink-0 items-center justify-center rounded-full font-mono text-[12px] font-extrabold",
@@ -365,11 +400,28 @@ export function PracticePage() {
                         <span className="whitespace-nowrap font-mono text-[12px] font-bold text-[#2b6b00] tabular-nums dark:text-[#74eb1f]">
                           {groupSolved}/{group.items.length} solved
                         </span>
+                        <ChevronDown
+                          className={cn(
+                            "size-4 shrink-0 text-muted-foreground transition-transform duration-200",
+                            isModuleOpen && "rotate-180",
+                          )}
+                          aria-hidden="true"
+                        />
                       </div>
-                    </div>
+                    </button>
 
-                    {/* Module's Challenge Cards */}
-                    <div className="space-y-3">
+                    {/* Module's Challenge Cards (smooth expand/collapse) */}
+                    <AnimatePresence initial={false}>
+                      {isModuleOpen ? (
+                        <motion.div
+                          key={`${group.key}-items`}
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: "auto" }}
+                          exit={{ opacity: 0, height: 0 }}
+                          transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+                          className="overflow-hidden"
+                        >
+                          <div className="space-y-3 pb-1">
                       {group.items.map((ch) => {
                         const solved = solvedIds.has(ch.id);
                         const isOpen = expandedId === ch.id;
@@ -467,29 +519,45 @@ export function PracticePage() {
                             </div>
 
                             {/* Inline Interactive Challenge Solver */}
-                            {isOpen ? (
-                              <div className="border-t border-border/60 p-4 sm:p-5">
-                                <ChallengeCard
-                                  challenge={ch}
-                                  alreadyCompleted={solved}
-                                  accessToken={accessToken}
-                                  onCompleted={() => {
-                                    setSolvedIds((prev) => new Set(prev).add(ch.id));
-                                  }}
-                                />
-                              </div>
-                            ) : null}
+                            <AnimatePresence initial={false}>
+                              {isOpen ? (
+                                <motion.div
+                                  key={`${ch.id}-solver`}
+                                  initial={{ opacity: 0, height: 0 }}
+                                  animate={{ opacity: 1, height: "auto" }}
+                                  exit={{ opacity: 0, height: 0 }}
+                                  transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                                  className="overflow-hidden border-t border-border/60"
+                                >
+                                  <div className="p-4 sm:p-5">
+                                    <ChallengeCard
+                                      challenge={ch}
+                                      alreadyCompleted={solved}
+                                      accessToken={accessToken}
+                                      onCompleted={() => {
+                                        setSolvedIds((prev) => new Set(prev).add(ch.id));
+                                      }}
+                                    />
+                                  </div>
+                                </motion.div>
+                              ) : null}
+                            </AnimatePresence>
                           </div>
                         );
                       })}
-                    </div>
+                          </div>
+                        </motion.div>
+                      ) : null}
+                    </AnimatePresence>
                   </section>
                 );
               })}
             </div>
           )}
-        </>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
+    </MotionConfig>
   );
 }
