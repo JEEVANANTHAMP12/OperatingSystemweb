@@ -8,8 +8,10 @@ import {
   CheckCircle2,
   Copy,
   ExternalLink,
+  FileText,
   GitBranch,
   GitFork,
+  History,
   Image,
   Languages,
   Pencil,
@@ -81,13 +83,29 @@ type LatestCommit = {
   url: string;
 };
 
-const FALLBACK_LATEST_COMMIT: LatestCommit = {
-  sha: "d6796f8",
-  message: "polish(landing,contributing): tighten home open-source alignment",
-  author: GITHUB_OWNER,
-  date: new Date().toISOString(),
-  url: `${GITHUB_URL}/commits/main`,
-};
+const FALLBACK_RECENT_COMMITS: LatestCommit[] = [
+  {
+    sha: "14b7546",
+    message: "Unify brand button, card shade, and hover tokens",
+    author: GITHUB_OWNER,
+    date: new Date(Date.now() - 4 * 60_000).toISOString(),
+    url: `${GITHUB_URL}/commits/main`,
+  },
+  {
+    sha: "f5a1307",
+    message: "Add live latest commit strip to Repository Activity card",
+    author: GITHUB_OWNER,
+    date: new Date(Date.now() - 12 * 60_000).toISOString(),
+    url: `${GITHUB_URL}/commits/main`,
+  },
+  {
+    sha: "2298b13",
+    message: "Expand curriculum to 13 modules, 53 lessons & 32 challenges",
+    author: GITHUB_OWNER,
+    date: new Date(Date.now() - 60 * 60_000).toISOString(),
+    url: `${GITHUB_URL}/commits/main`,
+  },
+];
 
 function formatRelativeTime(isoDate: string): string {
   const ts = Date.parse(isoDate);
@@ -174,8 +192,8 @@ export function ContributingPage() {
   const [contributors, setContributors] = useState<ContributorItem[]>(
     FALLBACK_CONTRIBUTORS,
   );
-  const [latestCommit, setLatestCommit] = useState<LatestCommit>(
-    FALLBACK_LATEST_COMMIT,
+  const [recentCommits, setRecentCommits] = useState<LatestCommit[]>(
+    FALLBACK_RECENT_COMMITS,
   );
 
   useEffect(() => {
@@ -186,7 +204,7 @@ export function ContributingPage() {
         const [repoRes, commitsRes, contribRes] = await Promise.all([
           fetch(`https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}`),
           fetch(
-            `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/commits?per_page=1`,
+            `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/commits?per_page=3`,
           ),
           fetch(
             `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contributors?per_page=4`,
@@ -208,15 +226,23 @@ export function ContributingPage() {
             commit?: { message?: string; author?: { name?: string; date?: string } };
             author?: { login?: string } | null;
           }>;
-          const top = Array.isArray(list) ? list[0] : undefined;
-          if (top?.sha) {
-            setLatestCommit({
-              sha: top.sha.slice(0, 7),
-              message: top.commit?.message?.split("\n")[0]?.trim() || "Updated repository",
-              author: top.author?.login || top.commit?.author?.name || GITHUB_OWNER,
-              date: top.commit?.author?.date || "",
-              url: top.html_url || `${GITHUB_URL}/commits/main`,
-            });
+          if (Array.isArray(list) && list.length > 0) {
+            const parsed = list
+              .slice(0, 3)
+              .filter((c) => Boolean(c?.sha))
+              .map((c) => ({
+                sha: (c.sha ?? "").slice(0, 7),
+                message:
+                  c.commit?.message?.split("\n")[0]?.trim() ||
+                  "Updated repository",
+                author:
+                  c.author?.login || c.commit?.author?.name || GITHUB_OWNER,
+                date: c.commit?.author?.date || "",
+                url: c.html_url || `${GITHUB_URL}/commits/main`,
+              }));
+            if (parsed.length > 0) {
+              setRecentCommits(parsed);
+            }
           }
         }
 
@@ -431,92 +457,178 @@ export function ContributingPage() {
         <section className="mt-6 grid gap-5 lg:grid-cols-2">
           {/* Repository Activity */}
           <div className="relative overflow-hidden rounded-[20px] border border-solid border-[#d6e6d9] bg-white p-6 shadow-[0px_20px_50px_-24px_rgba(31,42,36,0.18)]">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -right-10 -top-12 h-36 w-52 rounded-full bg-[radial-gradient(circle,rgba(167,243,208,0.55)_0%,transparent_72%)]"
-            />
             <div className="relative">
-              <h2 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[18px] font-bold text-[#1f2a24]">
-                <BarChart3 className="size-5 text-[#2fa866]" aria-hidden="true" />
-                <span>Repository Activity</span>
-              </h2>
-
-              <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-4">
-                <div>
-                  <p className="font-['Gabarito',system-ui,sans-serif] text-[34px] font-extrabold leading-none tabular-nums text-[#1f2a24]">
-                    {stats.commits}
-                  </p>
-                  <p className="mt-1 text-[13px] font-medium text-[#5b6b62]">
-                    Commits
-                  </p>
-                </div>
-
-                {stats.isPublic ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eef6ef] px-3.5 py-1.5 text-[13px] font-semibold text-[#1e7a47]">
-                    <CheckCircle2 className="size-4" aria-hidden="true" />
-                    Public Repository
+              {/* Header */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#1e7a47] text-white">
+                    <GitHubIcon className="size-6" />
                   </span>
-                ) : null}
-
-                <div
-                  aria-hidden="true"
-                  className="hidden h-10 w-px bg-[#d6e6d9] sm:block"
-                />
-
-                <div className="flex items-center gap-6">
-                  <div className="text-center">
-                    <p className="inline-flex items-center gap-1.5 font-['Gabarito',system-ui,sans-serif] text-[20px] font-extrabold leading-none tabular-nums text-[#1f2a24]">
-                      <Star className="size-4 fill-[#42524a] text-[#42524a]" aria-hidden="true" />
-                      {stats.stars}
-                    </p>
-                    <p className="mt-1 text-[12.5px] font-medium text-[#5b6b62]">
-                      {stats.stars === 1 ? "Star" : "Stars"}
-                    </p>
-                  </div>
-
-                  <div className="text-center">
-                    <p className="inline-flex items-center gap-1.5 font-['Gabarito',system-ui,sans-serif] text-[20px] font-extrabold leading-none tabular-nums text-[#1f2a24]">
-                      <GitFork className="size-4 text-[#42524a]" aria-hidden="true" />
-                      {stats.forks}
-                    </p>
-                    <p className="mt-1 text-[12.5px] font-medium text-[#5b6b62]">
-                      {stats.forks === 1 ? "Fork" : "Forks"}
+                  <div>
+                    <h2 className="font-['Gabarito',system-ui,sans-serif] text-[19px] font-bold leading-tight text-[#1f2a24]">
+                      Repository Activity
+                    </h2>
+                    <p className="text-[12.5px] font-medium text-[#5b6b62]">
+                      Latest updates from our GitHub repository
                     </p>
                   </div>
                 </div>
-              </div>
-
-              {/* Latest commit & repo metadata strip (Option A) */}
-              <div className="mt-5 border-t border-solid border-[#e6efe8] pt-4">
                 <a
-                  href={latestCommit.url}
+                  href={GITHUB_URL}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center justify-between gap-3 rounded-[12px] bg-[#f6fbf7] px-3.5 py-2.5 transition-colors hover:bg-[#eef6ef]"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-solid border-[#d6e6d9] bg-[#eef6ef] px-3.5 text-[12.5px] font-bold text-[#1e7a47] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2fa866] hover:bg-[#e3f4e9]"
                 >
-                  <div className="min-w-0">
-                    <p className="truncate text-[13px] font-semibold text-[#1f2a24]">
-                      {latestCommit.message}
-                    </p>
-                    <p className="mt-0.5 text-[12px] text-[#5b6b62]">
-                      {latestCommit.author} · {formatRelativeTime(latestCommit.date)}
-                    </p>
-                  </div>
-                  <code className="shrink-0 rounded-md bg-white px-2 py-0.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[11px] font-semibold text-[#1e7a47] ring-1 ring-[#d6e6d9]">
-                    {latestCommit.sha}
-                  </code>
+                  <span>View on GitHub</span>
+                  <ExternalLink className="size-3.5" aria-hidden="true" />
                 </a>
+              </div>
 
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[12.5px] font-medium text-[#5b6b62]">
-                  <span>main · TypeScript · Open source</span>
+              {/* Stats + Sparkline Row */}
+              <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
+                <div className="flex items-start gap-5 sm:gap-7">
                   <a
                     href={`${GITHUB_URL}/commits/main`}
                     target="_blank"
                     rel="noreferrer"
-                    className="font-semibold text-[#2fa866] hover:underline"
+                    className="border-r border-solid border-[#d6e6d9] pr-5 sm:pr-7"
                   >
-                    View commit history →
+                    <p className="font-['Gabarito',system-ui,sans-serif] text-[30px] font-extrabold leading-none tabular-nums text-[#1f2a24]">
+                      {stats.commits}
+                    </p>
+                    <p className="mt-1 text-[12.5px] font-medium text-[#5b6b62]">
+                      Commits
+                    </p>
                   </a>
+
+                  <a
+                    href={GITHUB_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="border-r border-solid border-[#d6e6d9] pr-5 sm:pr-7"
+                  >
+                    <p className="inline-flex items-center gap-1 font-['Gabarito',system-ui,sans-serif] text-[24px] font-extrabold leading-none tabular-nums text-[#1f2a24]">
+                      <Star className="size-4 fill-[#1f2a24] text-[#1f2a24]" aria-hidden="true" />
+                      {stats.stars}
+                    </p>
+                    <p className="mt-1.5 text-[12.5px] font-medium text-[#5b6b62]">
+                      {stats.stars === 1 ? "Star" : "Stars"}
+                    </p>
+                  </a>
+
+                  <a
+                    href={`${GITHUB_URL}/fork`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <p className="inline-flex items-center gap-1 font-['Gabarito',system-ui,sans-serif] text-[24px] font-extrabold leading-none tabular-nums text-[#1f2a24]">
+                      <GitFork className="size-4 text-[#1f2a24]" aria-hidden="true" />
+                      {stats.forks}
+                    </p>
+                    <p className="mt-1.5 text-[12.5px] font-medium text-[#5b6b62]">
+                      {stats.forks === 1 ? "Fork" : "Forks"}
+                    </p>
+                  </a>
+                </div>
+
+                {/* Branded Commit Trend Sparkline */}
+                <div className="relative flex flex-col items-end">
+                  <span className="mb-1 rounded-full bg-[#eef6ef] px-2.5 py-0.5 text-[11px] font-bold text-[#1e7a47] ring-1 ring-[#d6e6d9] tabular-nums">
+                    {stats.commits} commits
+                  </span>
+                  <svg
+                    viewBox="0 0 150 48"
+                    className="h-12 w-[150px] overflow-visible"
+                    aria-hidden="true"
+                  >
+                    <defs>
+                      <linearGradient id="oslearn-contrib-spark-fill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#2fa866" stopOpacity="0.32" />
+                        <stop offset="100%" stopColor="#2fa866" stopOpacity="0" />
+                      </linearGradient>
+                    </defs>
+                    <path
+                      d="M2,38 Q22,34 38,24 T74,28 T112,15 T148,6 L148,46 L2,46 Z"
+                      fill="url(#oslearn-contrib-spark-fill)"
+                    />
+                    <path
+                      d="M2,38 Q22,34 38,24 T74,28 T112,15 T148,6"
+                      fill="none"
+                      stroke="#2fa866"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                    />
+                    {[
+                      [2, 38],
+                      [38, 24],
+                      [74, 28],
+                      [112, 15],
+                      [148, 6],
+                    ].map(([cx, cy], idx) => (
+                      <circle
+                        key={idx}
+                        cx={cx}
+                        cy={cy}
+                        r={idx === 4 ? 3.5 : 2.6}
+                        fill={idx === 4 ? "#2fa866" : "#ffffff"}
+                        stroke="#2fa866"
+                        strokeWidth="1.8"
+                      />
+                    ))}
+                  </svg>
+                </div>
+              </div>
+
+              {/* Recent Activity Timeline */}
+              <div className="mt-5 border-t border-solid border-[#d6e6d9]/80 pt-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[15px] font-bold text-[#1f2a24]">
+                    <History className="size-4 text-[#2fa866]" aria-hidden="true" />
+                    <span>Recent Activity</span>
+                  </h3>
+                  <a
+                    href={`${GITHUB_URL}/commits/main`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[12.5px] font-bold text-[#1e7a47] hover:underline"
+                  >
+                    See all →
+                  </a>
+                </div>
+
+                <div className="relative mt-3 space-y-2.5 pl-4">
+                  <div
+                    aria-hidden="true"
+                    className="absolute bottom-3 left-[4px] top-3 w-px bg-[#d6e6d9]"
+                  />
+                  {recentCommits.slice(0, 3).map((commit, idx) => {
+                    const Icon = idx === 0 ? FileText : idx === 1 ? History : Image;
+                    return (
+                      <a
+                        key={commit.sha}
+                        href={commit.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="group relative flex items-center gap-3 rounded-[12px] p-1.5 transition-colors hover:bg-[#f6fbf7]"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="absolute -left-[15px] size-2 rounded-full bg-[#2fa866] ring-2 ring-white"
+                        />
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#eef6ef] text-[#1e7a47] transition-colors group-hover:bg-[#2fa866] group-hover:text-[#0b2414]">
+                          <Icon className="size-4" aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[13px] font-bold text-[#1f2a24]">
+                            {commit.message}
+                          </p>
+                          <p className="text-[11.5px] text-[#5b6b62]">
+                            {formatRelativeTime(commit.date)}
+                          </p>
+                        </div>
+                      </a>
+                    );
+                  })}
                 </div>
               </div>
             </div>

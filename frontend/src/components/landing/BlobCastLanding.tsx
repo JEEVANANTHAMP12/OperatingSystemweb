@@ -7,10 +7,13 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  ExternalLink,
   FilePlus,
+  FileText,
   GitFork,
   GitPullRequest,
   Highlighter,
+  History,
   Image,
   Languages,
   Mail,
@@ -68,8 +71,33 @@ interface ContributorSnapshot {
   contributors: Contributor[];
   repoStats: RepoStats | null;
   latestCommit?: LatestCommit | null;
+  recentCommits?: LatestCommit[];
   fetchedAt: number;
 }
+
+const FALLBACK_RECENT_COMMITS: LatestCommit[] = [
+  {
+    sha: "14b7546",
+    message: "Unify brand button, card shade, and hover tokens",
+    author: "JEEVANANTHAMP12",
+    date: new Date(Date.now() - 4 * 60_000).toISOString(),
+    url: `${GITHUB_URL}/commits/main`,
+  },
+  {
+    sha: "f5a1307",
+    message: "Add live latest commit strip to Repository Activity card",
+    author: "JEEVANANTHAMP12",
+    date: new Date(Date.now() - 12 * 60_000).toISOString(),
+    url: `${GITHUB_URL}/commits/main`,
+  },
+  {
+    sha: "2298b13",
+    message: "Expand curriculum to 13 modules, 53 lessons & 32 challenges",
+    author: "JEEVANANTHAMP12",
+    date: new Date(Date.now() - 60 * 60_000).toISOString(),
+    url: `${GITHUB_URL}/commits/main`,
+  },
+];
 
 const FALLBACK_LATEST_COMMIT: LatestCommit = {
   sha: "d6796f8",
@@ -90,6 +118,16 @@ function formatRelativeTime(isoDate: string): string {
   const diffDay = Math.floor(diffHr / 24);
   if (diffDay < 30) return `${diffDay}d ago`;
   return `${Math.floor(diffDay / 30)}mo ago`;
+}
+
+function parseRecentCommits(raw: unknown): LatestCommit[] {
+  if (!Array.isArray(raw) || raw.length === 0) return [];
+  const results: LatestCommit[] = [];
+  for (const entry of raw.slice(0, 3)) {
+    const parsed = parseLatestCommit([entry]);
+    if (parsed) results.push(parsed);
+  }
+  return results;
 }
 
 function parseLatestCommit(raw: unknown): LatestCommit | null {
@@ -252,7 +290,7 @@ async function fetchGitHubSnapshot(): Promise<Partial<ContributorSnapshot> | nul
       const [contributorsRes, repoRes, commitsRes] = await Promise.allSettled([
         fetch(CONTRIBUTORS_API, { headers }),
         fetch(REPO_API, { headers }),
-        fetch(`https://api.github.com/repos/${GITHUB_REPO}/commits?per_page=1`, {
+        fetch(`https://api.github.com/repos/${GITHUB_REPO}/commits?per_page=3`, {
           headers,
         }),
       ]);
@@ -276,11 +314,13 @@ async function fetchGitHubSnapshot(): Promise<Partial<ContributorSnapshot> | nul
       }
 
       let latestCommit: LatestCommit | null | undefined;
+      let recentCommits: LatestCommit[] | undefined;
       if (commitsRes.status === "fulfilled" && commitsRes.value.ok) {
         const rawCommits = (await commitsRes.value.json()) as unknown;
-        const parsedCommit = parseLatestCommit(rawCommits);
-        if (parsedCommit) {
-          latestCommit = parsedCommit;
+        const parsedList = parseRecentCommits(rawCommits);
+        if (parsedList.length > 0) {
+          recentCommits = parsedList;
+          latestCommit = parsedList[0];
         }
       }
 
@@ -292,6 +332,7 @@ async function fetchGitHubSnapshot(): Promise<Partial<ContributorSnapshot> | nul
         ...(contributors ? { contributors } : {}),
         ...(repoStats ? { repoStats } : {}),
         ...(latestCommit ? { latestCommit } : {}),
+        ...(recentCommits ? { recentCommits } : {}),
         fetchedAt: Date.now(),
       };
     } catch {
@@ -550,7 +591,10 @@ export function BlobCastLanding() {
   const isMountedRef = useRef<boolean>(true);
   const lastFetchedRef = useRef<number>(snapshot.fetchedAt);
   const { contributors, repoStats } = snapshot;
-  const latestCommit = snapshot.latestCommit ?? FALLBACK_LATEST_COMMIT;
+  const recentCommits =
+    snapshot.recentCommits && snapshot.recentCommits.length > 0
+      ? snapshot.recentCommits
+      : FALLBACK_RECENT_COMMITS;
 
   const syncFromGitHub = useCallback(async () => {
     setIsRefreshing(true);
@@ -567,6 +611,7 @@ export function BlobCastLanding() {
       contributors: result.contributors ?? prev.contributors,
       repoStats: result.repoStats ?? prev.repoStats,
       latestCommit: result.latestCommit ?? prev.latestCommit,
+      recentCommits: result.recentCommits ?? prev.recentCommits,
       fetchedAt: now,
     }));
   }, []);
@@ -1434,62 +1479,75 @@ export function BlobCastLanding() {
           <div className="mt-5 grid gap-5 lg:grid-cols-2">
             {/* Repository Activity */}
             <div className="relative overflow-hidden rounded-[20px] border border-solid border-[#d6e6d9] bg-white p-6 shadow-[0px_20px_50px_-24px_rgba(31,42,36,0.18)]">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -right-10 -top-12 h-36 w-52 rounded-full bg-[radial-gradient(circle,rgba(167,243,208,0.55)_0%,transparent_72%)]"
-              />
               <div className="relative">
-                <div className="flex items-center justify-between gap-3">
-                  <h3 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[18px] font-bold text-[#1f2a24]">
-                    <BarChart3 className="size-5 text-[#2fa866]" aria-hidden="true" />
-                    <span>Repository Activity</span>
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={() => void syncFromGitHub()}
-                    disabled={isRefreshing}
-                    aria-label="Refresh repository stats"
-                    title="Refresh from GitHub"
-                    className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-solid border-[#d6e6d9] bg-white text-[#5b6b62] transition-colors hover:border-[#2fa866] hover:text-[#1f2a24] disabled:opacity-50"
-                  >
-                    <RefreshCw
-                      className={cn("size-3.5", isRefreshing && "animate-spin")}
-                    />
-                  </button>
-                </div>
-
-                <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-4">
-                  <a href={`${GITHUB_URL}/commits`} target="_blank" rel="noreferrer">
-                    <p className="font-['Gabarito',system-ui,sans-serif] text-[34px] font-extrabold leading-none tabular-nums text-[#1f2a24]">
-                      {totalCommits.toLocaleString()}
-                    </p>
-                    <p className="mt-1 font-['Figtree',system-ui,sans-serif] text-[13px] font-medium text-[#5b6b62]">
-                      Commits
-                    </p>
-                  </a>
-
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eef6ef] px-3.5 py-1.5 font-['Figtree',system-ui,sans-serif] text-[13px] font-semibold text-[#1e7a47]">
-                    <CheckCircle2 className="size-4" aria-hidden="true" />
-                    Public Repository
-                  </span>
-
-                  <div
-                    aria-hidden="true"
-                    className="hidden h-10 w-px bg-[#d6e6d9] sm:block"
-                  />
-
-                  <div className="flex items-center gap-6">
+                {/* Header */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#1e7a47] text-white">
+                      <GithubIcon className="size-6" />
+                    </span>
+                    <div>
+                      <h3 className="font-['Gabarito',system-ui,sans-serif] text-[19px] font-bold leading-tight text-[#1f2a24]">
+                        Repository Activity
+                      </h3>
+                      <p className="font-['Figtree',system-ui,sans-serif] text-[12.5px] font-medium text-[#5b6b62]">
+                        Latest updates from our GitHub repository
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void syncFromGitHub()}
+                      disabled={isRefreshing}
+                      aria-label="Refresh repository stats"
+                      title="Refresh from GitHub"
+                      className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-solid border-[#d6e6d9] bg-white text-[#5b6b62] transition-colors hover:border-[#2fa866] hover:text-[#1f2a24] disabled:opacity-50"
+                    >
+                      <RefreshCw
+                        className={cn("size-3.5", isRefreshing && "animate-spin")}
+                      />
+                    </button>
                     <a
                       href={GITHUB_URL}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-center"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-solid border-[#d6e6d9] bg-[#eef6ef] px-3.5 font-['Figtree',system-ui,sans-serif] text-[12.5px] font-bold text-[#1e7a47] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2fa866] hover:bg-[#e3f4e9]"
                     >
-                      <p className="inline-flex items-center gap-1.5 font-['Gabarito',system-ui,sans-serif] text-[20px] font-extrabold leading-none tabular-nums text-[#1f2a24]">
-                        <Star className="size-4 fill-[#42524a] text-[#42524a]" aria-hidden="true" />
-                        {repoStats ? repoStats.stargazers_count.toLocaleString() : 1}
+                      <span>View on GitHub</span>
+                      <ExternalLink className="size-3.5" aria-hidden="true" />
+                    </a>
+                  </div>
+                </div>
+
+                {/* Stats + Sparkline Row */}
+                <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
+                  <div className="flex items-start gap-5 sm:gap-7">
+                    <a
+                      href={`${GITHUB_URL}/commits/main`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="border-r border-solid border-[#d6e6d9] pr-5 sm:pr-7"
+                    >
+                      <p className="font-['Gabarito',system-ui,sans-serif] text-[30px] font-extrabold leading-none tabular-nums text-[#1f2a24]">
+                        {totalCommits.toLocaleString()}
                       </p>
                       <p className="mt-1 font-['Figtree',system-ui,sans-serif] text-[12.5px] font-medium text-[#5b6b62]">
+                        Commits
+                      </p>
+                    </a>
+
+                    <a
+                      href={GITHUB_URL}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="border-r border-solid border-[#d6e6d9] pr-5 sm:pr-7"
+                    >
+                      <p className="inline-flex items-center gap-1 font-['Gabarito',system-ui,sans-serif] text-[24px] font-extrabold leading-none tabular-nums text-[#1f2a24]">
+                        <Star className="size-4 fill-[#1f2a24] text-[#1f2a24]" aria-hidden="true" />
+                        {repoStats ? repoStats.stargazers_count.toLocaleString() : 1}
+                      </p>
+                      <p className="mt-1.5 font-['Figtree',system-ui,sans-serif] text-[12.5px] font-medium text-[#5b6b62]">
                         {(repoStats?.stargazers_count ?? 1) === 1 ? "Star" : "Stars"}
                       </p>
                     </a>
@@ -1498,50 +1556,115 @@ export function BlobCastLanding() {
                       href={`${GITHUB_URL}/fork`}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-center"
                     >
-                      <p className="inline-flex items-center gap-1.5 font-['Gabarito',system-ui,sans-serif] text-[20px] font-extrabold leading-none tabular-nums text-[#1f2a24]">
-                        <GitFork className="size-4 text-[#42524a]" aria-hidden="true" />
+                      <p className="inline-flex items-center gap-1 font-['Gabarito',system-ui,sans-serif] text-[24px] font-extrabold leading-none tabular-nums text-[#1f2a24]">
+                        <GitFork className="size-4 text-[#1f2a24]" aria-hidden="true" />
                         {repoStats ? repoStats.forks_count.toLocaleString() : 0}
                       </p>
-                      <p className="mt-1 font-['Figtree',system-ui,sans-serif] text-[12.5px] font-medium text-[#5b6b62]">
+                      <p className="mt-1.5 font-['Figtree',system-ui,sans-serif] text-[12.5px] font-medium text-[#5b6b62]">
                         {(repoStats?.forks_count ?? 0) === 1 ? "Fork" : "Forks"}
                       </p>
                     </a>
                   </div>
+
+                  {/* Branded Commit Trend Sparkline */}
+                  <div className="relative flex flex-col items-end">
+                    <span className="mb-1 rounded-full bg-[#eef6ef] px-2.5 py-0.5 font-['Figtree',system-ui,sans-serif] text-[11px] font-bold text-[#1e7a47] ring-1 ring-[#d6e6d9] tabular-nums">
+                      {totalCommits.toLocaleString()} commits
+                    </span>
+                    <svg
+                      viewBox="0 0 150 48"
+                      className="h-12 w-[150px] overflow-visible"
+                      aria-hidden="true"
+                    >
+                      <defs>
+                        <linearGradient id="oslearn-spark-fill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#2fa866" stopOpacity="0.32" />
+                          <stop offset="100%" stopColor="#2fa866" stopOpacity="0" />
+                        </linearGradient>
+                      </defs>
+                      <path
+                        d="M2,38 Q22,34 38,24 T74,28 T112,15 T148,6 L148,46 L2,46 Z"
+                        fill="url(#oslearn-spark-fill)"
+                      />
+                      <path
+                        d="M2,38 Q22,34 38,24 T74,28 T112,15 T148,6"
+                        fill="none"
+                        stroke="#2fa866"
+                        strokeWidth="2.4"
+                        strokeLinecap="round"
+                      />
+                      {[
+                        [2, 38],
+                        [38, 24],
+                        [74, 28],
+                        [112, 15],
+                        [148, 6],
+                      ].map(([cx, cy], idx) => (
+                        <circle
+                          key={idx}
+                          cx={cx}
+                          cy={cy}
+                          r={idx === 4 ? 3.5 : 2.6}
+                          fill={idx === 4 ? "#2fa866" : "#ffffff"}
+                          stroke="#2fa866"
+                          strokeWidth="1.8"
+                        />
+                      ))}
+                    </svg>
+                  </div>
                 </div>
 
-                {/* Latest commit & repo metadata strip (Option A) */}
-                <div className="mt-5 border-t border-solid border-[#e6efe8] pt-4">
-                  <a
-                    href={latestCommit.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between gap-3 rounded-[12px] bg-[#f6fbf7] px-3.5 py-2.5 transition-colors hover:bg-[#eef6ef]"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate font-['Figtree',system-ui,sans-serif] text-[13px] font-semibold text-[#1f2a24]">
-                        {latestCommit.message}
-                      </p>
-                      <p className="mt-0.5 font-['Figtree',system-ui,sans-serif] text-[12px] text-[#5b6b62]">
-                        {latestCommit.author} · {formatRelativeTime(latestCommit.date)}
-                      </p>
-                    </div>
-                    <code className="shrink-0 rounded-md bg-white px-2 py-0.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[11px] font-semibold text-[#1e7a47] ring-1 ring-[#d6e6d9]">
-                      {latestCommit.sha}
-                    </code>
-                  </a>
-
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 font-['Figtree',system-ui,sans-serif] text-[12.5px] font-medium text-[#5b6b62]">
-                    <span>main · TypeScript · Open source</span>
+                {/* Recent Activity Timeline */}
+                <div className="mt-5 border-t border-solid border-[#d6e6d9]/80 pt-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[15px] font-bold text-[#1f2a24]">
+                      <History className="size-4 text-[#2fa866]" aria-hidden="true" />
+                      <span>Recent Activity</span>
+                    </h4>
                     <a
                       href={`${GITHUB_URL}/commits/main`}
                       target="_blank"
                       rel="noreferrer"
-                      className="font-semibold text-[#2fa866] hover:underline"
+                      className="font-['Figtree',system-ui,sans-serif] text-[12.5px] font-bold text-[#1e7a47] hover:underline"
                     >
-                      View commit history →
+                      See all →
                     </a>
+                  </div>
+
+                  <div className="relative mt-3 space-y-2.5 pl-4">
+                    <div
+                      aria-hidden="true"
+                      className="absolute bottom-3 left-[4px] top-3 w-px bg-[#d6e6d9]"
+                    />
+                    {recentCommits.slice(0, 3).map((commit, idx) => {
+                      const Icon = idx === 0 ? FileText : idx === 1 ? History : Image;
+                      return (
+                        <a
+                          key={commit.sha}
+                          href={commit.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="group relative flex items-center gap-3 rounded-[12px] p-1.5 transition-colors hover:bg-[#f6fbf7]"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="absolute -left-[15px] size-2 rounded-full bg-[#2fa866] ring-2 ring-white"
+                          />
+                          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#eef6ef] text-[#1e7a47] transition-colors group-hover:bg-[#2fa866] group-hover:text-[#0b2414]">
+                            <Icon className="size-4" aria-hidden="true" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-['Figtree',system-ui,sans-serif] text-[13px] font-bold text-[#1f2a24]">
+                              {commit.message}
+                            </p>
+                            <p className="font-['Figtree',system-ui,sans-serif] text-[11.5px] text-[#5b6b62]">
+                              {formatRelativeTime(commit.date)}
+                            </p>
+                          </div>
+                        </a>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
