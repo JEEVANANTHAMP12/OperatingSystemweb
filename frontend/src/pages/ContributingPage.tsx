@@ -253,68 +253,91 @@ export function ContributingPage() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-6 sm:px-6 lg:px-8">
-        {/* Hero Section — matching reference layout */}
-        <section className="relative overflow-hidden py-8 sm:py-12">
-          {/* Soft ambient mint wash on right side */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-24 -top-16 h-[420px] w-[520px] rounded-full bg-[radial-gradient(circle,rgba(167,243,208,0.45)_0%,rgba(220,252,231,0.22)_45%,transparent_75%)] blur-2xl"
-          />
-
-          <div className="relative grid items-center gap-8 lg:grid-cols-12">
-            {/* Left Copy Column */}
-            <div className="lg:col-span-6">
-              <div className="inline-flex items-center gap-2 rounded-full bg-[#e3f6ea] px-3.5 py-1.5 text-[13px] font-semibold text-[#157f41]">
-                <GitHubIcon className="size-4" />
-                <span>Open Source Learning</span>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
+        {/* Handbook Hero — distinct from the home page marketing section */}
+        <section className="rounded-[24px] border border-solid border-[#d6e6d9] bg-white p-6 shadow-[0_14px_40px_-24px_rgba(23,33,28,0.16)] sm:p-9">
+          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+            <div className="max-w-2xl">
+              <div className="inline-flex items-center gap-2 rounded-full bg-[#e3f6ea] px-3.5 py-1.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[11.5px] font-semibold uppercase tracking-wider text-[#157f41]">
+                <BookOpen className="size-3.5" aria-hidden="true" />
+                <span>Contributor Handbook</span>
               </div>
 
-              <h1 className="mt-5 font-['Gabarito',system-ui,sans-serif] text-[42px] font-extrabold leading-[1.06] tracking-[-0.03em] text-[#17211c] sm:text-[56px]">
-                Build better learning,
-                <span className="block text-[#149e4d]">together.</span>
+              <h1 className="mt-4 font-['Gabarito',system-ui,sans-serif] text-[34px] font-extrabold leading-[1.08] tracking-[-0.025em] text-[#17211c] sm:text-[44px]">
+                Ship your first pull request
               </h1>
 
-              <p className="mt-5 max-w-[440px] text-[17px] leading-[1.55] text-[#42524a]">
-                Help us improve OSLearn and make Operating Systems learning
-                accessible for everyone.
+              <p className="mt-3 text-[16px] leading-[1.6] text-[#42524a]">
+                A practical guide to adding lessons, improving diagrams, fixing
+                bugs, and keeping OSLearn accurate across all{" "}
+                <strong>13 modules, 53 lessons, and 32 challenges</strong>.
               </p>
-
-              <div className="mt-7 flex flex-wrap items-center gap-3">
-                <a
-                  href={GITHUB_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex h-12 items-center gap-2 rounded-full bg-[#149e4d] px-6 text-[14.5px] font-bold text-white shadow-[0_8px_20px_-8px_rgba(20,158,77,0.65)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#118a43]"
-                >
-                  <GitHubIcon className="size-4" />
-                  <span>Explore on GitHub</span>
-                  <ArrowRight className="size-4" aria-hidden="true" />
-                </a>
-
-                <a
-                  href="#guide"
-                  className="inline-flex h-12 items-center gap-2 rounded-full border border-solid border-[#cbd8d0] bg-white px-6 text-[14.5px] font-semibold text-[#17211c] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#149e4d] hover:text-[#149e4d]"
-                >
-                  <BookOpen className="size-4" aria-hidden="true" />
-                  <span>Contribution Guide</span>
-                </a>
-              </div>
             </div>
 
-            {/* Right Mascot Illustration */}
-            <div className="flex justify-center lg:col-span-6 lg:justify-end">
-              <img
-                src="/contribute-hero.jpg"
-                alt="OSLearn open-source mascot cat coding on a laptop"
-                className="w-full max-w-[460px] rounded-[28px] object-contain mix-blend-multiply select-none"
-              />
+            <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+              <a
+                href={`${GITHUB_URL}/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-11 items-center gap-2 rounded-full bg-[#149e4d] px-5 text-[14px] font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-[#118a43]"
+              >
+                <GitHubIcon className="size-4" />
+                <span>Good first issues</span>
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </a>
             </div>
           </div>
+
+          {/* 4-Step PR Workflow Strip */}
+          <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { step: "01", title: "Pick a task", note: "Open or claim an issue first." },
+              { step: "02", title: "Branch cleanly", note: "Use feat/, fix/, or content/." },
+              { step: "03", title: "Verify locally", note: "Run typecheck, lint & tests." },
+              { step: "04", title: "Open a PR", note: "Keep scope focused & clear." },
+            ].map((s) => (
+              <div
+                key={s.step}
+                className="rounded-[16px] border border-solid border-[#e2ebe5] bg-[#f4faf6] px-4 py-3.5"
+              >
+                <span className="font-['DM_Mono','JetBrains_Mono',monospace] text-[11px] font-bold text-[#149e4d]">
+                  STEP {s.step}
+                </span>
+                <p className="mt-1 text-[14.5px] font-bold text-[#17211c]">
+                  {s.title}
+                </p>
+                <p className="mt-0.5 text-[12.5px] text-[#5c6d64]">
+                  {s.note}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          {/* Quick Jump Links */}
+          <nav
+            aria-label="Handbook sections"
+            className="mt-6 flex flex-wrap gap-2 border-t border-solid border-[#e6efe8] pt-5"
+          >
+            {[
+              { href: "#guide", label: "Contribution areas" },
+              { href: "#workflow", label: "Branches & PRs" },
+              { href: "#verify", label: "Pre-PR checks" },
+              { href: "#standards", label: "Code standards" },
+              { href: "#security", label: "Security" },
+            ].map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="rounded-full border border-solid border-[#d6e6d9] bg-[#f4faf6] px-3.5 py-1.5 text-[13px] font-semibold text-[#3d4a42] transition-colors hover:border-[#149e4d] hover:bg-[#e3f6ea] hover:text-[#157f41]"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
         </section>
 
         {/* Choose How to Contribute — 4-card row */}
-        <section className="mt-4">
+        <section className="mt-8">
           <h2 className="flex items-center gap-2.5 font-['Gabarito',system-ui,sans-serif] text-[20px] font-bold text-[#17211c]">
             <span
               aria-hidden="true"
