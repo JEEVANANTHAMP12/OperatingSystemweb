@@ -1342,38 +1342,31 @@ export function BlobCastLanding() {
                   title: "Fix a mistake",
                   description: "Correct errors and improve content.",
                   Icon: Pencil,
-                  href: `${GITHUB_URL}/issues/new?template=bug_report.md`,
                 },
                 {
                   title: "Improve diagrams",
                   description: "Make concepts visual and clear.",
                   Icon: Image,
-                  href: `${GITHUB_URL}/tree/main/frontend/src/components`,
                 },
                 {
                   title: "Translate lessons",
                   description: "Help learners in their language.",
                   Icon: Languages,
-                  href: `${GITHUB_URL}/issues/new?template=feature_request.md&title=Translation%3A+`,
                 },
                 {
                   title: "Add new content",
                   description: "Introduce new OS topics.",
                   Icon: PlusCircle,
-                  href: `${GITHUB_URL}/tree/main/frontend/content/lessons`,
                 },
-              ].map(({ title, description, Icon, href }) => (
-                <a
+              ].map(({ title, description, Icon }) => (
+                <div
                   key={title}
-                  href={href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="group relative flex min-h-[112px] items-start gap-3.5 rounded-[18px] border border-solid border-[#d6e6d9] bg-white p-4 shadow-[0px_20px_50px_-24px_rgba(31,42,36,0.18)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2fa866]/50 hover:shadow-[0px_24px_54px_-22px_rgba(47,168,102,0.28)] hover:bg-[#f6fbf7] sm:p-5"
+                  className="flex min-h-[112px] items-start gap-3.5 rounded-[18px] border border-solid border-[#d6e6d9] bg-white p-4 shadow-[0px_20px_50px_-24px_rgba(31,42,36,0.18)] sm:p-5"
                 >
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#eef6ef] text-[#2fa866] transition-colors group-hover:bg-[#2fa866] group-hover:text-[#0b2414]">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#eef6ef] text-[#2fa866]">
                     <Icon className="size-4.5" aria-hidden="true" />
                   </span>
-                  <div className="min-w-0 pr-5">
+                  <div className="min-w-0">
                     <span className="block font-['Figtree',system-ui,sans-serif] text-[15px] font-bold leading-snug text-[#1f2a24]">
                       {title}
                     </span>
@@ -1381,13 +1374,7 @@ export function BlobCastLanding() {
                       {description}
                     </span>
                   </div>
-                  <span
-                    aria-hidden="true"
-                    className="absolute bottom-3 right-3 flex size-6 items-center justify-center rounded-full border border-solid border-[#2fa866]/40 text-[#2fa866] transition-all group-hover:translate-x-0.5 group-hover:border-[#2fa866] group-hover:bg-[#eef6ef]"
-                  >
-                    <ArrowRight className="size-3.5" />
-                  </span>
-                </a>
+                </div>
               ))}
             </div>
           </div>
@@ -1611,9 +1598,14 @@ export function BlobCastLanding() {
                       className="flex items-center justify-between gap-3 rounded-[14px] p-1.5 transition-colors hover:bg-[#f6fbf7]"
                     >
                       <div className="flex min-w-0 items-center gap-3.5">
-                        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#1f2a24] text-white">
-                          <GithubIcon className="size-5" />
-                        </span>
+                        <img
+                          src={person.avatar_url}
+                          alt={`${person.login} GitHub avatar`}
+                          width={44}
+                          height={44}
+                          loading="lazy"
+                          className="size-11 shrink-0 rounded-full object-cover ring-1 ring-[#d6e6d9]"
+                        />
                         <div className="min-w-0">
                           <p className="truncate font-['Gabarito',system-ui,sans-serif] text-[15.5px] font-bold text-[#1f2a24]">
                             {person.login}
