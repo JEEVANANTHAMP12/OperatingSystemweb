@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   Award,
   BookOpen,
-  Cpu,
   Loader2,
   Terminal,
 } from "lucide-react";
@@ -26,6 +25,7 @@ import {
   RegisterForm,
   type RegistrationStep,
 } from "@/components/auth/register-form";
+import { BrandLogo } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { DotPattern } from "@/components/magicui/dot-pattern";
 import {
@@ -138,14 +138,10 @@ function AuthHeader() {
     <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-4 sm:px-8">
       <Link
         to="/"
-        className="group flex items-center gap-2.5 text-sm font-semibold tracking-tight"
+        aria-label="OSLearn Home"
+        className="rounded-[12px] transition-opacity hover:opacity-85"
       >
-        <span className="flex size-9 items-center justify-center rounded-xl bg-accent text-accent-foreground shadow-xs transition-transform duration-200 group-hover:scale-105">
-          <Cpu className="size-4.5" />
-        </span>
-        <span className="font-heading text-[18px] font-medium tracking-[-0.02em]">
-          OS.learn
-        </span>
+        <BrandLogo size="md" />
       </Link>
 
       <div className="flex items-center gap-3">

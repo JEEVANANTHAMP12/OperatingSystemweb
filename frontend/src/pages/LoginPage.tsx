@@ -19,6 +19,7 @@ import {
   TurnstileWidget,
   type TurnstileWidgetHandle,
 } from "@/components/auth/turnstile-widget";
+import { BrandLogo } from "@/components/brand-logo";
 import {
   getTurnstilePendingMessage,
   isTurnstileEnabled,
@@ -38,30 +39,10 @@ function BrandMark() {
   return (
     <Link
       to="/"
-      className="book-logo inline-flex w-fit items-center gap-2.5 rounded-[12px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1cb0f6]"
+      aria-label="OSLearn Home"
+      className="inline-flex w-fit items-center rounded-[12px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1cb0f6]"
     >
-      <svg
-        className="book-logo-mark size-[30px] flex-none"
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-      >
-        <rect x="0" y="0" width="24" height="24" rx="7" ry="7" fill="#58cc02" />
-        <path
-          d="M5.5 7.2c2-.7 4.2-.4 6.5 1.1 2.3-1.5 4.5-1.8 6.5-1.1v9.6c-2-.7-4.2-.4-6.5 1.1-2.3-1.5-4.5-1.8-6.5-1.1z"
-          fill="#ffffff"
-        />
-        <path
-          d="M12 8.3v9.6"
-          fill="none"
-          stroke="#58cc02"
-          strokeWidth="1.2"
-          strokeLinecap="butt"
-          strokeLinejoin="miter"
-        />
-      </svg>
-      <span className="font-['Nunito'] text-[22px] font-extrabold leading-[28px] text-[#1f2430]">
-        OS.learn
-      </span>
+      <BrandLogo size="md" tone="light" />
     </Link>
   );
 }

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { AccountMenu } from "@/components/account-menu";
+import { BrandLogo } from "@/components/brand-logo";
 import { mdxComponents } from "@/components/mdx-content";
 import { SetupNotice } from "@/components/setup-notice";
 import {
@@ -649,9 +650,10 @@ export function LearnPage() {
       <header className="sticky top-0 z-40 flex h-16 w-full flex-none items-center gap-3 border-b border-solid border-[#e5e7eb] bg-white px-4 sm:gap-6 sm:px-8">
         <Link
           to="/learn"
-          className="shrink-0 font-['Nunito',system-ui,sans-serif] text-[22px] font-extrabold leading-[28px] text-[#3c8c02]"
+          aria-label="OSLearn Home"
+          className="shrink-0 rounded-[12px] transition-opacity hover:opacity-85"
         >
-          OS 101
+          <BrandLogo size="md" tone="light" />
         </Link>
 
         {/* Live Lesson Search */}

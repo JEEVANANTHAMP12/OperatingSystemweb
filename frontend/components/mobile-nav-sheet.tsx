@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ArrowUpRight, Loader2, Menu, X } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 
+import { BrandLogo } from "@/components/brand-logo";
 import { useTheme } from "@/components/theme-context";
 import {
   Sheet,
@@ -76,20 +77,11 @@ export function MobileNavSheet({
             <Link
               to={brandTo}
               onClick={() => setOpen(false)}
-              className="flex items-baseline gap-1"
+              aria-label="OSLearn Home"
+              className="flex items-center gap-2 rounded-[12px]"
             >
-              <SheetTitle className="font-heading text-[22px] font-semibold tracking-[-0.03em] text-foreground">
-                OS.learn
-              </SheetTitle>
-              <span
-                aria-hidden="true"
-                className="size-1.5 rounded-full bg-primary"
-              />
-              {badgeText ? (
-                <span className="ml-1.5 rounded-full border border-border/80 bg-secondary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-accent-foreground">
-                  {badgeText}
-                </span>
-              ) : null}
+              <SheetTitle className="sr-only">OSLearn Navigation</SheetTitle>
+              <BrandLogo size="sm" badge={badgeText} />
             </Link>
 
             <SheetClose

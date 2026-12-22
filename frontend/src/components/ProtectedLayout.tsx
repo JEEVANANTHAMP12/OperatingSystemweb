@@ -3,6 +3,7 @@ import { Loader2 } from "lucide-react";
 import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { AccountMenu } from "@/components/account-menu";
+import { BrandLogo } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useAuth } from "@/lib/auth-context";
 import { getLearnerRouteOrder } from "@/lib/nav";
@@ -73,16 +74,10 @@ export function ProtectedLayout() {
         <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <Link
             to="/learn"
-            aria-label="OS 101 home"
-            className="flex shrink-0 items-center gap-2.5 whitespace-nowrap transition-opacity hover:opacity-85"
+            aria-label="OSLearn home"
+            className="flex shrink-0 items-center whitespace-nowrap rounded-[12px] transition-opacity hover:opacity-85"
           >
-            <span className="text-[22px] font-extrabold leading-[28px] text-[#3c8c02] dark:text-emerald-400">
-              OS 101
-            </span>
-            <span className="hidden items-center gap-1.5 rounded-full bg-[#eefbe3] px-2.5 py-0.5 text-[12px] font-extrabold text-[#2b6b00] dark:bg-emerald-500/20 dark:text-emerald-300 sm:inline-flex">
-              <span className="size-1.5 rounded-full bg-[#58cc02]" />
-              Learner
-            </span>
+            <BrandLogo size="md" badge="Learner" />
           </Link>
 
           <div className="flex shrink-0 items-center gap-2">

@@ -21,6 +21,7 @@ import {
 import { MotionConfig } from "motion/react";
 
 import { AccountMenu } from "@/components/account-menu";
+import { BrandLogo } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { MobileNavSheet } from "@/components/mobile-nav-sheet";
 import { DirectionalTransition } from "@/src/components/layout/DirectionalTransition";
@@ -117,16 +118,10 @@ export function AdminOnlyLayout() {
         <div className="mx-auto flex h-16 w-full max-w-[1380px] items-center justify-between gap-4 px-4 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] lg:px-8">
           <Link
             to="/admin"
-            aria-label="OS 101 Admin"
-            className="flex shrink-0 items-center justify-self-start gap-2.5 whitespace-nowrap transition-opacity hover:opacity-85"
+            aria-label="OSLearn Admin"
+            className="flex shrink-0 items-center justify-self-start whitespace-nowrap rounded-[12px] transition-opacity hover:opacity-85"
           >
-            <span className="font-['Nunito',system-ui,sans-serif] text-[22px] font-extrabold leading-[28px] text-[#3c8c02] dark:text-emerald-400">
-              OS 101
-            </span>
-            <span className="hidden items-center gap-1.5 rounded-full bg-[#eefbe3] px-2.5 py-0.5 text-[12px] font-extrabold text-[#2b6b00] dark:bg-emerald-500/20 dark:text-emerald-300 sm:inline-flex">
-              <span className="size-1.5 rounded-full bg-[#58cc02]" />
-              Admin
-            </span>
+            <BrandLogo size="md" badge="Admin" />
           </Link>
 
           <MotionConfig reducedMotion="user">

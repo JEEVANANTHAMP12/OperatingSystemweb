@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 
+import { BrandLogo } from "@/components/brand-logo";
 import { hasCookieConsent } from "@/lib/cookie-consent";
 import { cn } from "@/lib/utils";
 import { isHttpsUrl } from "@/lib/url";
@@ -399,38 +400,6 @@ function GithubIcon({ className }: { className?: string }) {
   );
 }
 
-function BrandLogo() {
-  return (
-    <span className="blob-logo inline-flex flex-none items-end gap-0.5">
-      <svg
-        className="blob-logo-mark h-[36px] w-[32px] flex-none"
-        viewBox="0 0 32 36"
-        aria-hidden="true"
-      >
-        <path
-          className="blob-logo-body"
-          d="M16 3.2c7.6 0 12.6 5.4 12.6 13 0 8.1-5.3 13.1-12.9 13.1S3.4 24.2 3.4 16.6 8.6 3.2 16 3.2"
-          fill="#2fa866"
-        />
-        <ellipse className="blob-logo-eye" cx="12.2" cy="15.6" rx="1.9" ry="2.3" fill="#1f2a24" />
-        <ellipse className="blob-logo-eye" cx="19.8" cy="15.6" rx="1.9" ry="2.3" fill="#1f2a24" />
-        <path
-          className="blob-logo-smile"
-          d="M13.4 21.2q2.6 2 5.2 0"
-          fill="none"
-          stroke="#1f2a24"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
-        <rect className="blob-logo-underline" x="5" y="32" width="22" height="3.2" rx="1.6" fill="#1f2a24" />
-      </svg>
-      <span className="blob-logo-text pb-[5px] font-['Gabarito',system-ui,sans-serif] text-[27px] font-bold leading-[30px] tracking-[-0.01em] text-[#1f2a24]">
-        SLearn
-      </span>
-    </span>
-  );
-}
-
 function ContributorAvatarPill({ contributor }: { contributor: Contributor }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const showFallback = failedSrc === contributor.avatar_url;
@@ -573,7 +542,7 @@ export function BlobCastLanding() {
             aria-label="OSLearn Home"
             className="shrink-0 rounded-[12px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2fa866]"
           >
-            <BrandLogo />
+            <BrandLogo size="lg" tone="light" />
           </Link>
 
           <nav
@@ -1442,7 +1411,7 @@ export function BlobCastLanding() {
         <div className="flex w-full max-w-[1200px] flex-col items-start gap-10 lg:gap-12">
           <div className="flex w-full flex-col items-start justify-between gap-10 lg:flex-row lg:gap-12">
             <div className="flex max-w-[340px] flex-col items-start gap-4">
-              <BrandLogo />
+              <BrandLogo size="lg" tone="light" />
               <p className="w-full font-['Figtree',system-ui,sans-serif] text-[15px] leading-[24px] text-[#3d4a42]">
                 Short, friendly lessons on how operating systems work. Read at
                 your own pace, see every idea drawn out, and check that it
