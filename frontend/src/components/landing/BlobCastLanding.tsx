@@ -1734,7 +1734,7 @@ export function BlobCastLanding() {
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
           className="relative z-10 flex w-full max-w-[1200px] flex-col gap-10 lg:gap-12"
         >
-          <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-8">
+          <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-6">
             {/* Left Brand Column */}
             <div className="flex max-w-[320px] flex-col items-start gap-4 lg:col-span-4">
               <BrandLogo size="lg" tone="light" />
@@ -1759,7 +1759,7 @@ export function BlobCastLanding() {
             </div>
 
             {/* Center Nano Banana Mascot Illustration */}
-            <div className="flex justify-center lg:col-span-3">
+            <div className="flex justify-center lg:col-span-2">
               <motion.img
                 src="/footer-mascot.jpg"
                 alt="OSLearn smiling cat mascot coding on a laptop"
@@ -1770,12 +1770,12 @@ export function BlobCastLanding() {
                   repeat: Infinity,
                   ease: "easeInOut",
                 }}
-                className="w-full max-w-[185px] rounded-[20px] object-contain mix-blend-multiply select-none"
+                className="w-full max-w-[165px] rounded-[20px] object-contain mix-blend-multiply select-none"
               />
             </div>
 
             {/* Right 3 Navigation Columns */}
-            <div className="grid grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-3 lg:col-span-5">
+            <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:col-span-6 lg:gap-x-8">
               {/* Read */}
               <div className="flex flex-col items-start gap-3">
                 <div className="flex items-center gap-2">
@@ -1789,14 +1789,14 @@ export function BlobCastLanding() {
                 <button
                   type="button"
                   onClick={() => scrollToId("curriculum")}
-                  className="group inline-flex cursor-pointer items-center gap-1 font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
+                  className="group inline-flex cursor-pointer items-center gap-1 whitespace-nowrap text-left font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
                 >
                   <span>Browse topics</span>
                   <ChevronRight className="size-3.5 opacity-60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
                 </button>
                 <Link
                   to="/login"
-                  className="group inline-flex items-center gap-1 font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
+                  className="group inline-flex items-center gap-1 whitespace-nowrap text-left font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
                 >
                   <span>My library</span>
                   <ChevronRight className="size-3.5 opacity-60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
@@ -1804,7 +1804,7 @@ export function BlobCastLanding() {
                 <button
                   type="button"
                   onClick={() => scrollToId("features")}
-                  className="group inline-flex cursor-pointer items-center gap-1 font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
+                  className="group inline-flex cursor-pointer items-center gap-1 whitespace-nowrap text-left font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
                 >
                   <span>How reading works</span>
                   <ChevronRight className="size-3.5 opacity-60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
@@ -1812,7 +1812,7 @@ export function BlobCastLanding() {
                 <button
                   type="button"
                   onClick={() => scrollToId("curriculum")}
-                  className="group inline-flex cursor-pointer items-center gap-1 font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
+                  className="group inline-flex cursor-pointer items-center gap-1 whitespace-nowrap text-left font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
                 >
                   <span>What&apos;s inside</span>
                   <ChevronRight className="size-3.5 opacity-60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
@@ -1833,14 +1833,14 @@ export function BlobCastLanding() {
                   href={GITHUB_URL}
                   target="_blank"
                   rel="noreferrer"
-                  className="group inline-flex items-center gap-1 font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
+                  className="group inline-flex items-center gap-1 whitespace-nowrap text-left font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
                 >
                   <span>GitHub repository</span>
                   <ChevronRight className="size-3.5 opacity-60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
                 </a>
                 <Link
                   to="/contributing"
-                  className="group inline-flex items-center gap-1 font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
+                  className="group inline-flex items-center gap-1 whitespace-nowrap text-left font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
                 >
                   <span>Contributing guide</span>
                   <ChevronRight className="size-3.5 opacity-60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
@@ -1849,7 +1849,7 @@ export function BlobCastLanding() {
                   href={`${GITHUB_URL}/issues`}
                   target="_blank"
                   rel="noreferrer"
-                  className="group inline-flex items-center gap-1 font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
+                  className="group inline-flex items-center gap-1 whitespace-nowrap text-left font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
                 >
                   <span>Good first issues</span>
                   <ChevronRight className="size-3.5 opacity-60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
@@ -1858,7 +1858,7 @@ export function BlobCastLanding() {
                   href={`${GITHUB_URL}/blob/main/CODE_OF_CONDUCT.md`}
                   target="_blank"
                   rel="noreferrer"
-                  className="group inline-flex items-center gap-1 font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
+                  className="group inline-flex items-center gap-1 whitespace-nowrap text-left font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
                 >
                   <span>Code of conduct</span>
                   <ChevronRight className="size-3.5 opacity-60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
@@ -1878,7 +1878,7 @@ export function BlobCastLanding() {
                 <button
                   type="button"
                   onClick={() => scrollToId("features")}
-                  className="group inline-flex cursor-pointer items-center gap-1 font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
+                  className="group inline-flex cursor-pointer items-center gap-1 whitespace-nowrap text-left font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
                 >
                   <span>About us</span>
                   <ChevronRight className="size-3.5 opacity-60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
@@ -1886,7 +1886,7 @@ export function BlobCastLanding() {
                 <button
                   type="button"
                   onClick={() => scrollToId("faq")}
-                  className="group inline-flex cursor-pointer items-center gap-1 font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
+                  className="group inline-flex cursor-pointer items-center gap-1 whitespace-nowrap text-left font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
                 >
                   <span>Help center</span>
                   <ChevronRight className="size-3.5 opacity-60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
@@ -1895,14 +1895,14 @@ export function BlobCastLanding() {
                   href={`${GITHUB_URL}/issues`}
                   target="_blank"
                   rel="noreferrer"
-                  className="group inline-flex items-center gap-1 font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
+                  className="group inline-flex items-center gap-1 whitespace-nowrap text-left font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
                 >
                   <span>Contact</span>
                   <ChevronRight className="size-3.5 opacity-60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
                 </a>
                 <Link
                   to="/register"
-                  className="group inline-flex items-center gap-1 font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
+                  className="group inline-flex items-center gap-1 whitespace-nowrap text-left font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
                 >
                   <span>Get started</span>
                   <ChevronRight className="size-3.5 opacity-60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
