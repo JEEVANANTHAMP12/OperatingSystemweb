@@ -713,25 +713,25 @@ export function BlobCastLanding() {
       </header>
 
       {/* Hero Section */}
-      <section className="flex w-full flex-none flex-col items-center gap-8 px-4 pb-10 pt-6 sm:px-8 lg:gap-10 lg:px-10 lg:pb-14 lg:pt-8">
-        <div className="flex w-full max-w-[1200px] flex-col items-start gap-8 lg:flex-row lg:items-center lg:gap-12">
+      <section className="flex w-full flex-none flex-col items-center gap-6 px-4 pb-10 pt-5 sm:px-8 lg:gap-8 lg:px-10 lg:pb-12 lg:pt-6">
+        <div className="flex w-full max-w-[1200px] flex-col items-start gap-8 lg:flex-row lg:items-start lg:gap-12">
           <motion.div
-            initial={{ opacity: 0, y: 18 }}
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-            className="flex w-full flex-col items-start gap-5 lg:w-auto lg:min-w-0 lg:flex-1 lg:pt-2"
+            className="flex w-full flex-col items-start gap-4 lg:sticky lg:top-[88px] lg:w-auto lg:min-w-0 lg:flex-1 lg:self-start lg:pt-2"
           >
             <span className="inline-flex items-center gap-1.5 rounded-full border border-solid border-[#d6e6d9] bg-white/90 px-3.5 py-1.5 font-['Figtree',system-ui,sans-serif] text-[13px] font-semibold text-[#1e7a47] shadow-xs">
               <Zap className="size-3.5 text-[#2fa866]" aria-hidden="true" />
               <span>Interactive Learning</span>
             </span>
 
-            <h1 className="w-full font-['Gabarito',system-ui,sans-serif] text-[42px] font-bold leading-[1.06] tracking-[-0.025em] text-[#1f2a24] sm:text-[54px] lg:text-[62px]">
+            <h1 className="w-full font-['Gabarito',system-ui,sans-serif] text-[40px] font-bold leading-[1.04] tracking-[-0.025em] text-[#1f2a24] sm:text-[50px] lg:text-[56px]">
               How operating{" "}
               <span className="text-[#2fa866]">systems</span> work
             </h1>
 
-            <p className="w-full max-w-[460px] font-['Figtree',system-ui,sans-serif] text-[17px] leading-[27px] text-[#3d4a42] lg:text-[18.5px] lg:leading-[29px]">
+            <p className="w-full max-w-[460px] font-['Figtree',system-ui,sans-serif] text-[16px] leading-[25px] text-[#3d4a42] lg:text-[17.5px] lg:leading-[27px]">
               Short lessons you read at your own pace, each with a diagram of
               the system at work, a few lines of real C and a quick check at the
               end.
@@ -740,37 +740,37 @@ export function BlobCastLanding() {
             <div className="flex w-full flex-col items-stretch gap-3 pt-1 sm:w-auto sm:flex-row sm:items-center">
               <Link
                 to="/register"
-                className="flex h-12 flex-none items-center justify-center gap-2 rounded-full bg-[#2fa866] px-7 font-['Figtree',system-ui,sans-serif] text-[16px] font-bold leading-[20px] text-[#0b2414] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#35b871] hover:shadow-lg"
+                className="flex h-11 flex-none items-center justify-center gap-2 rounded-full bg-[#2fa866] px-6 font-['Figtree',system-ui,sans-serif] text-[15.5px] font-bold leading-[20px] text-[#0b2414] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#35b871] hover:shadow-lg"
               >
-                <Play className="size-[17px] fill-current" aria-hidden="true" />
+                <Play className="size-[16px] fill-current" aria-hidden="true" />
                 <span>Start reading</span>
               </Link>
               <Link
                 to="/login"
-                className="flex h-12 flex-none items-center justify-center gap-2 rounded-full border-2 border-solid border-[#c4dbc9] bg-white px-6 font-['Figtree',system-ui,sans-serif] text-[16px] font-bold leading-[20px] text-[#1f2a24] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2fa866]"
+                className="flex h-11 flex-none items-center justify-center gap-2 rounded-full border-2 border-solid border-[#c4dbc9] bg-white px-5 font-['Figtree',system-ui,sans-serif] text-[15.5px] font-bold leading-[20px] text-[#1f2a24] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2fa866]"
               >
-                <Bookmark className="size-[18px]" aria-hidden="true" />
+                <Bookmark className="size-[17px]" aria-hidden="true" />
                 <span>Save to library</span>
               </Link>
             </div>
 
             {/* Big Animated Nano Banana Cat Reader Mascot */}
             <motion.div
-              initial={{ opacity: 0, scale: 0.94, y: 14 }}
+              initial={{ opacity: 0, scale: 0.95, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               transition={{ duration: 0.65, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
-              className="mt-2 flex w-full justify-center lg:justify-start"
+              className="mt-1 flex w-full justify-center lg:justify-start"
             >
               <motion.img
                 src="/hero-cat-reader.jpg"
                 alt="OSLearn smiling black cat mascot reading an Operating Systems book"
-                animate={{ y: [0, -8, 0] }}
+                animate={{ y: [0, -6, 0] }}
                 transition={{
                   duration: 4.6,
                   repeat: Infinity,
                   ease: "easeInOut",
                 }}
-                className="w-full max-w-[360px] rounded-[28px] object-contain mix-blend-multiply select-none lg:max-w-[430px]"
+                className="w-full max-w-[300px] object-contain mix-blend-multiply select-none [mask-image:radial-gradient(ellipse_85%_85%_at_50%_50%,#000_65%,transparent_100%)] lg:max-w-[360px]"
               />
             </motion.div>
           </motion.div>
