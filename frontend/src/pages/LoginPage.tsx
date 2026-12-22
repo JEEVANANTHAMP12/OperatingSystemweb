@@ -164,7 +164,13 @@ export function LoginPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const parsed = loginSchema.safeParse({ email, password });
+    const formData = new FormData(event.currentTarget);
+    const submittedEmail = String(formData.get("email") ?? email).trim();
+    const submittedPassword = String(formData.get("password") ?? password);
+    const parsed = loginSchema.safeParse({
+      email: submittedEmail,
+      password: submittedPassword,
+    });
 
     if (!parsed.success) {
       setState({ fieldErrors: parsed.error.flatten().fieldErrors });
@@ -270,7 +276,18 @@ export function LoginPage() {
                   autoComplete="email"
                   placeholder="you@example.com"
                   value={email}
-                  onChange={(event) => setEmail(event.target.value)}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                    if (state.fieldErrors?.email || state.error) {
+                      setState((prev) => ({
+                        ...prev,
+                        error: undefined,
+                        fieldErrors: prev.fieldErrors
+                          ? { ...prev.fieldErrors, email: undefined }
+                          : undefined,
+                      }));
+                    }
+                  }}
                   disabled={pending}
                   aria-invalid={Boolean(emailError)}
                   aria-describedby={emailError ? "login-email-error" : undefined}
@@ -311,7 +328,18 @@ export function LoginPage() {
                   autoComplete="current-password"
                   placeholder="Your password"
                   value={password}
-                  onChange={(event) => setPassword(event.target.value)}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    if (state.fieldErrors?.password || state.error) {
+                      setState((prev) => ({
+                        ...prev,
+                        error: undefined,
+                        fieldErrors: prev.fieldErrors
+                          ? { ...prev.fieldErrors, password: undefined }
+                          : undefined,
+                      }));
+                    }
+                  }}
                   disabled={pending}
                   aria-invalid={Boolean(passwordError)}
                   aria-describedby={
@@ -363,7 +391,12 @@ export function LoginPage() {
               ref={turnstileRef}
               action="login"
               theme="light"
-              onToken={setCaptchaToken}
+              onToken={(token) => {
+                setCaptchaToken(token);
+                if (token && state.error) {
+                  setState((prev) => ({ ...prev, error: undefined }));
+                }
+              }}
               onStatusChange={setCaptchaStatus}
             />
 

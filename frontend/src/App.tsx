@@ -101,6 +101,18 @@ const ContributingPage = lazy(() =>
     default: ContributingPage,
   })),
 );
+const PracticePage = lazy(() =>
+  import("@/src/pages/PracticePage").then(({ PracticePage }) => ({
+    default: PracticePage,
+  })),
+);
+const VerifyCertificatePage = lazy(() =>
+  import("@/src/pages/VerifyCertificatePage").then(
+    ({ VerifyCertificatePage }) => ({
+      default: VerifyCertificatePage,
+    }),
+  ),
+);
 
 /** Admins see their profile inside the console shell; learners stay here. */
 function ProfileRoute() {
@@ -284,6 +296,8 @@ function AppRoutes() {
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/cookies" element={<CookiePolicyPage />} />
           <Route path="/contributing" element={<ContributingPage />} />
+          <Route path="/verify" element={<VerifyCertificatePage />} />
+          <Route path="/verify/:code" element={<VerifyCertificatePage />} />
 
           <Route path="/learn" element={<LearnPage />} />
           <Route path="/learn/:slug" element={<LearnPage />} />
@@ -293,6 +307,7 @@ function AppRoutes() {
 
           <Route element={<ProtectedLayout />}>
             <Route path="/profile" element={<ProfileRoute />} />
+            <Route path="/practice" element={<PracticePage />} />
           </Route>
 
           <Route element={<AdminOnlyLayout />}>

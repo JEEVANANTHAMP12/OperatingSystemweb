@@ -58,7 +58,7 @@ function splitPromptAndBlock(instructions: string): {
   };
 }
 
-function ChallengeCard({
+export function ChallengeCard({
   challenge,
   alreadyCompleted,
   accessToken,

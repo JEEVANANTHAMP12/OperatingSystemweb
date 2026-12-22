@@ -53,9 +53,11 @@ export function LoginForm({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
+    const submittedEmail = String(formData.get("email") ?? emailValue).trim();
+    const submittedPassword = String(formData.get("password") ?? "");
     const parsed = loginSchema.safeParse({
-      email: emailValue,
-      password: formData.get("password"),
+      email: submittedEmail,
+      password: submittedPassword,
     });
 
     if (!parsed.success) {
@@ -146,6 +148,15 @@ export function LoginForm({
               onChange={(event) => {
                 setInternalEmail(event.target.value);
                 onEmailChange?.(event.target.value);
+                if (state.fieldErrors?.email || state.error) {
+                  setState((prev) => ({
+                    ...prev,
+                    error: undefined,
+                    fieldErrors: prev.fieldErrors
+                      ? { ...prev.fieldErrors, email: undefined }
+                      : undefined,
+                  }));
+                }
               }}
               className="h-10 rounded-xl pl-10 transition-all duration-200"
               aria-invalid={Boolean(emailError)}
@@ -191,6 +202,17 @@ export function LoginForm({
             aria-invalid={Boolean(passwordError)}
             aria-describedby={passwordError ? "login-password-error" : undefined}
             disabled={pending}
+            onChange={() => {
+              if (state.fieldErrors?.password || state.error) {
+                setState((prev) => ({
+                  ...prev,
+                  error: undefined,
+                  fieldErrors: prev.fieldErrors
+                    ? { ...prev.fieldErrors, password: undefined }
+                    : undefined,
+                }));
+              }
+            }}
           />
           {passwordError ? (
             <p

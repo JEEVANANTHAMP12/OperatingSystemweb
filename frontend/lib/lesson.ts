@@ -200,6 +200,16 @@ export function withoutDiagramSection(content: string): string {
     .replace(/\n{3,}/g, "\n\n");
 }
 
+/** Strips inline `## Hands-On Practice` sections from `/learn` (labs live in `/practice`). */
+export function withoutHandsOnPractice(content: string): string {
+  return content
+    .replace(
+      /(?:^|\n)##\s+Hands-On Practice[^\n]*\n[\s\S]*?(?=\n##\s+|$)/gi,
+      "\n",
+    )
+    .replace(/\n{3,}/g, "\n\n");
+}
+
 /**
  * Some lessons also contain smaller ASCII-art blocks inside a section. They are
  * redundant once the rendered diagram is on the page, so drop any `text` fence
