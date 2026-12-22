@@ -201,7 +201,7 @@ export function ContributingPage() {
                   login,
                   role: isOwner
                     ? "Repository Owner"
-                    : `${c.contributions ?? 1} contributions`,
+                    : `${c.contributions ?? 1} ${(c.contributions ?? 1) === 1 ? "contribution" : "contributions"}`,
                   badge: isOwner ? "Maintainer" : "Contributor",
                   url: c.html_url ?? `https://github.com/${login}`,
                 };

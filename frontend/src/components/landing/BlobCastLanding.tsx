@@ -1,22 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  ArrowRight,
+  BarChart3,
   Bookmark,
   BookOpen,
   Check,
+  CheckCircle2,
   ChevronDown,
   FilePlus,
   GitFork,
   GitPullRequest,
   Highlighter,
+  Image,
   Languages,
   Mail,
   Menu,
   Minus,
   MonitorSmartphone,
+  Pencil,
+  PlusCircle,
   RefreshCw,
   SquarePen,
   Star,
   SunMoon,
+  Users,
   X,
 } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -1226,182 +1233,270 @@ export function BlobCastLanding() {
       {/* Open Source Section */}
       <section
         id="open-source"
-        className="scroll-mt-24 flex w-full flex-none flex-col items-center bg-white px-4 py-12 sm:px-8 lg:px-10 lg:py-24"
+        className="scroll-mt-24 flex w-full flex-none flex-col items-center bg-[#fbfdfc] px-4 py-14 sm:px-8 lg:px-10 lg:py-24"
       >
-        <div className="flex w-full max-w-[1200px] flex-col items-start gap-10 lg:flex-row lg:items-center lg:gap-16">
-          <div className="flex w-full flex-1 flex-col items-start gap-6">
-            <div className="flex flex-col items-start gap-3">
-              <h2 className="w-full font-['Gabarito',system-ui,sans-serif] text-[32px] font-bold leading-[38px] tracking-[-0.01em] text-[#1f2a24] lg:text-[44px] lg:leading-[50px]">
-                This course is open source
-              </h2>
-              <p className="w-full font-['Figtree',system-ui,sans-serif] text-[16px] leading-[26px] text-[#3d4a42] lg:text-[18px] lg:leading-[29px]">
-                Every lesson, diagram and code example lives in a public GitHub
-                repository. Readers fix mistakes, redraw diagrams that
-                didn&apos;t click, and translate lessons, so the course keeps
-                getting better for whoever reads it next.
-              </p>
-            </div>
+        <div className="w-full max-w-[1200px]">
+          {/* Hero Split Row */}
+          <div className="relative overflow-hidden py-4 sm:py-8">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-24 -top-16 h-[400px] w-[500px] rounded-full bg-[radial-gradient(circle,rgba(167,243,208,0.45)_0%,rgba(220,252,231,0.22)_45%,transparent_75%)] blur-2xl"
+            />
+            <div className="relative grid items-center gap-8 lg:grid-cols-12">
+              <div className="lg:col-span-6">
+                <div className="inline-flex items-center gap-2 rounded-full bg-[#e3f6ea] px-3.5 py-1.5 font-['Figtree',system-ui,sans-serif] text-[13px] font-semibold text-[#157f41]">
+                  <GithubIcon className="size-4" />
+                  <span>Open Source Learning</span>
+                </div>
 
-            <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
-              {OPEN_SOURCE_ITEMS.map((item) => {
-                const Icon = item.icon;
-                return (
+                <h2 className="mt-5 font-['Gabarito',system-ui,sans-serif] text-[38px] font-extrabold leading-[1.06] tracking-[-0.03em] text-[#17211c] sm:text-[52px]">
+                  Build better learning,
+                  <span className="block text-[#149e4d]">together.</span>
+                </h2>
+
+                <p className="mt-4 max-w-[440px] font-['Figtree',system-ui,sans-serif] text-[16px] leading-[1.55] text-[#42524a] sm:text-[17px]">
+                  Help us improve OSLearn and make Operating Systems learning
+                  accessible for everyone.
+                </p>
+
+                <div className="mt-7 flex flex-wrap items-center gap-3">
                   <a
-                    key={item.title}
                     href={GITHUB_URL}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex items-start gap-3 rounded-[16px] bg-[#eef6ef] p-4 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#e3f4e9]"
+                    className="inline-flex h-12 items-center gap-2 rounded-full bg-[#149e4d] px-6 font-['Figtree',system-ui,sans-serif] text-[14.5px] font-bold text-white shadow-[0_8px_20px_-8px_rgba(20,158,77,0.65)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#118a43]"
                   >
-                    <span className="flex size-9 flex-none items-center justify-center rounded-full bg-white text-[#1e7a47]">
-                      <Icon className="size-4" aria-hidden="true" />
-                    </span>
-                    <div className="flex min-w-0 flex-col gap-0.5">
-                      <span className="font-['Figtree',system-ui,sans-serif] text-[15px] font-bold leading-[20px] text-[#1f2a24]">
-                        {item.title}
-                      </span>
-                      <span className="font-['Figtree',system-ui,sans-serif] text-[13px] leading-[19px] text-[#5b6b62]">
-                        {item.description}
-                      </span>
-                    </div>
+                    <GithubIcon className="size-4" />
+                    <span>Explore on GitHub</span>
+                    <ArrowRight className="size-4" aria-hidden="true" />
                   </a>
-                );
-              })}
-            </div>
+                  <Link
+                    to="/contributing"
+                    className="inline-flex h-12 items-center gap-2 rounded-full border border-solid border-[#cbd8d0] bg-white px-6 font-['Figtree',system-ui,sans-serif] text-[14.5px] font-semibold text-[#17211c] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#149e4d] hover:text-[#149e4d]"
+                  >
+                    <BookOpen className="size-4" aria-hidden="true" />
+                    <span>Contribution Guide</span>
+                  </Link>
+                </div>
+              </div>
 
-            <div className="flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center">
-              <a
-                href={GITHUB_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="flex h-12 items-center justify-center gap-2 rounded-full bg-[#2fa866] px-6 font-['Figtree',system-ui,sans-serif] text-[15px] font-bold text-[#0b2414] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#35b871] hover:shadow-md"
-              >
-                <GitPullRequest className="size-4" aria-hidden="true" />
-                <span>Contribute on GitHub</span>
-              </a>
-              <Link
-                to="/contributing"
-                className="flex h-12 items-center justify-center gap-2 rounded-full border-2 border-solid border-[#c4dbc9] bg-white px-6 font-['Figtree',system-ui,sans-serif] text-[15px] font-bold text-[#1f2a24] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2fa866]"
-              >
-                <BookOpen className="size-4" aria-hidden="true" />
-                <span>Read the contributing guide</span>
-              </Link>
+              <div className="flex justify-center lg:col-span-6 lg:justify-end">
+                <img
+                  src="/contribute-hero.jpg"
+                  alt="OSLearn open-source mascot cat coding on a laptop"
+                  loading="lazy"
+                  className="w-full max-w-[440px] rounded-[28px] object-contain mix-blend-multiply select-none"
+                />
+              </div>
             </div>
-
           </div>
 
-          {/* Live GitHub Repository Card */}
-          <div className="flex w-full flex-none flex-col rounded-[24px] border border-solid border-[#d6e6d9] bg-white shadow-[0px_20px_50px_-24px_rgba(31,42,36,0.18)] lg:w-[460px]">
-            <div className="flex flex-col gap-3 rounded-t-[24px] border-b border-solid border-[#e6efe8] bg-[#f6fbf7] px-4 py-4 sm:px-6 sm:py-5">
-              <div className="flex items-center gap-2">
-                <GithubIcon className="size-4 shrink-0 text-[#3d4a42]" />
+          {/* Choose how to contribute — 4 cards */}
+          <div className="mt-4">
+            <h3 className="flex items-center gap-2.5 font-['Gabarito',system-ui,sans-serif] text-[20px] font-bold text-[#17211c]">
+              <span
+                aria-hidden="true"
+                className="inline-block h-5 w-1 rounded-full bg-[#149e4d]"
+              />
+              <span>Choose how to contribute</span>
+            </h3>
+
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                {
+                  title: "Fix a mistake",
+                  description: "Correct errors and improve content.",
+                  Icon: Pencil,
+                  href: `${GITHUB_URL}/issues/new?template=bug_report.md`,
+                },
+                {
+                  title: "Improve diagrams",
+                  description: "Make concepts visual and clear.",
+                  Icon: Image,
+                  href: `${GITHUB_URL}/tree/main/frontend/src/components`,
+                },
+                {
+                  title: "Translate lessons",
+                  description: "Help learners in their language.",
+                  Icon: Languages,
+                  href: `${GITHUB_URL}/issues/new?template=feature_request.md&title=Translation%3A+`,
+                },
+                {
+                  title: "Add new content",
+                  description: "Introduce new OS topics.",
+                  Icon: PlusCircle,
+                  href: `${GITHUB_URL}/tree/main/frontend/content/lessons`,
+                },
+              ].map(({ title, description, Icon, href }) => (
                 <a
-                  href={GITHUB_URL}
+                  key={title}
+                  href={href}
                   target="_blank"
                   rel="noreferrer"
-                  className="min-w-0 flex-1 truncate font-['DM_Mono','JetBrains_Mono',monospace] text-[13.5px] font-medium text-[#1f2a24] hover:text-[#1e7a47] hover:underline"
+                  className="group relative flex min-h-[118px] items-start gap-3.5 rounded-[18px] border border-solid border-[#e2ebe5] bg-white p-5 shadow-[0_6px_20px_-14px_rgba(23,33,28,0.18)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#149e4d]/50 hover:shadow-[0_14px_30px_-16px_rgba(20,158,77,0.28)]"
                 >
-                  {GITHUB_REPO}
-                </a>
-                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-solid border-[#d6e6d9] bg-white px-2.5 py-0.5 font-['Figtree',system-ui,sans-serif] text-[12px] font-medium text-[#5b6b62]">
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#e6f7ec] text-[#149e4d] transition-colors group-hover:bg-[#149e4d] group-hover:text-white">
+                    <Icon className="size-5" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 pr-5">
+                    <span className="block font-['Figtree',system-ui,sans-serif] text-[15.5px] font-bold leading-snug text-[#17211c]">
+                      {title}
+                    </span>
+                    <span className="mt-1 block font-['Figtree',system-ui,sans-serif] text-[13px] leading-[1.45] text-[#5c6d64]">
+                      {description}
+                    </span>
+                  </div>
                   <span
-                    className={cn(
-                      "size-1.5 rounded-full",
-                      isLive ? "bg-[#2fa866]" : "bg-[#b5c9ba]",
-                    )}
-                  />
-                  Public
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void syncFromGitHub()}
-                  disabled={isRefreshing}
-                  aria-label="Refresh repository stats"
-                  title="Refresh from GitHub"
-                  className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-solid border-[#d6e6d9] bg-white text-[#5b6b62] transition-colors hover:border-[#2fa866] hover:text-[#1f2a24] disabled:opacity-50"
-                >
-                  <RefreshCw
-                    className={cn("size-3.5", isRefreshing && "animate-spin")}
-                  />
-                </button>
-              </div>
-              <p className="font-['Figtree',system-ui,sans-serif] text-[14px] leading-[20px] text-[#5b6b62]">
-                Lessons, diagrams and C examples for How operating systems work.
-              </p>
-              <div className="flex flex-wrap items-center gap-2 tabular-nums">
-                <a
-                  href={GITHUB_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-solid border-[#d6e6d9] bg-white px-3 py-1 font-['Figtree',system-ui,sans-serif] text-[12px] font-semibold text-[#1f2a24] transition-colors hover:border-[#2fa866]"
-                >
-                  <Star className="size-3.5 text-[#5b6b62]" aria-hidden="true" />
-                  <span>
-                    {repoStats ? repoStats.stargazers_count.toLocaleString() : 1}{" "}
-                    Star
+                    aria-hidden="true"
+                    className="absolute bottom-3.5 right-3.5 flex size-6 items-center justify-center rounded-full border border-solid border-[#149e4d]/40 text-[#149e4d] transition-all group-hover:translate-x-0.5 group-hover:border-[#149e4d] group-hover:bg-[#e6f7ec]"
+                  >
+                    <ArrowRight className="size-3.5" />
                   </span>
                 </a>
-                <a
-                  href={`${GITHUB_URL}/fork`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-solid border-[#d6e6d9] bg-white px-3 py-1 font-['Figtree',system-ui,sans-serif] text-[12px] font-semibold text-[#1f2a24] transition-colors hover:border-[#2fa866]"
-                >
-                  <GitFork className="size-3.5 text-[#5b6b62]" aria-hidden="true" />
-                  <span>
-                    {repoStats ? repoStats.forks_count.toLocaleString() : 0} Fork
+              ))}
+            </div>
+          </div>
+
+          {/* Bottom 2-column Row: Repository Activity + Meet the Contributors */}
+          <div className="mt-6 grid gap-5 lg:grid-cols-2">
+            {/* Repository Activity */}
+            <div className="relative overflow-hidden rounded-[20px] border border-solid border-[#e2ebe5] bg-white p-6 shadow-[0_6px_20px_-14px_rgba(23,33,28,0.18)]">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-10 -top-12 h-36 w-52 rounded-full bg-[radial-gradient(circle,rgba(167,243,208,0.55)_0%,transparent_72%)]"
+              />
+              <div className="relative">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[18px] font-bold text-[#17211c]">
+                    <BarChart3 className="size-5 text-[#149e4d]" aria-hidden="true" />
+                    <span>Repository Activity</span>
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => void syncFromGitHub()}
+                    disabled={isRefreshing}
+                    aria-label="Refresh repository stats"
+                    title="Refresh from GitHub"
+                    className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-solid border-[#d6e6d9] bg-white text-[#5b6b62] transition-colors hover:border-[#149e4d] hover:text-[#17211c] disabled:opacity-50"
+                  >
+                    <RefreshCw
+                      className={cn("size-3.5", isRefreshing && "animate-spin")}
+                    />
+                  </button>
+                </div>
+
+                <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-4">
+                  <a href={`${GITHUB_URL}/commits`} target="_blank" rel="noreferrer">
+                    <p className="font-['Gabarito',system-ui,sans-serif] text-[34px] font-extrabold leading-none tabular-nums text-[#17211c]">
+                      {totalCommits.toLocaleString()}
+                    </p>
+                    <p className="mt-1 font-['Figtree',system-ui,sans-serif] text-[13px] font-medium text-[#5c6d64]">
+                      Commits
+                    </p>
+                  </a>
+
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e3f6ea] px-3.5 py-1.5 font-['Figtree',system-ui,sans-serif] text-[13px] font-semibold text-[#157f41]">
+                    <CheckCircle2 className="size-4" aria-hidden="true" />
+                    Public Repository
                   </span>
-                </a>
-                <a
-                  href={`${GITHUB_URL}/commits`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-solid border-[#d6e6d9] bg-white px-3 py-1 font-['Figtree',system-ui,sans-serif] text-[12px] font-semibold text-[#1f2a24] transition-colors hover:border-[#2fa866]"
-                >
-                  <GitPullRequest className="size-3.5 text-[#5b6b62]" aria-hidden="true" />
-                  <span>{totalCommits.toLocaleString()} Commits</span>
-                </a>
+
+                  <div
+                    aria-hidden="true"
+                    className="hidden h-10 w-px bg-[#e2ebe5] sm:block"
+                  />
+
+                  <div className="flex items-center gap-6">
+                    <a
+                      href={GITHUB_URL}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-center"
+                    >
+                      <p className="inline-flex items-center gap-1.5 font-['Gabarito',system-ui,sans-serif] text-[20px] font-extrabold leading-none tabular-nums text-[#17211c]">
+                        <Star className="size-4 fill-[#42524a] text-[#42524a]" aria-hidden="true" />
+                        {repoStats ? repoStats.stargazers_count.toLocaleString() : 1}
+                      </p>
+                      <p className="mt-1 font-['Figtree',system-ui,sans-serif] text-[12.5px] font-medium text-[#5c6d64]">
+                        {(repoStats?.stargazers_count ?? 1) === 1 ? "Star" : "Stars"}
+                      </p>
+                    </a>
+
+                    <a
+                      href={`${GITHUB_URL}/fork`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-center"
+                    >
+                      <p className="inline-flex items-center gap-1.5 font-['Gabarito',system-ui,sans-serif] text-[20px] font-extrabold leading-none tabular-nums text-[#17211c]">
+                        <GitFork className="size-4 text-[#42524a]" aria-hidden="true" />
+                        {repoStats ? repoStats.forks_count.toLocaleString() : 0}
+                      </p>
+                      <p className="mt-1 font-['Figtree',system-ui,sans-serif] text-[12.5px] font-medium text-[#5c6d64]">
+                        {(repoStats?.forks_count ?? 0) === 1 ? "Fork" : "Forks"}
+                      </p>
+                    </a>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div className="flex flex-col px-4 py-4 sm:px-6">
-              <span className="pb-3 font-['Figtree',system-ui,sans-serif] text-[13px] font-semibold text-[#5b6b62]">
-                Contributors
-              </span>
-              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-                {(showAllContributors
-                  ? contributors
-                  : contributors.slice(0, MAX_VISIBLE_CONTRIBUTORS)
-                ).map((contributor) => (
-                  <ContributorAvatarPill
-                    key={contributor.login}
-                    contributor={contributor}
-                  />
-                ))}
-
-                {contributors.length > MAX_VISIBLE_CONTRIBUTORS ? (
+            {/* Meet the Contributors */}
+            <div className="rounded-[20px] border border-solid border-[#e2ebe5] bg-white p-6 shadow-[0_6px_20px_-14px_rgba(23,33,28,0.18)]">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[18px] font-bold text-[#17211c]">
+                  <Users className="size-5 text-[#149e4d]" aria-hidden="true" />
+                  <span>Meet the Contributors</span>
+                </h3>
+                {contributors.length > 3 ? (
                   <button
                     type="button"
                     onClick={() => setShowAllContributors((prev) => !prev)}
-                    className="inline-flex h-10 cursor-pointer items-center justify-center rounded-full border-2 border-solid border-[#d6e6d9] bg-[#eef6ef] px-3.5 font-['Figtree',system-ui,sans-serif] text-[13px] font-bold text-[#1e7a47] transition-colors hover:border-[#2fa866] hover:bg-[#e3f4e9] sm:h-11"
+                    className="cursor-pointer font-['Figtree',system-ui,sans-serif] text-[12.5px] font-semibold text-[#149e4d] hover:underline"
                   >
                     {showAllContributors
                       ? "Show less"
-                      : `Show all (+${contributors.length - MAX_VISIBLE_CONTRIBUTORS})`}
+                      : `Show all (${contributors.length})`}
                   </button>
                 ) : null}
               </div>
-            </div>
 
-            <div className="rounded-b-[24px] border-t border-solid border-[#e6efe8] px-4 py-3.5 font-['Figtree',system-ui,sans-serif] text-[13px] text-[#5b6b62] sm:px-6">
-              <a
-                href={`${GITHUB_URL}/graphs/contributors`}
-                target="_blank"
-                rel="noreferrer"
-                className="hover:text-[#1e7a47] hover:underline"
-              >
-                View all contributors on GitHub &rarr;
-              </a>
+              <div className="mt-4 space-y-2.5">
+                {(showAllContributors
+                  ? contributors.slice(0, MAX_VISIBLE_CONTRIBUTORS)
+                  : contributors.slice(0, 3)
+                ).map((person) => {
+                  const isOwner = person.login.toLowerCase() === "jeevananthamp12";
+                  return (
+                    <a
+                      key={person.login}
+                      href={person.html_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-between gap-3 rounded-[14px] p-1.5 transition-colors hover:bg-[#f4faf6]"
+                    >
+                      <div className="flex min-w-0 items-center gap-3.5">
+                        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#17211c] text-white">
+                          <GithubIcon className="size-5" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate font-['Gabarito',system-ui,sans-serif] text-[15.5px] font-bold text-[#17211c]">
+                            {person.login}
+                          </p>
+                          <p className="font-['Figtree',system-ui,sans-serif] text-[12.5px] font-medium text-[#5c6d64]">
+                            {isOwner
+                              ? "Repository Owner"
+                              : `${person.contributions} ${person.contributions === 1 ? "contribution" : "contributions"}`}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#e3f6ea] px-3 py-1 font-['Figtree',system-ui,sans-serif] text-[12px] font-semibold text-[#157f41]">
+                        <Star className="size-3 fill-[#149e4d] text-[#149e4d]" aria-hidden="true" />
+                        {isOwner ? "Maintainer" : "Contributor"}
+                      </span>
+                    </a>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>
