@@ -207,7 +207,7 @@ export function ContributingPage() {
             `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/commits?per_page=3`,
           ),
           fetch(
-            `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contributors?per_page=4`,
+            `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contributors?per_page=100`,
           ),
         ]);
 
@@ -268,7 +268,7 @@ export function ContributingPage() {
           }>;
           if (Array.isArray(list) && list.length > 0) {
             setContributors(
-              list.slice(0, 3).map((c) => {
+              list.map((c) => {
                 const login = c.login ?? GITHUB_OWNER;
                 const isOwner = login.toLowerCase() === GITHUB_OWNER.toLowerCase();
                 return {
@@ -635,13 +635,18 @@ export function ContributingPage() {
           </div>
 
           {/* Meet the Contributors */}
-          <div className="rounded-[20px] border border-solid border-[#d6e6d9] bg-white p-6 shadow-[0px_20px_50px_-24px_rgba(31,42,36,0.18)]">
-            <h2 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[18px] font-bold text-[#1f2a24]">
-              <Users className="size-5 text-[#2fa866]" aria-hidden="true" />
-              <span>Meet the Contributors</span>
-            </h2>
+          <div className="flex flex-col rounded-[20px] border border-solid border-[#d6e6d9] bg-white p-6 shadow-[0px_20px_50px_-24px_rgba(31,42,36,0.18)]">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[18px] font-bold text-[#1f2a24]">
+                <Users className="size-5 text-[#2fa866]" aria-hidden="true" />
+                <span>Meet the Contributors</span>
+              </h2>
+              <span className="rounded-full bg-[#eef6ef] px-2.5 py-0.5 text-[12px] font-bold text-[#1e7a47] tabular-nums">
+                {contributors.length}
+              </span>
+            </div>
 
-            <div className="mt-4 space-y-3">
+            <div className="mt-4 max-h-[300px] space-y-3 overflow-y-auto pr-1">
               {contributors.map((person) => (
                 <a
                   key={person.login}

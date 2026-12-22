@@ -1671,30 +1671,19 @@ export function BlobCastLanding() {
             </div>
 
             {/* Meet the Contributors */}
-            <div className="rounded-[20px] border border-solid border-[#d6e6d9] bg-white p-6 shadow-[0px_20px_50px_-24px_rgba(31,42,36,0.18)]">
+            <div className="flex flex-col rounded-[20px] border border-solid border-[#d6e6d9] bg-white p-6 shadow-[0px_20px_50px_-24px_rgba(31,42,36,0.18)]">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[18px] font-bold text-[#1f2a24]">
                   <Users className="size-5 text-[#2fa866]" aria-hidden="true" />
                   <span>Meet the Contributors</span>
                 </h3>
-                {contributors.length > 3 ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowAllContributors((prev) => !prev)}
-                    className="cursor-pointer font-['Figtree',system-ui,sans-serif] text-[12.5px] font-semibold text-[#2fa866] hover:underline"
-                  >
-                    {showAllContributors
-                      ? "Show less"
-                      : `Show all (${contributors.length})`}
-                  </button>
-                ) : null}
+                <span className="rounded-full bg-[#eef6ef] px-2.5 py-0.5 font-['Figtree',system-ui,sans-serif] text-[12px] font-bold text-[#1e7a47] tabular-nums">
+                  {contributors.length}
+                </span>
               </div>
 
-              <div className="mt-4 space-y-2.5">
-                {(showAllContributors
-                  ? contributors.slice(0, MAX_VISIBLE_CONTRIBUTORS)
-                  : contributors.slice(0, 3)
-                ).map((person) => {
+              <div className="mt-4 max-h-[300px] space-y-2.5 overflow-y-auto pr-1">
+                {contributors.map((person) => {
                   const isOwner = person.login.toLowerCase() === "jeevananthamp12";
                   return (
                     <a
