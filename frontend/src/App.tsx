@@ -285,7 +285,9 @@ function AppRoutes() {
           <Route path="/" element={<HomePage />} />
 
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/signin" element={<Navigate to="/login" replace />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/signup" element={<Navigate to="/register" replace />} />
           <Route element={<AuthLayout />}>
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -296,14 +298,19 @@ function AppRoutes() {
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/cookies" element={<CookiePolicyPage />} />
           <Route path="/contributing" element={<ContributingPage />} />
+          <Route path="/contribute" element={<Navigate to="/contributing" replace />} />
           <Route path="/verify" element={<VerifyCertificatePage />} />
           <Route path="/verify/:code" element={<VerifyCertificatePage />} />
+          <Route path="/certificates" element={<Navigate to="/verify" replace />} />
 
           <Route path="/learn" element={<LearnPage />} />
           <Route path="/learn/:slug" element={<LearnPage />} />
           <Route path="/browse" element={<Navigate to="/learn" replace />} />
+          <Route path="/lessons" element={<Navigate to="/learn" replace />} />
           <Route path="/dashboard" element={<Navigate to="/learn" replace />} />
           <Route path="/curriculum" element={<Navigate to="/learn" replace />} />
+          <Route path="/labs" element={<Navigate to="/practice" replace />} />
+          <Route path="/simulators" element={<Navigate to="/practice" replace />} />
 
           <Route element={<ProtectedLayout />}>
             <Route path="/profile" element={<ProfileRoute />} />

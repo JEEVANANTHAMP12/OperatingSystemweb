@@ -602,13 +602,18 @@ export function BlobCastLanding() {
             aria-label="Primary"
             className="hidden items-center gap-1 lg:flex"
           >
-            <button
-              type="button"
-              onClick={() => scrollToId("curriculum")}
-              className="cursor-pointer rounded-full px-3.5 py-2 font-['Figtree',system-ui,sans-serif] text-[15px] font-semibold leading-[20px] text-[#3d4a42] transition-colors hover:bg-white hover:text-[#1f2a24]"
+            <Link
+              to="/learn"
+              className="rounded-full px-3.5 py-2 font-['Figtree',system-ui,sans-serif] text-[15px] font-semibold leading-[20px] text-[#3d4a42] transition-colors hover:bg-white hover:text-[#1f2a24]"
             >
-              Browse
-            </button>
+              Lessons
+            </Link>
+            <Link
+              to="/practice"
+              className="rounded-full px-3.5 py-2 font-['Figtree',system-ui,sans-serif] text-[15px] font-semibold leading-[20px] text-[#3d4a42] transition-colors hover:bg-white hover:text-[#1f2a24]"
+            >
+              Practice
+            </Link>
             <button
               type="button"
               onClick={() => scrollToId("features")}
@@ -617,18 +622,11 @@ export function BlobCastLanding() {
               Features
             </button>
             <Link
-              to="/login"
+              to="/contributing"
               className="rounded-full px-3.5 py-2 font-['Figtree',system-ui,sans-serif] text-[15px] font-semibold leading-[20px] text-[#3d4a42] transition-colors hover:bg-white hover:text-[#1f2a24]"
             >
-              My library
-            </Link>
-            <button
-              type="button"
-              onClick={() => scrollToId("open-source")}
-              className="cursor-pointer rounded-full px-3.5 py-2 font-['Figtree',system-ui,sans-serif] text-[15px] font-semibold leading-[20px] text-[#3d4a42] transition-colors hover:bg-white hover:text-[#1f2a24]"
-            >
               Contribute
-            </button>
+            </Link>
           </nav>
 
           <div className="flex grow items-center justify-end gap-2 sm:gap-3">
@@ -664,13 +662,20 @@ export function BlobCastLanding() {
             aria-label="Mobile navigation"
             className="flex w-full max-w-[1200px] flex-col gap-1 border-t border-[#d6e6d9] pb-4 pt-3 lg:hidden"
           >
-            <button
-              type="button"
-              onClick={() => scrollToId("curriculum")}
-              className="flex w-full cursor-pointer items-center rounded-xl px-3.5 py-2.5 text-left text-[15px] font-semibold text-[#1f2a24] transition-colors hover:bg-white"
+            <Link
+              to="/learn"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex w-full items-center rounded-xl px-3.5 py-2.5 text-left text-[15px] font-semibold text-[#1f2a24] transition-colors hover:bg-white"
             >
-              Browse topics
-            </button>
+              Lessons
+            </Link>
+            <Link
+              to="/practice"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex w-full items-center rounded-xl px-3.5 py-2.5 text-left text-[15px] font-semibold text-[#1f2a24] transition-colors hover:bg-white"
+            >
+              Practice
+            </Link>
             <button
               type="button"
               onClick={() => scrollToId("features")}
@@ -678,13 +683,13 @@ export function BlobCastLanding() {
             >
               Features
             </button>
-            <button
-              type="button"
-              onClick={() => scrollToId("open-source")}
-              className="flex w-full cursor-pointer items-center rounded-xl px-3.5 py-2.5 text-left text-[15px] font-semibold text-[#1f2a24] transition-colors hover:bg-white"
+            <Link
+              to="/contributing"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex w-full items-center rounded-xl px-3.5 py-2.5 text-left text-[15px] font-semibold text-[#1f2a24] transition-colors hover:bg-white"
             >
               Contribute
-            </button>
+            </Link>
             <button
               type="button"
               onClick={() => scrollToId("faq")}
