@@ -4,18 +4,20 @@ import {
   ArrowRight,
   BookOpen,
   Check,
+  ChevronRight,
   Copy,
+  Cpu,
   ExternalLink,
-  FileText,
   GitBranch,
   GitFork,
-  History,
   Image,
   Languages,
+  Layers,
   Pencil,
   PlusCircle,
   ShieldAlert,
   Star,
+  Terminal,
   Users,
 } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -68,51 +70,6 @@ type RepoStats = {
   forks: number;
   isPublic: boolean;
 };
-
-type LatestCommit = {
-  sha: string;
-  message: string;
-  author: string;
-  date: string;
-  url: string;
-};
-
-const FALLBACK_RECENT_COMMITS: LatestCommit[] = [
-  {
-    sha: "14b7546",
-    message: "Unify brand button, card shade, and hover tokens",
-    author: GITHUB_OWNER,
-    date: new Date(Date.now() - 4 * 60_000).toISOString(),
-    url: `${GITHUB_URL}/commits/main`,
-  },
-  {
-    sha: "f5a1307",
-    message: "Add live latest commit strip to Repository Activity card",
-    author: GITHUB_OWNER,
-    date: new Date(Date.now() - 12 * 60_000).toISOString(),
-    url: `${GITHUB_URL}/commits/main`,
-  },
-  {
-    sha: "2298b13",
-    message: "Expand curriculum to 13 modules, 53 lessons & 32 challenges",
-    author: GITHUB_OWNER,
-    date: new Date(Date.now() - 60 * 60_000).toISOString(),
-    url: `${GITHUB_URL}/commits/main`,
-  },
-];
-
-function formatRelativeTime(isoDate: string): string {
-  const ts = Date.parse(isoDate);
-  if (!Number.isFinite(ts)) return "recently";
-  const diffMin = Math.max(0, Math.floor((Date.now() - ts) / 60_000));
-  if (diffMin < 1) return "just now";
-  if (diffMin < 60) return `${diffMin}m ago`;
-  const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `${diffHr}h ago`;
-  const diffDay = Math.floor(diffHr / 24);
-  if (diffDay < 30) return `${diffDay}d ago`;
-  return `${Math.floor(diffDay / 30)}mo ago`;
-}
 
 type ContributorItem = {
   login: string;
@@ -202,9 +159,6 @@ export function ContributingPage() {
   const [contributors, setContributors] = useState<ContributorItem[]>(
     FALLBACK_CONTRIBUTORS,
   );
-  const [recentCommits, setRecentCommits] = useState<LatestCommit[]>(
-    FALLBACK_RECENT_COMMITS,
-  );
 
   useEffect(() => {
     let active = true;
@@ -214,7 +168,7 @@ export function ContributingPage() {
         const [repoRes, commitsRes, contribRes] = await Promise.all([
           fetch(`https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}`),
           fetch(
-            `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/commits?per_page=3`,
+            `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/commits?per_page=1`,
           ),
           fetch(
             `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contributors?per_page=100`,
@@ -229,30 +183,6 @@ export function ContributingPage() {
           const match = link.match(/[?&]page=(\d+)>;\s*rel="last"/i);
           if (match) {
             nextCommits = Number.parseInt(match[1], 10);
-          }
-          const list = (await commitsRes.json()) as Array<{
-            sha?: string;
-            html_url?: string;
-            commit?: { message?: string; author?: { name?: string; date?: string } };
-            author?: { login?: string } | null;
-          }>;
-          if (Array.isArray(list) && list.length > 0) {
-            const parsed = list
-              .slice(0, 3)
-              .filter((c) => Boolean(c?.sha))
-              .map((c) => ({
-                sha: (c.sha ?? "").slice(0, 7),
-                message:
-                  c.commit?.message?.split("\n")[0]?.trim() ||
-                  "Updated repository",
-                author:
-                  c.author?.login || c.commit?.author?.name || GITHUB_OWNER,
-                date: c.commit?.author?.date || "",
-                url: c.html_url || `${GITHUB_URL}/commits/main`,
-              }));
-            if (parsed.length > 0) {
-              setRecentCommits(parsed);
-            }
           }
         }
 
@@ -582,56 +512,64 @@ export function ContributingPage() {
                 </div>
               </div>
 
-              {/* Recent Activity Timeline */}
+              {/* What's Inside the Repo Snapshot */}
               <div className="mt-5 border-t border-solid border-[#d6e6d9]/80 pt-4">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[15px] font-bold text-[#1f2a24]">
-                    <History className="size-4 text-[#2fa866]" aria-hidden="true" />
-                    <span>Recent Activity</span>
+                    <Layers className="size-4 text-[#2fa866]" aria-hidden="true" />
+                    <span>What&apos;s inside the repo</span>
                   </h3>
-                  <a
-                    href={`${GITHUB_URL}/commits/main`}
-                    target="_blank"
-                    rel="noreferrer"
+                  <Link
+                    to="/learn"
                     className="text-[12.5px] font-bold text-[#1e7a47] hover:underline"
                   >
-                    See all →
-                  </a>
+                    Browse lessons →
+                  </Link>
                 </div>
 
-                <div className="relative mt-3 space-y-2.5 pl-4">
-                  <div
-                    aria-hidden="true"
-                    className="absolute bottom-3 left-[4px] top-3 w-px bg-[#d6e6d9]"
-                  />
-                  {recentCommits.slice(0, 3).map((commit, idx) => {
-                    const Icon = idx === 0 ? FileText : idx === 1 ? History : Image;
-                    return (
-                      <a
-                        key={commit.sha}
-                        href={commit.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="group relative flex items-center gap-3 rounded-[12px] p-1.5 transition-colors hover:bg-[#f6fbf7]"
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="absolute -left-[15px] size-2 rounded-full bg-[#2fa866] ring-2 ring-white"
-                        />
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#eef6ef] text-[#1e7a47] transition-colors group-hover:bg-[#2fa866] group-hover:text-[#0b2414]">
-                          <Icon className="size-4" aria-hidden="true" />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-[13px] font-bold text-[#1f2a24]">
-                            {commit.message}
-                          </p>
-                          <p className="text-[11.5px] text-[#5b6b62]">
-                            {formatRelativeTime(commit.date)}
-                          </p>
-                        </div>
-                      </a>
-                    );
-                  })}
+                <div className="mt-3 space-y-2">
+                  {[
+                    {
+                      Icon: BookOpen,
+                      title: "13 Modules · 53 Lessons",
+                      subtitle: "Textbook notes, diagrams & C examples",
+                      to: "/learn",
+                    },
+                    {
+                      Icon: Terminal,
+                      title: "32 Hands-On Challenges",
+                      subtitle: "Quizzes, terminal labs & code tasks",
+                      to: "/practice",
+                    },
+                    {
+                      Icon: Cpu,
+                      title: "5 Interactive Simulators",
+                      subtitle: "CPU, Banker's, TLB, Paging & Disk",
+                      to: "/practice",
+                    },
+                  ].map(({ Icon, title, subtitle, to }) => (
+                    <Link
+                      key={title}
+                      to={to}
+                      className="group flex items-center gap-3 rounded-[12px] p-1.5 transition-colors hover:bg-[#f6fbf7]"
+                    >
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#eef6ef] text-[#1e7a47] transition-colors group-hover:bg-[#2fa866] group-hover:text-[#0b2414]">
+                        <Icon className="size-4" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[13px] font-bold text-[#1f2a24]">
+                          {title}
+                        </p>
+                        <p className="text-[11.5px] text-[#5b6b62]">
+                          {subtitle}
+                        </p>
+                      </div>
+                      <ChevronRight
+                        className="size-4 shrink-0 text-[#5b6b62] opacity-50 transition-all group-hover:translate-x-0.5 group-hover:text-[#1e7a47] group-hover:opacity-100"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  ))}
                 </div>
               </div>
             </div>
