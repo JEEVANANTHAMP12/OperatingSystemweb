@@ -39,6 +39,30 @@ A process moves through five primary states:
 4. **Waiting (Blocked)**: Waiting for I/O or an event.
 5. **Terminated**: Finished execution and awaiting cleanup.
 
+## Memory Layout of a Process in Virtual Address Space
+
+Every process sees a private virtual address space divided into five classic segments (from lowest address to highest):
+
+| Segment | Contents | Size / Growth | Permissions |
+| --- | --- | --- | --- |
+| **Text (Code)** | Compiled machine instructions | Fixed at load time | Read + Execute (`R-X`) |
+| **Data (Initialized)** | Global & `static` variables with initial values | Fixed at load time | Read + Write (`RW-`) |
+| **BSS (Uninitialized)** | Zero-initialized global & `static` variables | Fixed at load time | Read + Write (`RW-`) |
+| **Heap** | Dynamic memory (`malloc` / `new`) | Grows **upward** (higher addresses) | Read + Write (`RW-`) |
+| **Stack** | Function call frames, local vars, return addresses | Grows **downward** (lower addresses) | Read + Write (`RW-`) |
+
+The unmapped gap between the heap and stack allows both to grow dynamically without colliding—and leaves a guard page to trap stack overflows with `SIGSEGV`.
+
+## Scheduling Queues & the Degree of Multiprogramming
+
+To manage hundreds of concurrent processes, the kernel links PCBs into multiple queues:
+
+- **Job Queue:** All processes currently in the system.
+- **Ready Queue:** Processes residing in RAM waiting for a CPU core (often implemented as a red-black tree in Linux CFS or priority arrays in real-time schedulers).
+- **Device / Wait Queues:** Separate queues for each I/O device or synchronization primitive (disk, socket, mutex).
+
+The **degree of multiprogramming** is the number of processes kept simultaneously in memory. Increasing it improves CPU utilization up to a point—beyond which RAM runs short and thrashing begins.
+
 ## Key Takeaways
 
 - A program is passive; a process is an active execution instance.

@@ -29,6 +29,30 @@ Combines both worlds: keeps performance-critical services in kernel space while 
 - **Layered**: Organizes the OS into strict hierarchical layers where each layer only calls the one below it.
 - **Modular**: Uses loadable kernel modules (LKMs) so drivers and file systems can be added or removed at runtime without rebooting.
 
+## Policy vs. Mechanism (Core Design Principle)
+
+One of the most important ideas in operating system design is separating **mechanism** from **policy**:
+
+- **Mechanism** determines *how* to do something (e.g., a hardware timer interrupt that triggers a context switch every `10 ms`).
+- **Policy** determines *what* will be done (e.g., choosing which ready process gets the CPU next, or deciding how long the time slice should be).
+
+Separating the two allows administrators and workloads to change scheduling, memory, or security policies *without* rewriting low-level kernel hardware code.
+
+## Exokernels & Unikernels (Advanced Architectures)
+
+Beyond monolithic, microkernel, and hybrid designs, researchers and cloud engineers also use two minimalist architectures:
+
+- **Exokernel (MIT):** Eliminates high-level abstractions in the kernel altogether. It *securely multiplexes* raw hardware resources (physical frames, disk sectors) directly to user-space library OSs (**libOS**). Apps get extreme performance tailored to their exact data patterns.
+- **Unikernel:** Compiles a single application together with *only* the OS components it actually uses (e.g., one network stack, no shell, no multi-user support) into a single tiny virtual machine image. Boots in milliseconds with a drastically reduced attack surface.
+
+## Why Linux Won Despite Being Monolithic
+
+Tanenbaum famously argued (1992) that microkernels were the future because of better modularity and fault isolation. Linux stayed monolithic, yet won cloud infrastructure anyway, for three practical reasons:
+
+1. **Zero IPC tax on hot paths:** File reads, socket packets, and page faults call kernel functions directly in nanoseconds instead of marshaling messages across user-space servers.
+2. **Loadable Kernel Modules (LKMs):** New drivers and filesystems plug in dynamically without recompiling the core kernel.
+3. **Namespaces + cgroups:** Isolation for applications moved to **containers** in user-managed sandboxes rather than splitting the kernel itself.
+
 ## Key Takeaways
 
 - Monolithic kernels trade isolation for speed; microkernels trade speed for isolation.

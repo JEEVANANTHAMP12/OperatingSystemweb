@@ -32,6 +32,27 @@ A **thread** is the smallest unit of CPU execution inside a process. Multiple th
 - **One-to-One**: Each user thread maps to a kernel thread (used by Linux/Windows).
 - **Many-to-Many**: Multiplexes many user threads onto a pool of kernel threads.
 
+## Four Key Benefits of Multithreading
+
+1. **Responsiveness:** A UI app can run a slow network download or file export on a worker thread while the main thread keeps rendering clicks and animations smoothly.
+2. **Resource Sharing:** Threads share the process's code, heap, and open files automatically—no need to configure pipes or shared-memory segments.
+3. **Economy:** Creating a thread and switching between sibling threads is far cheaper than creating or switching full processes (same page table, no CR3 / TLB flush).
+4. **Scalability:** On a multicore CPU, a single-threaded process can only ever saturate 1 core; a multithreaded process can scale across all available cores simultaneously.
+
+## Multithreading Models Compared
+
+| Model | Mapping | True Multi-Core? | Blocking Syscall Impact | Example |
+| --- | --- | --- | --- | --- |
+| **Many-to-One** | Many user → 1 kernel | No | **Blocks entire process** | Legacy green threads |
+| **One-to-One** | 1 user → 1 kernel | **Yes** | Only the calling thread blocks | Linux (NPTL), Windows, macOS |
+| **Many-to-Many** | Many user → pool of kernel | **Yes** | Scheduler reassigns another thread | Go goroutines (`M:N` runtime), Erlang |
+
+## Real-World Multithreading Pitfalls
+
+- **Data Races & Visibility Bugs:** Two threads modifying shared memory without synchronization corrupt state or observe stale CPU cache values.
+- **Signals in Multithreaded Programs:** Synchronous signals (like `SIGSEGV`) go to the faulting thread; asynchronous signals (like `SIGINT`) are delivered to *one* thread that hasn't blocked them.
+- **Thread-Local Storage (TLS):** Variables like `errno` must be private per thread (`__thread` / `_Thread_local`) so two failing syscalls don't overwrite each other's error code.
+
 ## Key Takeaways
 
 - Threads share heap and files but have private stacks and registers.

@@ -20,6 +20,18 @@ Divides memory into logical variable-sized **segments** (code, stack, data) matc
 
 Paging uses fixed-size blocks (no external fragmentation); segmentation uses variable-size blocks (easier protection/sharing, but external fragmentation).
 
+## Protection & Sharing Advantage of Segmentation
+
+Because segments align with **logical program units** rather than arbitrary 4 KB boundaries, protection attributes map cleanly to programmer intent:
+
+- **Code segment:** `Read + Execute` (shared across multiple instances of the same app).
+- **Constants / read-only data:** `Read only`.
+- **Heap & Stack:** `Read + Write`, `No-Execute`.
+
+## Combined Paged Segmentation (Historical Bridge)
+
+Historically, architectures like **Intel x86 (32-bit)** combined both techniques: the CPU first translated a logical address `<selector, offset>` through the **segment table** into a linear address, then translated that linear address through the **page table** into a physical frame—eliminating external fragmentation while keeping segment-level protection.
+
 ## Key Takeaways
 
 - Segmentation matches logical program structure; paging matches physical hardware.

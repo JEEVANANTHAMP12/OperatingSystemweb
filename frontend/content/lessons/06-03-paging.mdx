@@ -24,6 +24,23 @@ The **Page Table** maps page numbers to frame numbers. A **TLB (Translation Look
 
 Multi-level page tables avoid allocating huge contiguous page tables. Shared pages allow multiple processes to share read-only code (e.g., `libc`).
 
+## Page Table Entry (PTE) Protection & Status Bits
+
+Every entry in a hardware page table stores far more than a physical frame number:
+
+| Bit | Name | Purpose |
+| --- | --- | --- |
+| **P / V** | Present / Valid | `1` = page is in RAM; `0` = not mapped or swapped out (**page fault**) |
+| **R / W** | Read / Write | `0` = read-only (enables **Copy-on-Write** & protects code) |
+| **U / S** | User / Supervisor | `1` = accessible from Ring 3; `0` = kernel-only |
+| **NX / XD** | No-Execute | Blocks executing data/stack memory as instructions (stops shellcode) |
+| **A** | Accessed | Set by CPU on read/write (used by **Clock / LRU approximation**) |
+| **D** | Dirty | Set by CPU on write (tells OS page must be flushed to disk on eviction) |
+
+## Why 64-Bit Systems Need Multi-Level Page Tables
+
+A single flat page table for a `48-bit` virtual address space with `4 KB` pages would hold `2^36` entries × `8 bytes` = **512 GB per process**! Instead, **x86-64 uses 4-level paging (`PGD → P4D → PUD → PMD → PT`, 9 bits per level + 12-bit offset)**—allocating inner page-table pages *only* for virtual address regions the process actually uses.
+
 ## Key Takeaways
 
 - Paging eliminates external fragmentation.

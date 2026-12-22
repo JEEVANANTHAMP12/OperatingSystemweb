@@ -28,6 +28,46 @@ Processes form a tree rooted at `init` / `systemd` (PID 1). Every process has a 
 
 When the OS switches the CPU from Process A to Process B, it saves A's registers and program counter into A's PCB and loads B's saved state from B's PCB. Context switching is pure overhead, so OSs minimize it.
 
+## The `fork()` + `exec()` + `wait()` Pattern (How Every Shell Works)
+
+Why does Unix split process creation into **two** separate calls (`fork()` and `exec()`) instead of one `spawn()` call? Because the tiny window *between* `fork()` and `exec()` lets the shell freely configure the child's environment—redirecting `stdin`/`stdout` with `dup2()`, closing extra file descriptors, changing working directories, or dropping root privileges—without touching the parent shell:
+
+```c
+#include <stdio.h>
+#include <unistd.h>
+#include <sys/wait.h>
+
+int main(void) {
+    pid_t pid = fork();
+    if (pid == 0) {
+        // Child replaces its address space with /bin/ls
+        char *args[] = {"ls", "-la", NULL};
+        execvp("ls", args);
+        perror("execvp failed"); // Runs only if exec fails
+        _exit(127);
+    } else if (pid > 0) {
+        int status = 0;
+        waitpid(pid, &status, 0);
+        if (WIFEXITED(status)) {
+            printf("Child exited with code %d\n", WEXITSTATUS(status));
+        }
+    }
+    return 0;
+}
+```
+
+## Copy-on-Write (`COW`) Optimization
+
+Naively copying a 4 GB process on `fork()`—only for the child to call `exec()` a microsecond later—would be catastrophically wasteful. Modern kernels implement **Copy-on-Write**:
+
+1. `fork()` duplicates only the **PCB** and **page table**, marking all writable pages **read-only** in both parent and child.
+2. Reads proceed immediately from the same shared physical frames at full speed.
+3. The moment either process **writes** to a page, the CPU raises a protection fault; the kernel allocates one new physical frame, copies *only that 4 KB page*, updates the writer's page table to read-write, and resumes.
+
+## Cascading Termination & `vfork()` / `posix_spawn()`
+
+Some operating systems enforce **cascading termination**—killing a parent automatically kills all its children. In Linux, killing a parent instead **re-parents** surviving children to `PID 1` (`systemd`) or the nearest subreaper. Modern libraries also provide `posix_spawn()` to create a process quickly without duplicating huge page tables.
+
 ## Key Takeaways
 
 - fork() duplicates a process; exec() replaces its memory image.

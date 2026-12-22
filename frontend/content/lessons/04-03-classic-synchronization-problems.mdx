@@ -25,6 +25,21 @@ Multiple readers can read simultaneously, but a writer needs exclusive access.
 - **Dining Philosophers**: 5 philosophers, 5 chopsticks—demonstrates deadlock and starvation.
 - **Sleeping Barber**: Models a bounded waiting room with a single server.
 
+## Readers-Writers Variants (Fairness Trade-Offs)
+
+- **First Readers-Writers Problem (Reader-Preference):** No reader waits unless a writer is actively writing. Simple, *but* continuous readers can **starve writers** forever.
+- **Second Readers-Writers Problem (Writer-Preference):** Once a writer waits, no new reader may start until the writer finishes. Protects writers, *but* can **starve readers**.
+- **Fair RW-Lock (FIFO / Turnstile):** Uses a queue/turnstile mutex so both readers and writers are served strictly in arrival order without starvation.
+
+## Real-World Systems Mapping
+
+| Classic Problem | Production OS / Backend Equivalent |
+| --- | --- |
+| **Bounded Buffer (Producer-Consumer)** | Thread pools, Kafka/RabbitMQ queues, pipe buffers, NIC ring buffers |
+| **Readers-Writers** | DNS caches, config maps, database MVCC snapshots, `pthread_rwlock_t` |
+| **Dining Philosophers** | Multi-row DB transactions acquiring locks in inconsistent order |
+| **Sleeping Barber** | Load balancer / web server worker pool with bounded request backlog |
+
 ## Key Takeaways
 
 - Classic problems model real-world concurrency patterns like queues, caches, and resource pools.

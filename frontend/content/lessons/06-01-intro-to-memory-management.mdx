@@ -25,6 +25,22 @@ Registers → L1/L2/L3 Cache → Main Memory (RAM) → SSD/Disk. Faster memory i
 
 Addresses can be bound at **Compile time**, **Load time**, or **Execution time** (used by modern OSs).
 
+## Hardware Protection: Base and Limit Registers
+
+Before paging, hardware enforced simple process isolation using two special CPU registers updated *only* in kernel mode on context switch:
+
+- **Base Register:** Holds the smallest legal physical memory address assigned to the process.
+- **Limit Register:** Holds the size (range) of the process's memory region.
+
+For every memory access, the CPU hardware checks:
+`base <= address < base + limit`
+If out of bounds, the CPU immediately triggers a **protection fault (trap)** to the kernel.
+
+## Dynamic Loading vs. Dynamic Linking
+
+- **Dynamic Loading:** A routine is only loaded from disk into RAM when it is actually called—saving memory for rarely used error handlers or optional features.
+- **Dynamic Linking & Shared Libraries (`.so` / `.dll`):** Instead of copying `libc` into every executable on disk and in RAM, the OS maps **one shared copy** of the library's read-only code pages into many processes simultaneously.
+
 ## Key Takeaways
 
 - The MMU translates logical addresses to physical addresses at runtime.

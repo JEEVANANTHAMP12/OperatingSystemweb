@@ -18,6 +18,13 @@ description: "Contiguous, linked, indexed, and linked indexed allocation."
 - **Linked**: Each block points to the next; no external fragmentation, slow random access.
 - **Indexed**: An index block stores pointers to all data blocks (fast random access).
 
+## Modern Evolution: Extents in `ext4` and `XFS`
+
+Even classic indirect block pointers become bulky for huge multi-gigabyte files (storing millions of individual 4-byte block pointers). Modern filesystems like **`ext4`**, **`XFS`**, and **`NTFS`** use **extents**—a compact descriptor stating:
+`{ logical_start_block, physical_start_block, length_in_blocks }`
+
+A single `12-byte` extent can describe up to **128 MB** of contiguous file data (using 4 KB blocks)—combining the speed of contiguous allocation with the flexibility of indexed allocation.
+
 ## Key Takeaways
 
 - Indexed allocation (used by Unix inodes) supports fast random and sequential access.

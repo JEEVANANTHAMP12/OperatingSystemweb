@@ -31,6 +31,30 @@ Extends multiprogramming by switching between tasks so rapidly (every few millis
 - **Real-Time OS (RTOS)**: Guarantees strict timing deadlines (e.g., medical devices, car airbags, avionics).
 - **Mobile OS**: Optimized for battery life, touch input, and wireless connectivity (Android, iOS).
 
+## Side-by-Side Comparison of OS Families
+
+| OS Type | Primary Goal | Typical Response Time | Interactive? | Classic Examples |
+| --- | --- | --- | --- | --- |
+| **Batch OS** | Maximize job throughput | Minutes to hours | No | Early IBM OS/360 |
+| **Multiprogramming OS** | Keep CPU busy during I/O waits | Seconds | Limited | Classic mainframe OSs |
+| **Time-Sharing (Multitasking)** | Fair, responsive interactive UX | Milliseconds | Yes | Linux, Windows, macOS |
+| **Symmetric Multiprocessor (SMP)** | True parallel execution on shared RAM | Milliseconds | Yes | Modern multicore desktops/servers |
+| **Distributed OS** | Single-system image across nodes | Network-bound (ms) | Yes | Research/cluster OSs, Amoeba |
+| **Hard Real-Time (RTOS)** | Strict deterministic deadlines | Microseconds | Embedded | QNX, VxWorks, FreeRTOS |
+| **Mobile OS** | Power/thermal efficiency + touch UI | Milliseconds | Yes | Android, iOS |
+
+## Symmetric vs. Asymmetric Multiprocessing
+
+- **Asymmetric Multiprocessing (AMP):** One *boss* CPU runs the OS kernel and assigns tasks to *worker* CPUs. Simple to implement, but the boss becomes a bottleneck.
+- **Symmetric Multiprocessing (SMP):** Every CPU core is a peer and can execute both kernel code and user threads independently. Modern kernels (Linux, Windows, macOS) use SMP with fine-grained spinlocks, per-CPU run queues, and cache-affinity scheduling.
+
+## Clustered Systems & High Availability
+
+Unlike SMP (which shares physical RAM on one motherboard), **clustered systems** connect multiple independent servers over a high-speed network or shared storage fabric:
+
+- **Asymmetric Clustering:** One machine stays in *hot-standby* mode, monitoring the active server and taking over instantly on failure (**failover**).
+- **Symmetric Clustering:** All nodes run active applications simultaneously while monitoring each other—delivering both high availability and horizontal throughput.
+
 ## Key Takeaways
 
 - Multiprogramming maximizes CPU utilization; multitasking maximizes responsiveness.

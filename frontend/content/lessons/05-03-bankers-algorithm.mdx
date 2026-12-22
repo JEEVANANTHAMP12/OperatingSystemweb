@@ -20,6 +20,18 @@ A directed graph of processes and resources. If each resource has 1 instance, a 
 
 The **Banker's Algorithm** simulates granting a request and checks if there is still a **safe sequence** of processes that can all finish without deadlocking.
 
+## Resource-Request Algorithm (4 Steps)
+
+When process `P_i` submits a new request vector `Request_i`, the Banker's Algorithm runs four strict checks:
+
+1. **Validate against claim:** If `Request_i <= Max_i - Allocation_i` (`Need_i`), continue; otherwise raise an error (process exceeded its declared maximum).
+2. **Check current availability:** If `Request_i <= Available`, continue; otherwise `P_i` **must wait** because enough resources are not free right now.
+3. **Pretend to allocate (tentative state):**
+   - `Available = Available - Request_i`
+   - `Allocation_i = Allocation_i + Request_i`
+   - `Need_i = Need_i - Request_i`
+4. **Run the Safety Algorithm:** If the resulting state is **safe**, commit the allocation. If **unsafe**, **roll back** step 3 and force `P_i` to wait.
+
 ## Key Takeaways
 
 - Banker's Algorithm avoids deadlock by never entering an unsafe state.

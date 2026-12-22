@@ -20,6 +20,18 @@ Files have metadata (name, size, permissions, timestamps) and support `create`, 
 
 Text, binary, executable, and structured records.
 
+## Access Methods & File Descriptors
+
+Operating systems support three classic file access patterns:
+- **Sequential Access:** Read/write bytes strictly in order from start to finish (logs, streaming media, backups).
+- **Direct / Random Access:** Jump to any byte offset immediately via `lseek(fd, offset, whence)` (databases, VM disk images).
+- **Indexed Access:** Maintain an external index (e.g., B-tree) mapping keys to byte offsets.
+
+When a process calls `open()`, the kernel tracks three linked tables:
+1. **Per-process Open-File Table (File Descriptor Table):** Maps small integers (`0=stdin`, `1=stdout`, `2=stderr`, `3=...`) to system-wide entries.
+2. **System-wide Open-File Table:** Stores the current **read/write offset**, access mode (`O_RDONLY`, `O_RDWR`), and reference count (shared across `fork()`!).
+3. **In-core Inode Table:** Holds the cached inode metadata and block pointers.
+
 ## Key Takeaways
 
 - A file is a named collection of related data stored on secondary storage.

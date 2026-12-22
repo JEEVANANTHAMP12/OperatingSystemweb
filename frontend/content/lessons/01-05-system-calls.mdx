@@ -38,6 +38,44 @@ write(STDOUT_FILENO, buf, n);
 close(fd);
 ```
 
+## Complete Error-Handling Pattern (POSIX `errno`)
+
+Unlike higher-level languages with exceptions, POSIX system calls signal failure by returning **`-1`** (or `MAP_FAILED` / `NULL`) and storing a specific error code in the thread-local variable **`errno`**:
+
+- `EACCES` — Permission denied (e.g., trying to open a root-only file)
+- `ENOENT` — No such file or directory
+- `EINTR` — System call interrupted by a signal (caller should retry!)
+- `ENOMEM` — Out of kernel or virtual memory
+- `EAGAIN` / `EWOULDBLOCK` — Non-blocking I/O would block right now
+
+Always check the return value of every system call in production C code:
+
+```c
+#include <errno.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <unistd.h>
+
+int main(void) {
+    int fd = open("missing.txt", O_RDONLY);
+    if (fd == -1) {
+        // perror() translates thread-local errno into a human-readable message
+        perror("open failed");
+        return 1;
+    }
+    close(fd);
+    return 0;
+}
+```
+
+## Partial Reads & Writes (Why Loops Matter)
+
+`read()` and `write()` are allowed to transfer **fewer bytes than requested**—especially on pipes, sockets, and interrupted calls. A textbook-correct copy helper always loops until all bytes are written or EOF (`0`) is reached.
+
+## System Call Performance & `vDSO`
+
+Because crossing from Ring 3 to Ring 0 saves/restores registers and can trigger cache/branch-predictor overhead (mitigated further against Spectre/Meltdown), calling `gettimeofday()` or `getpid()` millions of times per second would be slow. Linux optimizes read-only calls like `clock_gettime()` using **`vDSO` (virtual Dynamic Shared Object)**—mapping a tiny kernel-maintained read-only page straight into every process's user address space so it runs at pure user-space speed with **zero trap overhead**.
+
 ## Key Takeaways
 
 - System calls safely transition the CPU from User Mode to Kernel Mode.

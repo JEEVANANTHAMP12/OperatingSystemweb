@@ -26,6 +26,23 @@ An integer variable accessed via atomic `wait()` (`P`) and `signal()` (`V`) oper
 
 A **monitor** is a high-level construct that bundles shared data with synchronized methods. **Condition variables** (`wait()`, `signal()`) let threads sleep until a specific condition becomes true.
 
+## Hardware Synchronization Primitives
+
+Software locks are built directly on atomic CPU instructions that execute as a single indivisible memory cycle:
+
+1. **`test_and_set(bool *target)`:** Atomically reads the old value and sets `*target = true`.
+2. **`compare_and_swap(int *ptr, int expected, int desired)`:** Only writes `desired` if `*ptr == expected`, returning the old value. Forms the backbone of both spinlocks and **lock-free data structures**.
+3. **Atomic Counters (`fetch_add`):** Lets threads increment reference counts safely without acquiring a mutex.
+
+## Priority Inversion & Priority Inheritance
+
+A famous real-time bug (which caused the **1997 Mars Pathfinder** to repeatedly reboot!) occurs when:
+1. A **low-priority** thread `L` holds a mutex.
+2. A **high-priority** thread `H` blocks waiting for that mutex.
+3. A **medium-priority** thread `M` preempts `L`, indefinitely starving `H`!
+
+**Fix — Priority Inheritance Protocol:** While `H` waits on `L`'s lock, the OS temporarily boosts `L`'s priority up to `H`'s level so `M` cannot preempt `L`. The instant `L` releases the lock, its priority drops back to normal.
+
 ## Key Takeaways
 
 - Mutexes enforce ownership; semaphores are signaling counters.

@@ -19,6 +19,16 @@ description: "Prevention, avoidance, detection, and recovery."
 3. **Detection**: Allow deadlocks, detect them periodically, and recover.
 4. **Ostrich Algorithm**: Ignore the problem if deadlocks are extremely rare.
 
+## Practical Engineering Checklist Against Deadlocks
+
+In real-world C, Rust, Go, and Java systems, follow these five rules:
+
+1. **Enforce a strict lock hierarchy:** Assign every lock a logical rank (e.g., `Level 1 → Level 2 → Level 3`). Never acquire a lower-numbered lock while holding a higher-numbered one.
+2. **Keep critical sections tiny:** Do *not* perform network calls, disk I/O, or invoke arbitrary user callbacks while holding a mutex.
+3. **Prefer `trylock` with timeout + jittered backoff** when acquiring dynamic sets of locks.
+4. **Use higher-level concurrency primitives:** Channels, message queues, immutable data, or atomic operations reduce lock coupling dramatically.
+5. **Enable deadlock detectors in CI/testing:** Tools like **ThreadSanitizer**, **Helgrind (Valgrind)**, and Linux **`lockdep`** automatically catch lock-order inversions *before* they ship to production.
+
 ## Key Takeaways
 
 - Lock ordering breaks Circular Wait and is the most practical prevention technique.

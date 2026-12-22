@@ -25,6 +25,21 @@ Programs alternate between **CPU bursts** (computing) and **I/O bursts** (waitin
 - **Non-preemptive**: A process keeps the CPU until it finishes or blocks for I/O.
 - **Preemptive**: The OS can interrupt a running process (e.g., when its time slice expires) to give another process a turn.
 
+## Three Levels of Scheduling
+
+Classic OS textbooks distinguish three schedulers operating at completely different timescales:
+
+1. **Long-Term Scheduler (Job Scheduler):** Decides which jobs are admitted from disk into RAM, directly controlling the **degree of multiprogramming**. It aims for a balanced mix of **I/O-bound** and **CPU-bound** processes.
+2. **Medium-Term Scheduler (Swapper):** Temporarily swaps idle or lower-priority processes out of RAM to backing store (disk) to relieve memory pressure, then swaps them back in later.
+3. **Short-Term Scheduler (CPU Scheduler):** Selects which ready process in RAM gets a CPU core next—running every few milliseconds, so it must be blazingly fast (`< 1 µs`).
+
+## CPU-Bound vs. I/O-Bound Processes
+
+- **I/O-bound process:** Spends most of its time waiting for disk, keyboard, or network events, producing *many short CPU bursts* (e.g., text editor, shell, database query handler).
+- **CPU-bound process:** Spends most of its time crunching numbers, producing *a few very long CPU bursts* (e.g., video encoder, compiler, ML training loop).
+
+Good schedulers prioritize I/O-bound jobs so peripherals stay busy and the UI feels instant, while giving CPU-bound jobs steady background progress.
+
 ## Key Takeaways
 
 - Scheduling keeps the CPU utilized and responsive.

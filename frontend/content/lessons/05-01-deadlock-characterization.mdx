@@ -20,6 +20,18 @@ A deadlock can only happen if **all four** hold simultaneously:
 3. **No Preemption**: Resources cannot be forcibly taken away.
 4. **Circular Wait**: A closed chain of processes each waiting for a resource held by the next.
 
+## Resource Allocation Graph (RAG) Rules
+
+A **RAG** is a directed graph `G = (V, E)` with two node types (**Processes** drawn as circles, **Resource types** drawn as rectangles with dots for instances) and two edge types:
+
+- **Request Edge (`P_i → R_j`):** Process `P_i` is waiting for an instance of `R_j`.
+- **Assignment Edge (`R_j → P_i`):** An instance of `R_j` is currently held by `P_i`.
+
+**Key Graph Theorems (*Silberschatz*):**
+1. If the graph has **no cycles**, the system is **guaranteed deadlock-free**.
+2. If the graph has a cycle and every resource has **only 1 instance**, a **deadlock exists**.
+3. If the graph has a cycle and resources have **multiple instances**, a deadlock **may or may not** exist (check whether a process outside the cycle can release an instance to break the wait).
+
 ## Key Takeaways
 
 - Breaking any single one of the four conditions prevents deadlock.

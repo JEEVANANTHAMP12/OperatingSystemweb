@@ -21,6 +21,25 @@ description: "Contention scope (PCS vs SCS) and scheduler activations."
 
 A mechanism where the kernel provides virtual processors (LWPs) to a user-space thread library and sends *upcalls* when threads block or unblock.
 
+## Multicore Scheduling Challenges
+
+Scheduling on a single CPU is straightforward; scheduling on a 16-core or 128-core server introduces three major hardware effects:
+
+1. **Processor Affinity (Soft vs. Hard):** When a thread runs on Core 2, its hot data lives in Core 2's private L1/L2 cache. Migrating it to Core 7 causes cold cache misses.
+   - *Soft affinity:* The OS *tries* to keep the thread on the same core, migrating only when load imbalance is high.
+   - *Hard affinity:* The process explicitly pins itself to specific cores (e.g., `sched_setaffinity()` on Linux).
+2. **Load Balancing:** To prevent one core from sitting idle while another has a backlog, kernels use **push migration** (periodic rebalance task pushes threads off busy cores) and **pull migration** (idle core steals a thread from a busy core).
+3. **NUMA Awareness (Non-Uniform Memory Access):** On multi-socket servers, accessing RAM attached to a *remote* CPU socket is slower than *local* RAM. Schedulers prefer placing threads near their allocated memory pages.
+
+## Real-Time Scheduling Classes (POSIX / Linux)
+
+| Policy | Preemption Model | Time Quantum | Typical Use |
+| --- | --- | --- | --- |
+| `SCHED_OTHER` | Dynamic fair-share (CFS/EEVDF) | Adaptive | Normal apps & services |
+| `SCHED_FIFO` | Strict priority (`1–99`), no time slice | Runs until blocked/yields | Low-latency industrial control |
+| `SCHED_RR` | Strict priority (`1–99`) with round robin | Fixed quantum | Shared real-time workers |
+| `SCHED_DEADLINE` | Earliest Deadline First (EDF) | Budget / Period / Deadline | Robotics, multimedia, RTOS tasks |
+
 ## Key Takeaways
 
 - Kernel-level threads are scheduled using System-Contention Scope (SCS).
