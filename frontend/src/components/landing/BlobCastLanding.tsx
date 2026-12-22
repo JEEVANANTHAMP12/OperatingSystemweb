@@ -1,17 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
-  BarChart3,
   Bookmark,
   BookOpen,
   Check,
-  CheckCircle2,
   ChevronDown,
   ExternalLink,
-  FilePlus,
   FileText,
   GitFork,
-  GitPullRequest,
   Highlighter,
   History,
   Image,
@@ -23,7 +19,6 @@ import {
   Pencil,
   PlusCircle,
   RefreshCw,
-  SquarePen,
   Star,
   SunMoon,
   Users,
@@ -43,7 +38,6 @@ const REPO_API = `https://api.github.com/repos/${GITHUB_REPO}`;
 const CACHE_KEY = "os_learn_contributors_v2";
 const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
 const MIN_FOCUS_REFETCH_MS = 60 * 1000;
-const MAX_VISIBLE_CONTRIBUTORS = 8;
 
 interface Contributor {
   login: string;
@@ -98,14 +92,6 @@ const FALLBACK_RECENT_COMMITS: LatestCommit[] = [
     url: `${GITHUB_URL}/commits/main`,
   },
 ];
-
-const FALLBACK_LATEST_COMMIT: LatestCommit = {
-  sha: "d6796f8",
-  message: "polish(landing,contributing): tighten home open-source alignment",
-  author: "JEEVANANTHAMP12",
-  date: new Date().toISOString(),
-  url: `${GITHUB_URL}/commits/main`,
-};
 
 function formatRelativeTime(isoDate: string): string {
   const ts = Date.parse(isoDate);
@@ -434,29 +420,6 @@ const FEATURE_TOGGLES = [
   },
 ];
 
-const OPEN_SOURCE_ITEMS = [
-  {
-    icon: SquarePen,
-    title: "Fix a mistake",
-    description: "Tap the pencil on any page to suggest a fix.",
-  },
-  {
-    icon: GitPullRequest,
-    title: "Improve a diagram",
-    description: "Redraw a figure so it makes sense the first time.",
-  },
-  {
-    icon: Languages,
-    title: "Translate a lesson",
-    description: "Help someone read it in their own language.",
-  },
-  {
-    icon: FilePlus,
-    title: "Propose a new lesson",
-    description: "Pitch a topic and we'll help you shape it.",
-  },
-];
-
 const FAQ_ITEMS = [
   {
     question: "Can I read on my phone?",
@@ -521,51 +484,6 @@ function GithubIcon({ className }: { className?: string }) {
   );
 }
 
-function ContributorAvatarPill({ contributor }: { contributor: Contributor }) {
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const showFallback = failedSrc === contributor.avatar_url;
-  const initials = contributor.login.slice(0, 2).toUpperCase();
-
-  return (
-    <a
-      href={contributor.html_url}
-      target="_blank"
-      rel="noreferrer"
-      title={`@${contributor.login}`}
-      aria-label={`@${contributor.login}`}
-      className="group relative inline-flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-solid border-[#d6e6d9] bg-[#eef6ef] transition-all duration-150 hover:z-30 hover:-translate-y-0.5 hover:border-[#2fa866] focus-visible:z-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2fa866] sm:size-11"
-    >
-      {showFallback ? (
-        <span className="font-['DM_Mono','JetBrains_Mono',monospace] text-[12px] font-medium text-[#1e7a47]">
-          {initials}
-        </span>
-      ) : (
-        <img
-          src={contributor.avatar_url}
-          alt={contributor.login}
-          width={44}
-          height={44}
-          loading="lazy"
-          decoding="async"
-          onError={() => setFailedSrc(contributor.avatar_url)}
-          className="size-full rounded-full object-cover"
-        />
-      )}
-
-      <span
-        role="tooltip"
-        className="pointer-events-none absolute bottom-full left-1/2 z-40 mb-2 hidden -translate-x-1/2 items-center whitespace-nowrap rounded-[10px] bg-[#1f2a24] px-2.5 py-1 text-center font-['DM_Mono','JetBrains_Mono',monospace] text-[11px] font-medium text-white shadow-lg group-hover:flex group-focus-visible:flex"
-      >
-        @{contributor.login}
-        <span
-          aria-hidden="true"
-          className="absolute left-1/2 top-full -translate-x-1/2 border-4 border-transparent border-t-[#1f2a24]"
-        />
-      </span>
-    </a>
-  );
-}
-
 export function BlobCastLanding() {
   const [selectedQuiz, setSelectedQuiz] = useState<"P1" | "P2" | "P3">("P1");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -576,7 +494,6 @@ export function BlobCastLanding() {
     theme: true,
   });
   const [openFaq, setOpenFaq] = useState<number>(0);
-  const [showAllContributors, setShowAllContributors] = useState<boolean>(false);
 
   const [snapshot, setSnapshot] = useState<ContributorSnapshot>(
     () =>

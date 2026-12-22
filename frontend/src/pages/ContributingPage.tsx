@@ -2,10 +2,8 @@ import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
-  BarChart3,
   BookOpen,
   Check,
-  CheckCircle2,
   Copy,
   ExternalLink,
   FileText,
