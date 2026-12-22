@@ -269,7 +269,7 @@ export function ContributingPage() {
   }, []);
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#fbfdfc] font-['Figtree',system-ui,sans-serif] text-[#17211c]">
+    <div className="flex min-h-dvh flex-col bg-[#eef6ef] font-['Figtree',system-ui,sans-serif] text-[#1f2a24]">
       <header className="sticky top-0 z-40 border-b border-solid border-[#d6e6d9] bg-[#eef6ef]/95 backdrop-blur-sm">
         <div className="mx-auto flex h-[72px] max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link
@@ -306,12 +306,12 @@ export function ContributingPage() {
         <section className="rounded-[24px] border border-solid border-[#d6e6d9] bg-white p-6 shadow-[0_14px_40px_-24px_rgba(23,33,28,0.16)] sm:p-9">
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
             <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 rounded-full bg-[#e3f6ea] px-3.5 py-1.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[11.5px] font-semibold uppercase tracking-wider text-[#157f41]">
+              <div className="inline-flex items-center gap-2 rounded-full bg-[#eef6ef] px-3.5 py-1.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[11.5px] font-semibold uppercase tracking-wider text-[#1e7a47]">
                 <BookOpen className="size-3.5" aria-hidden="true" />
                 <span>Contributor Handbook</span>
               </div>
 
-              <h1 className="mt-4 font-['Gabarito',system-ui,sans-serif] text-[34px] font-extrabold leading-[1.08] tracking-[-0.025em] text-[#17211c] sm:text-[44px]">
+              <h1 className="mt-4 font-['Gabarito',system-ui,sans-serif] text-[34px] font-extrabold leading-[1.08] tracking-[-0.025em] text-[#1f2a24] sm:text-[44px]">
                 Ship your first pull request
               </h1>
 
@@ -327,7 +327,7 @@ export function ContributingPage() {
                 href={`${GITHUB_URL}/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-11 items-center gap-2 rounded-full bg-[#149e4d] px-5 text-[14px] font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-[#118a43]"
+                className="inline-flex h-11 items-center gap-2 rounded-full bg-[#2fa866] px-5 text-[14px] font-bold text-[#0b2414] hover:shadow-md transition-all hover:-translate-y-0.5 hover:bg-[#35b871]"
               >
                 <GitHubIcon className="size-4" />
                 <span>Good first issues</span>
@@ -346,15 +346,15 @@ export function ContributingPage() {
             ].map((s) => (
               <div
                 key={s.step}
-                className="rounded-[16px] border border-solid border-[#e2ebe5] bg-[#f4faf6] px-4 py-3.5"
+                className="rounded-[16px] border border-solid border-[#d6e6d9] bg-[#f6fbf7] px-4 py-3.5"
               >
-                <span className="font-['DM_Mono','JetBrains_Mono',monospace] text-[11px] font-bold text-[#149e4d]">
+                <span className="font-['DM_Mono','JetBrains_Mono',monospace] text-[11px] font-bold text-[#2fa866]">
                   STEP {s.step}
                 </span>
-                <p className="mt-1 text-[14.5px] font-bold text-[#17211c]">
+                <p className="mt-1 text-[14.5px] font-bold text-[#1f2a24]">
                   {s.title}
                 </p>
-                <p className="mt-0.5 text-[12.5px] text-[#5c6d64]">
+                <p className="mt-0.5 text-[12.5px] text-[#5b6b62]">
                   {s.note}
                 </p>
               </div>
@@ -376,7 +376,7 @@ export function ContributingPage() {
               <a
                 key={item.href}
                 href={item.href}
-                className="rounded-full border border-solid border-[#d6e6d9] bg-[#f4faf6] px-3.5 py-1.5 text-[13px] font-semibold text-[#3d4a42] transition-colors hover:border-[#149e4d] hover:bg-[#e3f6ea] hover:text-[#157f41]"
+                className="rounded-full border border-solid border-[#d6e6d9] bg-[#f6fbf7] px-3.5 py-1.5 text-[13px] font-semibold text-[#3d4a42] transition-colors hover:border-[#2fa866] hover:bg-[#eef6ef] hover:text-[#1e7a47]"
               >
                 {item.label}
               </a>
@@ -386,10 +386,10 @@ export function ContributingPage() {
 
         {/* Choose How to Contribute — 4-card row */}
         <section className="mt-8">
-          <h2 className="flex items-center gap-2.5 font-['Gabarito',system-ui,sans-serif] text-[20px] font-bold text-[#17211c]">
+          <h2 className="flex items-center gap-2.5 font-['Gabarito',system-ui,sans-serif] text-[20px] font-bold text-[#1f2a24]">
             <span
               aria-hidden="true"
-              className="inline-block h-5 w-1 rounded-full bg-[#149e4d]"
+              className="inline-block h-5 w-1 rounded-full bg-[#2fa866]"
             />
             <span>Choose how to contribute</span>
           </h2>
@@ -401,24 +401,24 @@ export function ContributingPage() {
                 href={href}
                 target="_blank"
                 rel="noreferrer"
-                className="group relative flex min-h-[118px] items-start gap-3.5 rounded-[18px] border border-solid border-[#e2ebe5] bg-white p-5 shadow-[0_6px_20px_-14px_rgba(23,33,28,0.18)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#149e4d]/50 hover:shadow-[0_14px_30px_-16px_rgba(20,158,77,0.28)]"
+                className="group relative flex min-h-[118px] items-start gap-3.5 rounded-[18px] border border-solid border-[#d6e6d9] bg-white p-5 shadow-[0px_20px_50px_-24px_rgba(31,42,36,0.18)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2fa866]/50 hover:shadow-[0px_24px_54px_-22px_rgba(47,168,102,0.28)] hover:bg-[#f6fbf7]"
               >
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#e6f7ec] text-[#149e4d] transition-colors group-hover:bg-[#149e4d] group-hover:text-white">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#eef6ef] text-[#2fa866] transition-colors group-hover:bg-[#2fa866] group-hover:text-[#0b2414] hover:shadow-md">
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
 
                 <div className="min-w-0 pr-5">
-                  <h3 className="text-[15.5px] font-bold leading-snug text-[#17211c]">
+                  <h3 className="text-[15.5px] font-bold leading-snug text-[#1f2a24]">
                     {title}
                   </h3>
-                  <p className="mt-1 text-[13px] leading-[1.45] text-[#5c6d64]">
+                  <p className="mt-1 text-[13px] leading-[1.45] text-[#5b6b62]">
                     {description}
                   </p>
                 </div>
 
                 <span
                   aria-hidden="true"
-                  className="absolute bottom-3.5 right-3.5 flex size-6 items-center justify-center rounded-full border border-solid border-[#149e4d]/40 text-[#149e4d] transition-all group-hover:translate-x-0.5 group-hover:border-[#149e4d] group-hover:bg-[#e6f7ec]"
+                  className="absolute bottom-3.5 right-3.5 flex size-6 items-center justify-center rounded-full border border-solid border-[#2fa866]/40 text-[#2fa866] transition-all group-hover:translate-x-0.5 group-hover:border-[#2fa866] group-hover:bg-[#eef6ef]"
                 >
                   <ArrowRight className="size-3.5" />
                 </span>
@@ -430,29 +430,29 @@ export function ContributingPage() {
         {/* Bottom Stats & Contributors Row */}
         <section className="mt-6 grid gap-5 lg:grid-cols-2">
           {/* Repository Activity */}
-          <div className="relative overflow-hidden rounded-[20px] border border-solid border-[#e2ebe5] bg-white p-6 shadow-[0_6px_20px_-14px_rgba(23,33,28,0.18)]">
+          <div className="relative overflow-hidden rounded-[20px] border border-solid border-[#d6e6d9] bg-white p-6 shadow-[0px_20px_50px_-24px_rgba(31,42,36,0.18)]">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -right-10 -top-12 h-36 w-52 rounded-full bg-[radial-gradient(circle,rgba(167,243,208,0.55)_0%,transparent_72%)]"
             />
             <div className="relative">
-              <h2 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[18px] font-bold text-[#17211c]">
-                <BarChart3 className="size-5 text-[#149e4d]" aria-hidden="true" />
+              <h2 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[18px] font-bold text-[#1f2a24]">
+                <BarChart3 className="size-5 text-[#2fa866]" aria-hidden="true" />
                 <span>Repository Activity</span>
               </h2>
 
               <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-4">
                 <div>
-                  <p className="font-['Gabarito',system-ui,sans-serif] text-[34px] font-extrabold leading-none tabular-nums text-[#17211c]">
+                  <p className="font-['Gabarito',system-ui,sans-serif] text-[34px] font-extrabold leading-none tabular-nums text-[#1f2a24]">
                     {stats.commits}
                   </p>
-                  <p className="mt-1 text-[13px] font-medium text-[#5c6d64]">
+                  <p className="mt-1 text-[13px] font-medium text-[#5b6b62]">
                     Commits
                   </p>
                 </div>
 
                 {stats.isPublic ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e3f6ea] px-3.5 py-1.5 text-[13px] font-semibold text-[#157f41]">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eef6ef] px-3.5 py-1.5 text-[13px] font-semibold text-[#1e7a47]">
                     <CheckCircle2 className="size-4" aria-hidden="true" />
                     Public Repository
                   </span>
@@ -460,26 +460,26 @@ export function ContributingPage() {
 
                 <div
                   aria-hidden="true"
-                  className="hidden h-10 w-px bg-[#e2ebe5] sm:block"
+                  className="hidden h-10 w-px bg-[#d6e6d9] sm:block"
                 />
 
                 <div className="flex items-center gap-6">
                   <div className="text-center">
-                    <p className="inline-flex items-center gap-1.5 font-['Gabarito',system-ui,sans-serif] text-[20px] font-extrabold leading-none tabular-nums text-[#17211c]">
+                    <p className="inline-flex items-center gap-1.5 font-['Gabarito',system-ui,sans-serif] text-[20px] font-extrabold leading-none tabular-nums text-[#1f2a24]">
                       <Star className="size-4 fill-[#42524a] text-[#42524a]" aria-hidden="true" />
                       {stats.stars}
                     </p>
-                    <p className="mt-1 text-[12.5px] font-medium text-[#5c6d64]">
+                    <p className="mt-1 text-[12.5px] font-medium text-[#5b6b62]">
                       {stats.stars === 1 ? "Star" : "Stars"}
                     </p>
                   </div>
 
                   <div className="text-center">
-                    <p className="inline-flex items-center gap-1.5 font-['Gabarito',system-ui,sans-serif] text-[20px] font-extrabold leading-none tabular-nums text-[#17211c]">
+                    <p className="inline-flex items-center gap-1.5 font-['Gabarito',system-ui,sans-serif] text-[20px] font-extrabold leading-none tabular-nums text-[#1f2a24]">
                       <GitFork className="size-4 text-[#42524a]" aria-hidden="true" />
                       {stats.forks}
                     </p>
-                    <p className="mt-1 text-[12.5px] font-medium text-[#5c6d64]">
+                    <p className="mt-1 text-[12.5px] font-medium text-[#5b6b62]">
                       {stats.forks === 1 ? "Fork" : "Forks"}
                     </p>
                   </div>
@@ -492,28 +492,28 @@ export function ContributingPage() {
                   href={latestCommit.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center justify-between gap-3 rounded-[12px] bg-[#f4faf6] px-3.5 py-2.5 transition-colors hover:bg-[#e3f6ea]"
+                  className="flex items-center justify-between gap-3 rounded-[12px] bg-[#f6fbf7] px-3.5 py-2.5 transition-colors hover:bg-[#eef6ef]"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-[13px] font-semibold text-[#17211c]">
+                    <p className="truncate text-[13px] font-semibold text-[#1f2a24]">
                       {latestCommit.message}
                     </p>
-                    <p className="mt-0.5 text-[12px] text-[#5c6d64]">
+                    <p className="mt-0.5 text-[12px] text-[#5b6b62]">
                       {latestCommit.author} · {formatRelativeTime(latestCommit.date)}
                     </p>
                   </div>
-                  <code className="shrink-0 rounded-md bg-white px-2 py-0.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[11px] font-semibold text-[#157f41] ring-1 ring-[#d6e6d9]">
+                  <code className="shrink-0 rounded-md bg-white px-2 py-0.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[11px] font-semibold text-[#1e7a47] ring-1 ring-[#d6e6d9]">
                     {latestCommit.sha}
                   </code>
                 </a>
 
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[12.5px] font-medium text-[#5c6d64]">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[12.5px] font-medium text-[#5b6b62]">
                   <span>main · TypeScript · Open source</span>
                   <a
                     href={`${GITHUB_URL}/commits/main`}
                     target="_blank"
                     rel="noreferrer"
-                    className="font-semibold text-[#149e4d] hover:underline"
+                    className="font-semibold text-[#2fa866] hover:underline"
                   >
                     View commit history →
                   </a>
@@ -523,9 +523,9 @@ export function ContributingPage() {
           </div>
 
           {/* Meet the Contributors */}
-          <div className="rounded-[20px] border border-solid border-[#e2ebe5] bg-white p-6 shadow-[0_6px_20px_-14px_rgba(23,33,28,0.18)]">
-            <h2 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[18px] font-bold text-[#17211c]">
-              <Users className="size-5 text-[#149e4d]" aria-hidden="true" />
+          <div className="rounded-[20px] border border-solid border-[#d6e6d9] bg-white p-6 shadow-[0px_20px_50px_-24px_rgba(31,42,36,0.18)]">
+            <h2 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[18px] font-bold text-[#1f2a24]">
+              <Users className="size-5 text-[#2fa866]" aria-hidden="true" />
               <span>Meet the Contributors</span>
             </h2>
 
@@ -536,24 +536,24 @@ export function ContributingPage() {
                   href={person.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center justify-between gap-3 rounded-[14px] p-1.5 transition-colors hover:bg-[#f4faf6]"
+                  className="flex items-center justify-between gap-3 rounded-[14px] p-1.5 transition-colors hover:bg-[#f6fbf7]"
                 >
                   <div className="flex min-w-0 items-center gap-3.5">
-                    <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#17211c] text-white">
+                    <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#1f2a24] text-white">
                       <GitHubIcon className="size-6" />
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate font-['Gabarito',system-ui,sans-serif] text-[16px] font-bold text-[#17211c]">
+                      <p className="truncate font-['Gabarito',system-ui,sans-serif] text-[16px] font-bold text-[#1f2a24]">
                         {person.login}
                       </p>
-                      <p className="text-[13px] font-medium text-[#5c6d64]">
+                      <p className="text-[13px] font-medium text-[#5b6b62]">
                         {person.role}
                       </p>
                     </div>
                   </div>
 
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#e3f6ea] px-3.5 py-1.5 text-[12.5px] font-semibold text-[#157f41]">
-                    <Star className="size-3.5 fill-[#149e4d] text-[#149e4d]" aria-hidden="true" />
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#eef6ef] px-3.5 py-1.5 text-[12.5px] font-semibold text-[#1e7a47]">
+                    <Star className="size-3.5 fill-[#2fa866] text-[#2fa866]" aria-hidden="true" />
                     {person.badge}
                   </span>
                 </a>
@@ -564,11 +564,11 @@ export function ContributingPage() {
 
         {/* Detailed Contribution Guide (scroll target for button) */}
         <div id="guide" className="mt-14 scroll-mt-24 space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-solid border-[#e2ebe5] pt-10">
-            <h2 className="flex items-center gap-2.5 font-['Gabarito',system-ui,sans-serif] text-[24px] font-bold text-[#17211c]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-solid border-[#d6e6d9] pt-10">
+            <h2 className="flex items-center gap-2.5 font-['Gabarito',system-ui,sans-serif] text-[24px] font-bold text-[#1f2a24]">
               <span
                 aria-hidden="true"
-                className="inline-block h-6 w-1 rounded-full bg-[#149e4d]"
+                className="inline-block h-6 w-1 rounded-full bg-[#2fa866]"
               />
               <span>Contribution Guide</span>
             </h2>
@@ -576,7 +576,7 @@ export function ContributingPage() {
               href={`${GITHUB_URL}/blob/main/CONTRIBUTING.md`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#149e4d] hover:underline"
+              className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#2fa866] hover:underline"
             >
               <span>Open CONTRIBUTING.md</span>
               <ExternalLink className="size-3.5" aria-hidden="true" />
@@ -585,16 +585,16 @@ export function ContributingPage() {
 
           <section
             id="workflow"
-            className="scroll-mt-24 space-y-4 rounded-[20px] border border-solid border-[#e2ebe5] bg-white p-6 sm:p-8"
+            className="scroll-mt-24 space-y-4 rounded-[20px] border border-solid border-[#d6e6d9] bg-white p-6 sm:p-8"
           >
-            <h3 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[20px] font-bold text-[#17211c]">
-              <GitBranch className="size-5 text-[#149e4d]" aria-hidden="true" />
+            <h3 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[20px] font-bold text-[#1f2a24]">
+              <GitBranch className="size-5 text-[#2fa866]" aria-hidden="true" />
               <span>Branches, commits &amp; pull requests</span>
             </h3>
 
             <div className="grid gap-4 md:grid-cols-2">
-              <div className="rounded-[16px] bg-[#f4faf6] p-4">
-                <p className="text-[14.5px] font-bold text-[#17211c]">
+              <div className="rounded-[16px] bg-[#f6fbf7] p-4">
+                <p className="text-[14.5px] font-bold text-[#1f2a24]">
                   Branch naming
                 </p>
                 <ul className="mt-2 space-y-1.5 text-[13.5px] text-[#3d4a42]">
@@ -623,8 +623,8 @@ export function ContributingPage() {
                 </ul>
               </div>
 
-              <div className="rounded-[16px] bg-[#f4faf6] p-4">
-                <p className="text-[14.5px] font-bold text-[#17211c]">
+              <div className="rounded-[16px] bg-[#f6fbf7] p-4">
+                <p className="text-[14.5px] font-bold text-[#1f2a24]">
                   Pull request checklist
                 </p>
                 <ol className="mt-2 list-decimal space-y-1.5 pl-4 text-[13.5px] text-[#3d4a42]">
@@ -647,14 +647,14 @@ docs: expand contributing guide with local setup steps`}
 
           <section
             id="verify"
-            className="scroll-mt-24 space-y-4 rounded-[20px] border border-solid border-[#e2ebe5] bg-white p-6 sm:p-8"
+            className="scroll-mt-24 space-y-4 rounded-[20px] border border-solid border-[#d6e6d9] bg-white p-6 sm:p-8"
           >
-            <h3 className="font-['Gabarito',system-ui,sans-serif] text-[20px] font-bold text-[#17211c]">
+            <h3 className="font-['Gabarito',system-ui,sans-serif] text-[20px] font-bold text-[#1f2a24]">
               Pre-PR verification
             </h3>
             <p className="text-[15px] text-[#3d4a42]">
               GitHub Actions runs these four checks on every pull request targeting{" "}
-              <code className="rounded bg-[#f4faf6] px-1.5 py-0.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[13px]">
+              <code className="rounded bg-[#f6fbf7] px-1.5 py-0.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[13px]">
                 main
               </code>
               . Run them locally before opening or updating a PR:
@@ -672,8 +672,8 @@ npm run build:all   # Production frontend & backend builds`}
             id="standards"
             className="scroll-mt-24 grid gap-5 md:grid-cols-2"
           >
-            <div className="rounded-[20px] border border-solid border-[#e2ebe5] bg-white p-6 sm:p-7">
-              <h3 className="font-['Gabarito',system-ui,sans-serif] text-[20px] font-bold text-[#17211c]">
+            <div className="rounded-[20px] border border-solid border-[#d6e6d9] bg-white p-6 sm:p-7">
+              <h3 className="font-['Gabarito',system-ui,sans-serif] text-[20px] font-bold text-[#1f2a24]">
                 Code standards
               </h3>
               <ul className="mt-3 list-disc space-y-2 pl-5 text-[14.5px] leading-[23px] text-[#3d4a42]">
@@ -703,10 +703,10 @@ npm run build:all   # Production frontend & backend builds`}
 
             <div
               id="security"
-              className="scroll-mt-24 rounded-[20px] border border-solid border-[#e2ebe5] bg-white p-6 sm:p-7"
+              className="scroll-mt-24 rounded-[20px] border border-solid border-[#d6e6d9] bg-white p-6 sm:p-7"
             >
-              <h3 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[20px] font-bold text-[#17211c]">
-                <ShieldAlert className="size-5 text-[#149e4d]" aria-hidden="true" />
+              <h3 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[20px] font-bold text-[#1f2a24]">
+                <ShieldAlert className="size-5 text-[#2fa866]" aria-hidden="true" />
                 <span>Reporting bugs &amp; security</span>
               </h3>
               <p className="mt-3 text-[14.5px] leading-[24px] text-[#3d4a42]">
@@ -715,7 +715,7 @@ npm run build:all   # Production frontend & backend builds`}
                   href={`${GITHUB_URL}/issues`}
                   target="_blank"
                   rel="noreferrer"
-                  className="font-semibold text-[#157f41] underline underline-offset-2"
+                  className="font-semibold text-[#1e7a47] underline underline-offset-2"
                 >
                   existing issues
                 </a>{" "}
@@ -729,7 +729,7 @@ npm run build:all   # Production frontend & backend builds`}
                   href={`${GITHUB_URL}/blob/main/SECURITY.md`}
                   target="_blank"
                   rel="noreferrer"
-                  className="font-semibold text-[#157f41] underline underline-offset-2"
+                  className="font-semibold text-[#1e7a47] underline underline-offset-2"
                 >
                   SECURITY.md
                 </a>{" "}

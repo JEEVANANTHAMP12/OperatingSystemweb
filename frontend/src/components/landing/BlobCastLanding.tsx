@@ -1317,14 +1317,14 @@ export function BlobCastLanding() {
             />
             <div className="relative grid items-center gap-6 lg:grid-cols-12 lg:gap-10">
               <div className="lg:col-span-6">
-                <div className="inline-flex items-center gap-2 rounded-full bg-[#e3f6ea] px-3.5 py-1.5 font-['Figtree',system-ui,sans-serif] text-[13px] font-semibold text-[#157f41]">
+                <div className="inline-flex items-center gap-2 rounded-full bg-[#eef6ef] px-3.5 py-1.5 font-['Figtree',system-ui,sans-serif] text-[13px] font-semibold text-[#1e7a47]">
                   <GithubIcon className="size-4" />
                   <span>Open Source Learning</span>
                 </div>
 
-                <h2 className="mt-4 font-['Gabarito',system-ui,sans-serif] text-[36px] font-extrabold leading-[1.06] tracking-[-0.03em] text-[#17211c] sm:text-[48px]">
+                <h2 className="mt-4 font-['Gabarito',system-ui,sans-serif] text-[36px] font-extrabold leading-[1.06] tracking-[-0.03em] text-[#1f2a24] sm:text-[48px]">
                   Build better learning,
-                  <span className="block text-[#149e4d]">together.</span>
+                  <span className="block text-[#2fa866]">together.</span>
                 </h2>
 
                 <p className="mt-3.5 max-w-[440px] font-['Figtree',system-ui,sans-serif] text-[16px] leading-[1.55] text-[#42524a] sm:text-[17px]">
@@ -1337,7 +1337,7 @@ export function BlobCastLanding() {
                     href={GITHUB_URL}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex h-11 items-center gap-2 rounded-full bg-[#149e4d] px-6 font-['Figtree',system-ui,sans-serif] text-[14.5px] font-bold text-white shadow-[0_8px_20px_-8px_rgba(20,158,77,0.65)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#118a43]"
+                    className="inline-flex h-11 items-center gap-2 rounded-full bg-[#2fa866] px-6 font-['Figtree',system-ui,sans-serif] text-[14.5px] font-bold text-[#0b2414] hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#35b871]"
                   >
                     <GithubIcon className="size-4" />
                     <span>Explore on GitHub</span>
@@ -1345,7 +1345,7 @@ export function BlobCastLanding() {
                   </a>
                   <Link
                     to="/contributing"
-                    className="inline-flex h-11 items-center gap-2 rounded-full border border-solid border-[#cbd8d0] bg-white px-6 font-['Figtree',system-ui,sans-serif] text-[14.5px] font-semibold text-[#17211c] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#149e4d] hover:text-[#149e4d]"
+                    className="inline-flex h-11 items-center gap-2 rounded-full border-2 border-solid border-[#c4dbc9] bg-white px-6 font-['Figtree',system-ui,sans-serif] text-[14.5px] font-semibold text-[#1f2a24] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2fa866] hover:text-[#2fa866]"
                   >
                     <BookOpen className="size-4" aria-hidden="true" />
                     <span>Contribution Guide</span>
@@ -1366,10 +1366,10 @@ export function BlobCastLanding() {
 
           {/* Choose how to contribute — 4 cards */}
           <div className="mt-8">
-            <h3 className="flex items-center gap-2.5 font-['Gabarito',system-ui,sans-serif] text-[19px] font-bold text-[#17211c]">
+            <h3 className="flex items-center gap-2.5 font-['Gabarito',system-ui,sans-serif] text-[19px] font-bold text-[#1f2a24]">
               <span
                 aria-hidden="true"
-                className="inline-block h-5 w-1 rounded-full bg-[#149e4d]"
+                className="inline-block h-5 w-1 rounded-full bg-[#2fa866]"
               />
               <span>Choose how to contribute</span>
             </h3>
@@ -1406,22 +1406,22 @@ export function BlobCastLanding() {
                   href={href}
                   target="_blank"
                   rel="noreferrer"
-                  className="group relative flex min-h-[112px] items-start gap-3.5 rounded-[18px] border border-solid border-[#e2ebe5] bg-white p-4 shadow-[0_6px_20px_-14px_rgba(23,33,28,0.18)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#149e4d]/50 hover:shadow-[0_14px_30px_-16px_rgba(20,158,77,0.28)] sm:p-5"
+                  className="group relative flex min-h-[112px] items-start gap-3.5 rounded-[18px] border border-solid border-[#d6e6d9] bg-white p-4 shadow-[0px_20px_50px_-24px_rgba(31,42,36,0.18)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2fa866]/50 hover:shadow-[0px_24px_54px_-22px_rgba(47,168,102,0.28)] hover:bg-[#f6fbf7] sm:p-5"
                 >
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#e6f7ec] text-[#149e4d] transition-colors group-hover:bg-[#149e4d] group-hover:text-white">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#eef6ef] text-[#2fa866] transition-colors group-hover:bg-[#2fa866] group-hover:text-[#0b2414]">
                     <Icon className="size-4.5" aria-hidden="true" />
                   </span>
                   <div className="min-w-0 pr-5">
-                    <span className="block font-['Figtree',system-ui,sans-serif] text-[15px] font-bold leading-snug text-[#17211c]">
+                    <span className="block font-['Figtree',system-ui,sans-serif] text-[15px] font-bold leading-snug text-[#1f2a24]">
                       {title}
                     </span>
-                    <span className="mt-1 block font-['Figtree',system-ui,sans-serif] text-[13px] leading-[1.45] text-[#5c6d64]">
+                    <span className="mt-1 block font-['Figtree',system-ui,sans-serif] text-[13px] leading-[1.45] text-[#5b6b62]">
                       {description}
                     </span>
                   </div>
                   <span
                     aria-hidden="true"
-                    className="absolute bottom-3 right-3 flex size-6 items-center justify-center rounded-full border border-solid border-[#149e4d]/40 text-[#149e4d] transition-all group-hover:translate-x-0.5 group-hover:border-[#149e4d] group-hover:bg-[#e6f7ec]"
+                    className="absolute bottom-3 right-3 flex size-6 items-center justify-center rounded-full border border-solid border-[#2fa866]/40 text-[#2fa866] transition-all group-hover:translate-x-0.5 group-hover:border-[#2fa866] group-hover:bg-[#eef6ef]"
                   >
                     <ArrowRight className="size-3.5" />
                   </span>
@@ -1433,15 +1433,15 @@ export function BlobCastLanding() {
           {/* Bottom 2-column Row: Repository Activity + Meet the Contributors */}
           <div className="mt-5 grid gap-5 lg:grid-cols-2">
             {/* Repository Activity */}
-            <div className="relative overflow-hidden rounded-[20px] border border-solid border-[#e2ebe5] bg-white p-6 shadow-[0_6px_20px_-14px_rgba(23,33,28,0.18)]">
+            <div className="relative overflow-hidden rounded-[20px] border border-solid border-[#d6e6d9] bg-white p-6 shadow-[0px_20px_50px_-24px_rgba(31,42,36,0.18)]">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute -right-10 -top-12 h-36 w-52 rounded-full bg-[radial-gradient(circle,rgba(167,243,208,0.55)_0%,transparent_72%)]"
               />
               <div className="relative">
                 <div className="flex items-center justify-between gap-3">
-                  <h3 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[18px] font-bold text-[#17211c]">
-                    <BarChart3 className="size-5 text-[#149e4d]" aria-hidden="true" />
+                  <h3 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[18px] font-bold text-[#1f2a24]">
+                    <BarChart3 className="size-5 text-[#2fa866]" aria-hidden="true" />
                     <span>Repository Activity</span>
                   </h3>
                   <button
@@ -1450,7 +1450,7 @@ export function BlobCastLanding() {
                     disabled={isRefreshing}
                     aria-label="Refresh repository stats"
                     title="Refresh from GitHub"
-                    className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-solid border-[#d6e6d9] bg-white text-[#5b6b62] transition-colors hover:border-[#149e4d] hover:text-[#17211c] disabled:opacity-50"
+                    className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-solid border-[#d6e6d9] bg-white text-[#5b6b62] transition-colors hover:border-[#2fa866] hover:text-[#1f2a24] disabled:opacity-50"
                   >
                     <RefreshCw
                       className={cn("size-3.5", isRefreshing && "animate-spin")}
@@ -1460,22 +1460,22 @@ export function BlobCastLanding() {
 
                 <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-4">
                   <a href={`${GITHUB_URL}/commits`} target="_blank" rel="noreferrer">
-                    <p className="font-['Gabarito',system-ui,sans-serif] text-[34px] font-extrabold leading-none tabular-nums text-[#17211c]">
+                    <p className="font-['Gabarito',system-ui,sans-serif] text-[34px] font-extrabold leading-none tabular-nums text-[#1f2a24]">
                       {totalCommits.toLocaleString()}
                     </p>
-                    <p className="mt-1 font-['Figtree',system-ui,sans-serif] text-[13px] font-medium text-[#5c6d64]">
+                    <p className="mt-1 font-['Figtree',system-ui,sans-serif] text-[13px] font-medium text-[#5b6b62]">
                       Commits
                     </p>
                   </a>
 
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e3f6ea] px-3.5 py-1.5 font-['Figtree',system-ui,sans-serif] text-[13px] font-semibold text-[#157f41]">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eef6ef] px-3.5 py-1.5 font-['Figtree',system-ui,sans-serif] text-[13px] font-semibold text-[#1e7a47]">
                     <CheckCircle2 className="size-4" aria-hidden="true" />
                     Public Repository
                   </span>
 
                   <div
                     aria-hidden="true"
-                    className="hidden h-10 w-px bg-[#e2ebe5] sm:block"
+                    className="hidden h-10 w-px bg-[#d6e6d9] sm:block"
                   />
 
                   <div className="flex items-center gap-6">
@@ -1485,11 +1485,11 @@ export function BlobCastLanding() {
                       rel="noreferrer"
                       className="text-center"
                     >
-                      <p className="inline-flex items-center gap-1.5 font-['Gabarito',system-ui,sans-serif] text-[20px] font-extrabold leading-none tabular-nums text-[#17211c]">
+                      <p className="inline-flex items-center gap-1.5 font-['Gabarito',system-ui,sans-serif] text-[20px] font-extrabold leading-none tabular-nums text-[#1f2a24]">
                         <Star className="size-4 fill-[#42524a] text-[#42524a]" aria-hidden="true" />
                         {repoStats ? repoStats.stargazers_count.toLocaleString() : 1}
                       </p>
-                      <p className="mt-1 font-['Figtree',system-ui,sans-serif] text-[12.5px] font-medium text-[#5c6d64]">
+                      <p className="mt-1 font-['Figtree',system-ui,sans-serif] text-[12.5px] font-medium text-[#5b6b62]">
                         {(repoStats?.stargazers_count ?? 1) === 1 ? "Star" : "Stars"}
                       </p>
                     </a>
@@ -1500,11 +1500,11 @@ export function BlobCastLanding() {
                       rel="noreferrer"
                       className="text-center"
                     >
-                      <p className="inline-flex items-center gap-1.5 font-['Gabarito',system-ui,sans-serif] text-[20px] font-extrabold leading-none tabular-nums text-[#17211c]">
+                      <p className="inline-flex items-center gap-1.5 font-['Gabarito',system-ui,sans-serif] text-[20px] font-extrabold leading-none tabular-nums text-[#1f2a24]">
                         <GitFork className="size-4 text-[#42524a]" aria-hidden="true" />
                         {repoStats ? repoStats.forks_count.toLocaleString() : 0}
                       </p>
-                      <p className="mt-1 font-['Figtree',system-ui,sans-serif] text-[12.5px] font-medium text-[#5c6d64]">
+                      <p className="mt-1 font-['Figtree',system-ui,sans-serif] text-[12.5px] font-medium text-[#5b6b62]">
                         {(repoStats?.forks_count ?? 0) === 1 ? "Fork" : "Forks"}
                       </p>
                     </a>
@@ -1517,28 +1517,28 @@ export function BlobCastLanding() {
                     href={latestCommit.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex items-center justify-between gap-3 rounded-[12px] bg-[#f4faf6] px-3.5 py-2.5 transition-colors hover:bg-[#e3f6ea]"
+                    className="flex items-center justify-between gap-3 rounded-[12px] bg-[#f6fbf7] px-3.5 py-2.5 transition-colors hover:bg-[#eef6ef]"
                   >
                     <div className="min-w-0">
-                      <p className="truncate font-['Figtree',system-ui,sans-serif] text-[13px] font-semibold text-[#17211c]">
+                      <p className="truncate font-['Figtree',system-ui,sans-serif] text-[13px] font-semibold text-[#1f2a24]">
                         {latestCommit.message}
                       </p>
-                      <p className="mt-0.5 font-['Figtree',system-ui,sans-serif] text-[12px] text-[#5c6d64]">
+                      <p className="mt-0.5 font-['Figtree',system-ui,sans-serif] text-[12px] text-[#5b6b62]">
                         {latestCommit.author} · {formatRelativeTime(latestCommit.date)}
                       </p>
                     </div>
-                    <code className="shrink-0 rounded-md bg-white px-2 py-0.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[11px] font-semibold text-[#157f41] ring-1 ring-[#d6e6d9]">
+                    <code className="shrink-0 rounded-md bg-white px-2 py-0.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[11px] font-semibold text-[#1e7a47] ring-1 ring-[#d6e6d9]">
                       {latestCommit.sha}
                     </code>
                   </a>
 
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 font-['Figtree',system-ui,sans-serif] text-[12.5px] font-medium text-[#5c6d64]">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 font-['Figtree',system-ui,sans-serif] text-[12.5px] font-medium text-[#5b6b62]">
                     <span>main · TypeScript · Open source</span>
                     <a
                       href={`${GITHUB_URL}/commits/main`}
                       target="_blank"
                       rel="noreferrer"
-                      className="font-semibold text-[#149e4d] hover:underline"
+                      className="font-semibold text-[#2fa866] hover:underline"
                     >
                       View commit history →
                     </a>
@@ -1548,17 +1548,17 @@ export function BlobCastLanding() {
             </div>
 
             {/* Meet the Contributors */}
-            <div className="rounded-[20px] border border-solid border-[#e2ebe5] bg-white p-6 shadow-[0_6px_20px_-14px_rgba(23,33,28,0.18)]">
+            <div className="rounded-[20px] border border-solid border-[#d6e6d9] bg-white p-6 shadow-[0px_20px_50px_-24px_rgba(31,42,36,0.18)]">
               <div className="flex items-center justify-between gap-3">
-                <h3 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[18px] font-bold text-[#17211c]">
-                  <Users className="size-5 text-[#149e4d]" aria-hidden="true" />
+                <h3 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[18px] font-bold text-[#1f2a24]">
+                  <Users className="size-5 text-[#2fa866]" aria-hidden="true" />
                   <span>Meet the Contributors</span>
                 </h3>
                 {contributors.length > 3 ? (
                   <button
                     type="button"
                     onClick={() => setShowAllContributors((prev) => !prev)}
-                    className="cursor-pointer font-['Figtree',system-ui,sans-serif] text-[12.5px] font-semibold text-[#149e4d] hover:underline"
+                    className="cursor-pointer font-['Figtree',system-ui,sans-serif] text-[12.5px] font-semibold text-[#2fa866] hover:underline"
                   >
                     {showAllContributors
                       ? "Show less"
@@ -1579,25 +1579,25 @@ export function BlobCastLanding() {
                       href={person.html_url}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex items-center justify-between gap-3 rounded-[14px] p-1.5 transition-colors hover:bg-[#f4faf6]"
+                      className="flex items-center justify-between gap-3 rounded-[14px] p-1.5 transition-colors hover:bg-[#f6fbf7]"
                     >
                       <div className="flex min-w-0 items-center gap-3.5">
-                        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#17211c] text-white">
+                        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#1f2a24] text-white">
                           <GithubIcon className="size-5" />
                         </span>
                         <div className="min-w-0">
-                          <p className="truncate font-['Gabarito',system-ui,sans-serif] text-[15.5px] font-bold text-[#17211c]">
+                          <p className="truncate font-['Gabarito',system-ui,sans-serif] text-[15.5px] font-bold text-[#1f2a24]">
                             {person.login}
                           </p>
-                          <p className="font-['Figtree',system-ui,sans-serif] text-[12.5px] font-medium text-[#5c6d64]">
+                          <p className="font-['Figtree',system-ui,sans-serif] text-[12.5px] font-medium text-[#5b6b62]">
                             {isOwner
                               ? "Repository Owner"
                               : `${person.contributions} ${person.contributions === 1 ? "contribution" : "contributions"}`}
                           </p>
                         </div>
                       </div>
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#e3f6ea] px-3 py-1 font-['Figtree',system-ui,sans-serif] text-[12px] font-semibold text-[#157f41]">
-                        <Star className="size-3 fill-[#149e4d] text-[#149e4d]" aria-hidden="true" />
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#eef6ef] px-3 py-1 font-['Figtree',system-ui,sans-serif] text-[12px] font-semibold text-[#1e7a47]">
+                        <Star className="size-3 fill-[#2fa866] text-[#2fa866]" aria-hidden="true" />
                         {isOwner ? "Maintainer" : "Contributor"}
                       </span>
                     </a>
