@@ -56,10 +56,68 @@ interface RepoStats {
   open_issues_count: number;
 }
 
+interface LatestCommit {
+  sha: string;
+  message: string;
+  author: string;
+  date: string;
+  url: string;
+}
+
 interface ContributorSnapshot {
   contributors: Contributor[];
   repoStats: RepoStats | null;
+  latestCommit?: LatestCommit | null;
   fetchedAt: number;
+}
+
+const FALLBACK_LATEST_COMMIT: LatestCommit = {
+  sha: "d6796f8",
+  message: "polish(landing,contributing): tighten home open-source alignment",
+  author: "JEEVANANTHAMP12",
+  date: new Date().toISOString(),
+  url: `${GITHUB_URL}/commits/main`,
+};
+
+function formatRelativeTime(isoDate: string): string {
+  const ts = Date.parse(isoDate);
+  if (!Number.isFinite(ts)) return "recently";
+  const diffMin = Math.max(0, Math.floor((Date.now() - ts) / 60_000));
+  if (diffMin < 1) return "just now";
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay < 30) return `${diffDay}d ago`;
+  return `${Math.floor(diffDay / 30)}mo ago`;
+}
+
+function parseLatestCommit(raw: unknown): LatestCommit | null {
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+  const item = raw[0] as {
+    sha?: unknown;
+    html_url?: unknown;
+    commit?: { message?: unknown; author?: { name?: unknown; date?: unknown } };
+    author?: { login?: unknown } | null;
+  };
+  if (typeof item.sha !== "string" || !item.sha) return null;
+  const rawMessage =
+    typeof item.commit?.message === "string" ? item.commit.message : "";
+  const firstLine = rawMessage.split("\n")[0]?.trim() || "Updated repository";
+  const author =
+    (typeof item.author?.login === "string" && item.author.login) ||
+    (typeof item.commit?.author?.name === "string" && item.commit.author.name) ||
+    "contributor";
+  const date =
+    typeof item.commit?.author?.date === "string"
+      ? item.commit.author.date
+      : "";
+  const url =
+    typeof item.html_url === "string" &&
+    isHttpsUrl(item.html_url, ["github.com", "www.github.com"])
+      ? item.html_url
+      : `${GITHUB_URL}/commits/main`;
+  return { sha: item.sha.slice(0, 7), message: firstLine, author, date, url };
 }
 
 const FALLBACK_CONTRIBUTORS: Contributor[] = [
@@ -191,9 +249,12 @@ async function fetchGitHubSnapshot(): Promise<Partial<ContributorSnapshot> | nul
   inflightSnapshotFetch = (async () => {
     try {
       const headers = { Accept: "application/vnd.github+json" };
-      const [contributorsRes, repoRes] = await Promise.allSettled([
+      const [contributorsRes, repoRes, commitsRes] = await Promise.allSettled([
         fetch(CONTRIBUTORS_API, { headers }),
         fetch(REPO_API, { headers }),
+        fetch(`https://api.github.com/repos/${GITHUB_REPO}/commits?per_page=1`, {
+          headers,
+        }),
       ]);
 
       let contributors: Contributor[] | undefined;
@@ -214,13 +275,23 @@ async function fetchGitHubSnapshot(): Promise<Partial<ContributorSnapshot> | nul
         }
       }
 
-      if (!contributors && !repoStats) {
+      let latestCommit: LatestCommit | null | undefined;
+      if (commitsRes.status === "fulfilled" && commitsRes.value.ok) {
+        const rawCommits = (await commitsRes.value.json()) as unknown;
+        const parsedCommit = parseLatestCommit(rawCommits);
+        if (parsedCommit) {
+          latestCommit = parsedCommit;
+        }
+      }
+
+      if (!contributors && !repoStats && !latestCommit) {
         return null;
       }
 
       return {
         ...(contributors ? { contributors } : {}),
         ...(repoStats ? { repoStats } : {}),
+        ...(latestCommit ? { latestCommit } : {}),
         fetchedAt: Date.now(),
       };
     } catch {
@@ -479,6 +550,7 @@ export function BlobCastLanding() {
   const isMountedRef = useRef<boolean>(true);
   const lastFetchedRef = useRef<number>(snapshot.fetchedAt);
   const { contributors, repoStats } = snapshot;
+  const latestCommit = snapshot.latestCommit ?? FALLBACK_LATEST_COMMIT;
 
   const syncFromGitHub = useCallback(async () => {
     setIsRefreshing(true);
@@ -494,6 +566,7 @@ export function BlobCastLanding() {
     setSnapshot((prev) => ({
       contributors: result.contributors ?? prev.contributors,
       repoStats: result.repoStats ?? prev.repoStats,
+      latestCommit: result.latestCommit ?? prev.latestCommit,
       fetchedAt: now,
     }));
   }, []);
@@ -1434,6 +1507,40 @@ export function BlobCastLanding() {
                       <p className="mt-1 font-['Figtree',system-ui,sans-serif] text-[12.5px] font-medium text-[#5c6d64]">
                         {(repoStats?.forks_count ?? 0) === 1 ? "Fork" : "Forks"}
                       </p>
+                    </a>
+                  </div>
+                </div>
+
+                {/* Latest commit & repo metadata strip (Option A) */}
+                <div className="mt-5 border-t border-solid border-[#e6efe8] pt-4">
+                  <a
+                    href={latestCommit.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center justify-between gap-3 rounded-[12px] bg-[#f4faf6] px-3.5 py-2.5 transition-colors hover:bg-[#e3f6ea]"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-['Figtree',system-ui,sans-serif] text-[13px] font-semibold text-[#17211c]">
+                        {latestCommit.message}
+                      </p>
+                      <p className="mt-0.5 font-['Figtree',system-ui,sans-serif] text-[12px] text-[#5c6d64]">
+                        {latestCommit.author} · {formatRelativeTime(latestCommit.date)}
+                      </p>
+                    </div>
+                    <code className="shrink-0 rounded-md bg-white px-2 py-0.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[11px] font-semibold text-[#157f41] ring-1 ring-[#d6e6d9]">
+                      {latestCommit.sha}
+                    </code>
+                  </a>
+
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 font-['Figtree',system-ui,sans-serif] text-[12.5px] font-medium text-[#5c6d64]">
+                    <span>main · TypeScript · Open source</span>
+                    <a
+                      href={`${GITHUB_URL}/commits/main`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-semibold text-[#149e4d] hover:underline"
+                    >
+                      View commit history →
                     </a>
                   </div>
                 </div>

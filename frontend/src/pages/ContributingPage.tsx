@@ -73,6 +73,35 @@ type RepoStats = {
   isPublic: boolean;
 };
 
+type LatestCommit = {
+  sha: string;
+  message: string;
+  author: string;
+  date: string;
+  url: string;
+};
+
+const FALLBACK_LATEST_COMMIT: LatestCommit = {
+  sha: "d6796f8",
+  message: "polish(landing,contributing): tighten home open-source alignment",
+  author: GITHUB_OWNER,
+  date: new Date().toISOString(),
+  url: `${GITHUB_URL}/commits/main`,
+};
+
+function formatRelativeTime(isoDate: string): string {
+  const ts = Date.parse(isoDate);
+  if (!Number.isFinite(ts)) return "recently";
+  const diffMin = Math.max(0, Math.floor((Date.now() - ts) / 60_000));
+  if (diffMin < 1) return "just now";
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay < 30) return `${diffDay}d ago`;
+  return `${Math.floor(diffDay / 30)}mo ago`;
+}
+
 type ContributorItem = {
   login: string;
   role: string;
@@ -145,6 +174,9 @@ export function ContributingPage() {
   const [contributors, setContributors] = useState<ContributorItem[]>(
     FALLBACK_CONTRIBUTORS,
   );
+  const [latestCommit, setLatestCommit] = useState<LatestCommit>(
+    FALLBACK_LATEST_COMMIT,
+  );
 
   useEffect(() => {
     let active = true;
@@ -169,6 +201,22 @@ export function ContributingPage() {
           const match = link.match(/[?&]page=(\d+)>;\s*rel="last"/i);
           if (match) {
             nextCommits = Number.parseInt(match[1], 10);
+          }
+          const list = (await commitsRes.json()) as Array<{
+            sha?: string;
+            html_url?: string;
+            commit?: { message?: string; author?: { name?: string; date?: string } };
+            author?: { login?: string } | null;
+          }>;
+          const top = Array.isArray(list) ? list[0] : undefined;
+          if (top?.sha) {
+            setLatestCommit({
+              sha: top.sha.slice(0, 7),
+              message: top.commit?.message?.split("\n")[0]?.trim() || "Updated repository",
+              author: top.author?.login || top.commit?.author?.name || GITHUB_OWNER,
+              date: top.commit?.author?.date || "",
+              url: top.html_url || `${GITHUB_URL}/commits/main`,
+            });
           }
         }
 
@@ -435,6 +483,40 @@ export function ContributingPage() {
                       {stats.forks === 1 ? "Fork" : "Forks"}
                     </p>
                   </div>
+                </div>
+              </div>
+
+              {/* Latest commit & repo metadata strip (Option A) */}
+              <div className="mt-5 border-t border-solid border-[#e6efe8] pt-4">
+                <a
+                  href={latestCommit.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-between gap-3 rounded-[12px] bg-[#f4faf6] px-3.5 py-2.5 transition-colors hover:bg-[#e3f6ea]"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-[13px] font-semibold text-[#17211c]">
+                      {latestCommit.message}
+                    </p>
+                    <p className="mt-0.5 text-[12px] text-[#5c6d64]">
+                      {latestCommit.author} · {formatRelativeTime(latestCommit.date)}
+                    </p>
+                  </div>
+                  <code className="shrink-0 rounded-md bg-white px-2 py-0.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[11px] font-semibold text-[#157f41] ring-1 ring-[#d6e6d9]">
+                    {latestCommit.sha}
+                  </code>
+                </a>
+
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[12.5px] font-medium text-[#5c6d64]">
+                  <span>main · TypeScript · Open source</span>
+                  <a
+                    href={`${GITHUB_URL}/commits/main`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold text-[#149e4d] hover:underline"
+                  >
+                    View commit history →
+                  </a>
                 </div>
               </div>
             </div>
