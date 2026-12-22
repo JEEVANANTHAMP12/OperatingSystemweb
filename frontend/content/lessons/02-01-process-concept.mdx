@@ -8,31 +8,28 @@ level: "Beginner"
 description: "What a process is, process vs program, PCB, and the 5-state process lifecycle."
 ---
 
-## Teacher's Brief (Start Here)
+A **process** is a program in execution: a passive executable file sitting on disk becomes an active entity with a program counter, registers, stack, heap, and data section once the operating system loads it into memory. The distinction is worth holding onto for the rest of this module, and so is the data structure the kernel keeps for every one of them.
 
-> A **program** is a recipe sitting in a cookbook. A **process** is a chef actively cooking that recipe—with their own counter (memory), bookmark (program counter), and notes (registers). Two chefs can cook the same recipe at the same time as two separate processes.
+## Process or Program?
 
-## What is a Process?
+A **program** is passive and static, an executable file on disk; a process is active and dynamic, an instance in memory with its own state and resources, and one program can have many running processes at the same time. The contrast is easiest to picture with a recipe: the program is a recipe sitting in a cookbook, while the process is a chef actively cooking it, with their own counter (memory), bookmark (program counter), and notes (registers). Two chefs can cook the same recipe at the same time as two separate processes.
 
-A **process** is a program in execution. While a program is a passive file sitting on disk, a process is active—it has a program counter, registers, stack, heap, and open files.
+## The Process Control Block
 
-## Process vs Program
+The kernel tracks every process using a **process control block (PCB)** containing:
 
-- **Program**: Passive, static executable on disk.
-- **Process**: Active, dynamic instance in memory with its own state and resources. One program can have many running processes.
-
-## Process Control Block (PCB)
-
-The kernel tracks every process using a **PCB** containing:
 - Process ID (PID)
 - Current state (Ready, Running, etc.)
 - CPU registers & Program Counter
 - Memory limits / page table pointer
 - Open file descriptors
 
+Because the PCB holds everything the CPU needs to resume a process, it is also what a **context switch** manipulates: saving the state (PCB) of the currently running process and restoring the state of the next scheduled process.
+
 ## Process State Diagram
 
-A process moves through five primary states:
+A process moves through five primary states, which form the chain `New -> Ready -> Running -> Waiting (Blocked) -> Terminated`:
+
 1. **New**: Being created.
 2. **Ready**: Waiting in the ready queue for a CPU core.
 3. **Running**: Actively executing instructions on the CPU.
@@ -51,9 +48,9 @@ Every process sees a private virtual address space divided into five classic seg
 | **Heap** | Dynamic memory (`malloc` / `new`) | Grows **upward** (higher addresses) | Read + Write (`RW-`) |
 | **Stack** | Function call frames, local vars, return addresses | Grows **downward** (lower addresses) | Read + Write (`RW-`) |
 
-The unmapped gap between the heap and stack allows both to grow dynamically without colliding—and leaves a guard page to trap stack overflows with `SIGSEGV`.
+The unmapped gap between the heap and stack allows both to grow dynamically without colliding, and leaves a guard page to trap stack overflows with `SIGSEGV`.
 
-## Scheduling Queues & the Degree of Multiprogramming
+## Scheduling Queues and the Degree of Multiprogramming
 
 To manage hundreds of concurrent processes, the kernel links PCBs into multiple queues:
 
@@ -61,29 +58,19 @@ To manage hundreds of concurrent processes, the kernel links PCBs into multiple 
 - **Ready Queue:** Processes residing in RAM waiting for a CPU core (often implemented as a red-black tree in Linux CFS or priority arrays in real-time schedulers).
 - **Device / Wait Queues:** Separate queues for each I/O device or synchronization primitive (disk, socket, mutex).
 
-The **degree of multiprogramming** is the number of processes kept simultaneously in memory. Increasing it improves CPU utilization up to a point—beyond which RAM runs short and thrashing begins.
+The **degree of multiprogramming** is the number of processes kept simultaneously in memory. Increasing it improves CPU utilization up to a point, beyond which RAM runs short and thrashing begins.
 
-## Key Takeaways
+## Processes and Threads at a Glance
 
-- A program is passive; a process is an active execution instance.
-- The PCB is the kernel's data structure for everything about a process.
-- Processes transition between New, Ready, Running, Waiting, and Terminated.
+The same PCB view lets us compare a process with the threads it will contain, a distinction the next two lessons develop:
 
-
-## Official Study Notes & Exam Reference
-
-> **Textbook Reference:** A **process** is a program in execution—an active entity with a program counter, registers, stack, heap, and data section—whereas a **program** is a passive executable file on disk.
-
-### Process Control Block (PCB) & Thread Comparison
 | Aspect | Process | Thread |
 | --- | --- | --- |
 | **Address Space** | Isolated virtual address space | Shares code, data, and open files with sibling threads |
 | **Context Switch Cost** | High (TLB flush, page table switch) | Low (only registers, PC, and stack pointer) |
 | **Communication** | Requires IPC (Pipes, Shared Memory, Sockets) | Direct via shared process memory (requires synchronization) |
 
-### Key Exam & Interview Points
-- **5-State Process Model:** `New -> Ready -> Running -> Waiting (Blocked) -> Terminated`.
-- **Context Switch:** Saving the state (PCB) of the currently running process and restoring the state of the next scheduled process.
+In short, a program is passive while a process is an active execution instance, the PCB is the kernel's data structure for everything about that process, and processes transition between New, Ready, Running, Waiting, and Terminated as work arrives and completes.
 
 ## Hands-On Practice
 

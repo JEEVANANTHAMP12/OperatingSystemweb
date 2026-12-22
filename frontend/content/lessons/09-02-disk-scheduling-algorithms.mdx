@@ -8,37 +8,26 @@ level: "Intermediate"
 description: "FCFS, SSTF, SCAN, C-SCAN, LOOK, and C-LOOK."
 ---
 
-## Teacher's Brief (Start Here)
+Disk scheduling algorithms determine the order in which a disk head services pending requests, trading arrival order for shorter movement. On a spinning platter it is an elevator problem: FCFS runs up and down in arrival order, SSTF stops at the nearest floor, and SCAN and LOOK sweep up and turn around. Secondary storage and the I/O subsystem manage mechanical and solid-state latencies and device diversity through standardized driver interfaces and scheduling.
 
-> Disk scheduling is just an **elevator problem**. **FCFS** runs up and down randomly in request order (exhausting!). **SSTF** always stops at the nearest floor (fast, but top-floor riders wait forever). **SCAN/LOOK** sweeps smoothly up to the highest requested floor, then turns around.
+## FCFS, SSTF, and the Elevator Family
 
-## Algorithms
+**FCFS (First-Come, First-Served)** services requests in arrival order. Alternating requests between low and high tracks then drag the arm across the full diameter every time.
 
-- **FCFS**: Services requests in arrival order.
-- **SSTF**: Picks closest track (can starve distant tracks).
-- **SCAN (Elevator)**: Sweeps back and forth across the disk.
-- **C-SCAN / LOOK / C-LOOK**: Variants that provide more uniform wait times.
+**SSTF (Shortest Seek Time First)** picks the track closest to the current head position. Head movement drops sharply, yet a distant request can be postponed indefinitely while nearer work arrives, so distant tracks starve.
 
-## Why SSDs Don't Need Elevator Scheduling
+**SCAN**, the elevator algorithm, sweeps back and forth across the disk, servicing every request it passes in each direction. **C-SCAN** sweeps only one way, then jumps back to the start, giving more uniform wait times. **LOOK** reverses at the *last requested track* rather than driving to the physical edge (`0` or `199`), and **C-LOOK** applies the same shortcut to C-SCAN. SCAN and LOOK therefore minimize head movement while avoiding starvation.
 
-Traditional disk scheduling (`SSTF`, `SCAN`, `C-SCAN`, `LOOK`) exists purely to minimize **mechanical arm movement** on spinning platters. Because SSDs have no moving parts and roughly uniform random-access latency across all logical block addresses, Linux defaults NVMe drives to the **`none` (noop)** or lightweight **`mq-deadline`** scheduler—focusing on low CPU overhead, fairness, and write-merging instead of seek distance.
-
-## Key Takeaways
-
-- SCAN and LOOK minimize head movement while avoiding starvation.
-
-
-## Official Study Notes & Exam Reference
-
-> **Textbook Reference:** Secondary storage and I/O subsystems manage mechanical/solid-state latencies and device diversity through standardized driver interfaces and scheduling.
-
-### Disk Scheduling Algorithms
 | Algorithm | Movement Pattern | Starvation? |
 | --- | --- | --- |
 | **FCFS** | Services requests in arrival order | No |
 | **SSTF** | Shortest Seek Time First (nearest track) | Yes |
 | **SCAN (Elevator)** | Sweeps end-to-end, reversing direction | No |
 | **C-SCAN** | Sweeps one way, jumps back to start | No (more uniform wait time) |
+
+## Why SSDs Don't Need Elevator Scheduling
+
+Traditional scheduling (SSTF, SCAN, C-SCAN, LOOK) exists purely to minimize **mechanical arm movement** on spinning platters. Because SSDs have no moving parts and roughly uniform random-access latency across all logical block addresses, Linux defaults NVMe drives to the **`none` (noop)** or lightweight **`mq-deadline`** scheduler, focusing on CPU overhead, fairness, and write merging instead of seek distance.
 
 ## Hands-On Practice
 

@@ -8,73 +8,48 @@ level: "Intermediate"
 description: "FCFS, SJF, SRTF, Priority, Round Robin, Multilevel Queue, and MLFQ."
 ---
 
-## Teacher's Brief (Start Here)
+CPU scheduling is the basis of multiprogrammed operating systems, for by switching the CPU among processes the OS makes the computer more productive, and this lesson surveys the policies that perform that switching: first-come first-served, shortest job first and its preemptive form, priority scheduling, round robin, and the multilevel queue family.
 
-> Think of **FCFS** as a grocery line (fair until someone has 200 items), **SJF** as an express lane (fastest average wait), **Priority** as an ER triage desk (urgent patients first), and **Round Robin** as a board game where everyone gets a 30-second turn.
+## FCFS, SJF, and SRTF
 
-## FCFS & SJF / SRTF
+**FCFS (First Come First Serve)** serves processes in the order they arrive, like customers joining a grocery line. It is fair and trivial to implement, but a long job at the head of the queue blocks the short ones behind it — the *convoy effect*. **SJF (Shortest Job First)** runs the process with the smallest next CPU burst — the express-lane idea — and it gives the optimal average waiting time for a fixed set of jobs, but burst lengths must be known in advance. **SRTF (Shortest Remaining Time First)** is the preemptive version: a newly arrived process with a shorter remaining burst than the running process takes the CPU at once.
 
-- **FCFS (First Come First Serve)**: Simple queue, but suffers from the *convoy effect* when a long job blocks short ones.
-- **SJF (Shortest Job First)**: Optimal average waiting time, but requires knowing burst lengths.
-- **SRTF**: Preemptive version of SJF.
+## Priority Scheduling and Round Robin
 
-## Priority & Round Robin
+**Priority scheduling** runs the highest-priority process first, like an emergency-room triage desk. Unchecked it can cause *starvation*: a low-priority process may never be selected while higher-priority work keeps arriving; *aging* raises a waiting process's priority gradually until even the lowest-priority job outranks everything else. **Round Robin (RR)** was designed for time sharing: each ready process sits in a circular queue with a fixed **time quantum** `q`, and when the quantum expires the process is preempted and moved to the tail, so everyone gets a turn.
 
-- **Priority Scheduling**: Runs highest-priority process first; can cause *starvation* (solved with *aging*).
-- **Round Robin (RR)**: Gives each process a fixed **time quantum** `q` in a circular queue—great for time-sharing.
+## Multilevel and Feedback Queues
 
-## Multilevel & Feedback Queues
+A **multilevel queue** partitions the ready queue: foreground (interactive) and background (batch) jobs live in separate queues with their own policies, and the foreground queue is normally served first. A **multilevel feedback queue (MLFQ)** instead allows processes to move between queues according to their CPU behavior, so a process that exhausts its quantum is demoted as CPU-bound while one that gives up the CPU for I/O is promoted.
 
-- **Multilevel Queue**: Separate queues for foreground (interactive) and background (batch) jobs.
-- **Multilevel Feedback Queue (MLFQ)**: Allows processes to move between queues based on their CPU behavior.
+## Predicting the Next CPU Burst
 
-## Exponential Averaging (How SJF Predicts Next CPU Burst)
-
-In real operating systems, the kernel **cannot know** a process's exact next CPU burst length in advance. Instead, SJF approximates it using **exponential averaging** of past bursts:
+No kernel knows a process's next CPU burst in advance, so SJF approximates it with **exponential averaging**:
 
 `τ_(n+1) = α * t_n + (1 - α) * τ_n`
 
-- `t_n` = actual length of the `n`-th CPU burst
-- `τ_n` = predicted length of the `n`-th burst
-- `α ∈ [0, 1]` = smoothing weight (typically `α = 0.5`): `α = 1` trusts only the most recent burst; `α = 0` ignores history.
+`t_n` is the actual length of the `n`-th CPU burst, `τ_n` its predicted length, and `α ∈ [0, 1]` the smoothing weight, typically `0.5`. Setting `α = 1` trusts only the most recent burst; `α = 0` ignores history.
 
-## Choosing the Round Robin Time Quantum `q`
+## Choosing the Round Robin Time Quantum
 
-The performance of Round Robin hinges on `q`:
+Round Robin's performance hinges on `q`. If `q` is too large, RR degenerates into FCFS and destroys interactive responsiveness, since no process is interrupted. If `q` is too small, the CPU spends a huge fraction of its time executing context switches instead of useful instructions. Silberschatz's rule of thumb is that `80%` of CPU bursts should be shorter than the time quantum; typical Linux slices run from `1–10 ms`.
 
-- **If `q` is too large:** RR degenerates into **FCFS**, destroying interactive responsiveness.
-- **If `q` is too small:** The CPU spends a huge fraction of its time executing **context switches** instead of useful instructions.
-- **Rule of thumb (*Silberschatz*):** `80%` of CPU bursts should be *shorter* than the time quantum (typical Linux slices: `1–10 ms`).
+## Comparing the Algorithms
 
-## Real-World Scheduler: Linux CFS / EEVDF
+The metrics and these policies now fit together: turnaround time is `Completion Time - Arrival Time`, waiting time is `Turnaround Time - Burst Time`, and response time is `First CPU Allocation Time - Arrival Time`. The table compares them on preemption and starvation.
 
-Modern Linux uses **fair-share scheduling** rather than fixed queues:
-- **CFS (Completely Fair Scheduler):** Tracks each task's **virtual runtime (`vruntime`)** in a red-black tree and always picks the task with the smallest `vruntime`—giving interactive threads instant priority automatically.
-- **EEVDF (Earliest Eligible Virtual Deadline First, Linux 6.6+):** Refines CFS with explicit **latency requests (virtual deadlines)** for even smoother audio, gaming, and UI responsiveness.
-
-## Key Takeaways
-
-- FCFS is simple but can cause long waiting times.
-- Round Robin guarantees fairness using a time quantum.
-- MLFQ adapts dynamically to both interactive and CPU-bound workloads.
-
-
-## Official Study Notes & Exam Reference
-
-> **Textbook Reference:** CPU scheduling is the basis of multiprogrammed operating systems. By switching the CPU among processes, the OS makes the computer more productive.
-
-### Scheduling Metrics & Formulas
-- **Turnaround Time:** `Completion Time - Arrival Time`
-- **Waiting Time:** `Turnaround Time - Burst Time`
-- **Response Time:** `First CPU Allocation Time - Arrival Time`
-
-### Algorithm Comparison
 | Algorithm | Preemptive? | Starvation? | Optimal For |
 | --- | --- | --- | --- |
 | **FCFS** | No | No | Simplicity (suffers from Convoy Effect) |
 | **SJF / SRTF** | No / Yes | Yes (long jobs) | Minimum average waiting time |
 | **Round Robin** | Yes (Time Quantum `q`) | No | Fair time-sharing & responsiveness |
 | **Priority** | Optional | Yes (solved by **Aging**) | Real-time & differentiated workloads |
+
+Fairness and optimality pull against each other: SJF minimizes average waiting time by starving long jobs, while Round Robin sacrifices that optimum so everyone gets a turn.
+
+## Fair-Share Scheduling on Linux: CFS and EEVDF
+
+Modern Linux uses **fair-share scheduling** rather than fixed queues. The **CFS (Completely Fair Scheduler)** tracks each task's **virtual runtime (`vruntime`)** in a red-black tree and always picks the task with the smallest `vruntime`, so a thread waking from I/O, having accumulated almost no runtime, is selected at once and gains instant priority without labels. **EEVDF (Earliest Eligible Virtual Deadline First)**, adopted in Linux 6.6, refines CFS with explicit **latency requests (virtual deadlines)** so that audio, gaming, and user-interface work stays smooth.
 
 ## Hands-On Practice
 

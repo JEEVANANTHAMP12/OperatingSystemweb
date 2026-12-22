@@ -34,7 +34,7 @@ flowchart LR
 ```
 
 ### Why this split exists
-- **Zero `node:fs` at runtime on Workers:** All 10 modules, 39 lessons, 12 challenges, and 5 badges are compiled at build time into `backend/src/data/content-bundle.generated.ts` via `backend/scripts/bundle-content.mjs`.
+- **Zero `node:fs` at runtime on Workers:** All 13 modules, 53 lessons, 12 challenges, and 5 badges are compiled at build time into `backend/src/data/content-bundle.generated.ts` via `backend/scripts/bundle-content.mjs`.
 - **Edge-first security:** Body size caps (`256 KB`), strict CORS allowlist, HTTPS enforcement, HIBP password-breach proxying, and native Cloudflare rate-limit bindings run directly at the Worker edge before touching Supabase.
 - **Non-blocking emails:** Welcome, first-progress, and admin emails run through `ctx.executionCtx.waitUntil(...)` so API responses stay fast even when SMTP/HTTP email providers are slow.
 
@@ -82,8 +82,8 @@ npm run generate:content --workspace @os-learn/backend
 │   │   ├── cookie-consent.tsx        # Consent banner & preferences
 │   │   └── auth/                     # Turnstile widget, password & auth forms
 │   ├── content/
-│   │   ├── curriculum.json           # Canonical 10-module definitions
-│   │   └── lessons/                  # 39 .mdx lessons (Teacher's Brief + Deep Dive + Labs)
+│   │   ├── curriculum.json           # Canonical 13-module definitions
+│   │   └── lessons/                  # 53 .mdx lessons (textbook prose + Labs)
 │   ├── lib/
 │   │   ├── api.ts, api-service.ts    # Typed API client & bearer token forwarding
 │   │   ├── auth-context.tsx          # Session lifecycle & profile hydration

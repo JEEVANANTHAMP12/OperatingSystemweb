@@ -8,13 +8,11 @@ level: "Intermediate"
 description: "Process creation, termination, hierarchies, and context switching."
 ---
 
-## Teacher's Brief (Start Here)
-
-> In Unix, `fork()` is like photocopying a chef—suddenly there are two identical chefs standing at the same line of the recipe. Then `exec()` hands the new chef a brand-new recipe, and `wait()` lets the original chef pause until the helper finishes.
+Processes are created, terminated, and swapped in a small set of well-defined operations, and on Unix-like systems `fork()`, `exec()`, `wait()`, and the context switch carry almost all of the weight. In Unix, `fork()` is like photocopying a chef: suddenly there are two identical chefs standing at the same line of the recipe. `exec()` then hands the new chef a brand-new recipe, and `wait()` lets the original chef pause until the helper finishes.
 
 ## Process Creation
 
-A parent process creates a child process (e.g., via `fork()` in Unix/Linux). The child can either run the same program or load a new one using `exec()`.
+A parent process creates a child process, via `fork()` in Unix/Linux. The child can either run the same program or load a new one using `exec()`.
 
 ## Process Termination
 
@@ -26,11 +24,11 @@ Processes form a tree rooted at `init` / `systemd` (PID 1). Every process has a 
 
 ## Context Switching
 
-When the OS switches the CPU from Process A to Process B, it saves A's registers and program counter into A's PCB and loads B's saved state from B's PCB. Context switching is pure overhead, so OSs minimize it.
+When the OS switches the CPU from Process A to Process B, it saves A's registers and program counter into A's PCB and loads B's saved state from B's PCB. Context switching is pure overhead, so OSs minimize it. A full process context switch carries **direct overhead** (saving registers plus the PCB) *plus* **indirect overhead** (cold CPU caches and TLB misses), which is why the scheduler prefers to leave a process running rather than rotate for its own sake.
 
-## The `fork()` + `exec()` + `wait()` Pattern (How Every Shell Works)
+## The `fork()` + `exec()` + `wait()` Pattern
 
-Why does Unix split process creation into **two** separate calls (`fork()` and `exec()`) instead of one `spawn()` call? Because the tiny window *between* `fork()` and `exec()` lets the shell freely configure the child's environment—redirecting `stdin`/`stdout` with `dup2()`, closing extra file descriptors, changing working directories, or dropping root privileges—without touching the parent shell:
+Why does Unix split process creation into **two** separate calls (`fork()` and `exec()`) instead of one `spawn()` call? Because the tiny window *between* `fork()` and `exec()` lets the shell freely configure the child's environment: redirecting `stdin`/`stdout` with `dup2()`, closing extra file descriptors, changing working directories, or dropping root privileges, all without touching the parent shell. This pattern is how every shell works.
 
 ```c
 #include <stdio.h>
@@ -56,37 +54,28 @@ int main(void) {
 }
 ```
 
+The semantics of `fork()` itself are worth stating precisely: it returns **twice**, `0` inside the child process and the child's positive `pid` inside the parent (`-1` on failure).
+
 ## Copy-on-Write (`COW`) Optimization
 
-Naively copying a 4 GB process on `fork()`—only for the child to call `exec()` a microsecond later—would be catastrophically wasteful. Modern kernels implement **Copy-on-Write**:
+Naively copying a 4 GB process on `fork()` — only for the child to call `exec()` a microsecond later — would be catastrophically wasteful. Modern kernels implement **Copy-on-Write**:
 
 1. `fork()` duplicates only the **PCB** and **page table**, marking all writable pages **read-only** in both parent and child.
 2. Reads proceed immediately from the same shared physical frames at full speed.
 3. The moment either process **writes** to a page, the CPU raises a protection fault; the kernel allocates one new physical frame, copies *only that 4 KB page*, updates the writer's page table to read-write, and resumes.
 
-## Cascading Termination & `vfork()` / `posix_spawn()`
+Parent and child therefore share physical memory pages marked read-only until either writes to a page, which avoids an expensive upfront memory copy.
 
-Some operating systems enforce **cascading termination**—killing a parent automatically kills all its children. In Linux, killing a parent instead **re-parents** surviving children to `PID 1` (`systemd`) or the nearest subreaper. Modern libraries also provide `posix_spawn()` to create a process quickly without duplicating huge page tables.
+## Cascading Termination and `vfork()` / `posix_spawn()`
 
-## Key Takeaways
+Some operating systems enforce **cascading termination**, killing a parent automatically kills all its children. In Linux, killing a parent instead **re-parents** surviving children to `PID 1` (`systemd`) or the nearest subreaper. Modern libraries also provide `posix_spawn()` to create a process quickly without duplicating huge page tables.
 
-- fork() duplicates a process; exec() replaces its memory image.
-- Context switching saves and restores CPU state via the PCB.
-- Processes form a parent-child tree rooted at PID 1.
+Re-parenting resolves the two awkward states a tree can produce:
 
-
-## Official Study Notes & Professor's Deep Dive
-
-> **Formal Perspective (`fork` Semantics):** `fork()` returns **twice**: `0` inside the child process and the child's positive `pid` inside the parent (`-1` on failure). Modern kernels use **Copy-on-Write (COW)** so parent and child share physical memory pages marked read-only until either writes to a page, avoiding an expensive upfront memory copy.
-
-### Zombie vs. Orphan Processes
 | State | What Happened | Kernel Resolution |
 | --- | --- | --- |
 | **Zombie (`Z`)** | Child exited, but parent hasn't called `wait()` yet | Entry stays in process table until parent reaps its exit status |
 | **Orphan** | Parent exited before child finished | Re-parented to `init` / `systemd` (`PID 1`), which calls `wait()` |
-
-### Context Switch Cost
-A full process context switch is **direct overhead** (saving registers + PCB) *plus* **indirect overhead** (cold CPU caches and TLB misses).
 
 ## Hands-On Practice
 

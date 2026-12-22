@@ -8,35 +8,34 @@ level: "Intermediate"
 description: "Contiguous, linked, indexed, and linked indexed allocation."
 ---
 
-## Teacher's Brief (Start Here)
+**File allocation methods** decide where a file's blocks live on disk, and the three classic choices are contiguous, linked, and indexed allocation. Think of storing a book on a disk: contiguous keeps all chapters back-to-back, which reads at full speed but is hard to grow; linked puts a "next page is on block #42" note on each page; indexed keeps a table of contents listing every chapter's exact block.
 
-> Think of storing a book on a disk. **Contiguous** keeps all chapters back-to-back (super fast to read, hard to grow). **Linked** puts a "next page is on block #42" note on each page. **Indexed (inode)** keeps a **table of contents** listing every chapter's exact block.
+## Contiguous, Linked, and Indexed Allocation
 
-## Allocation Methods
+Contiguous allocation gives a file a run of consecutive blocks. Sequential access is very fast, since the disk head only moves in one direction, and so is random access, since any block is one seek away. The price is external fragmentation: files grow and shrink, free space breaks into holes, and a file that must grow has no guarantee of room after it.
 
-- **Contiguous**: Fast sequential access, but external fragmentation.
-- **Linked**: Each block points to the next; no external fragmentation, slow random access.
-- **Indexed**: An index block stores pointers to all data blocks (fast random access).
+Linked allocation stores the next-block pointer inside each data block. There is no external fragmentation at all, because any free block can join any file, but random access becomes pointer chasing: reaching block *n* means reading blocks 1 through *n − 1*.
+
+Indexed allocation keeps all the pointers for a file in a separate index block, so both sequential and random access are fast and there is no external fragmentation. The cost is a small index-block overhead per file, and for very large files a single index block runs out of pointers, which is where indirect blocks come in.
+
+## Indexed Allocation and the Unix Inode
+
+The Unix inode handles the growth problem with direct and indirect pointers. With block size `B = 4 KB` and pointer size `P = 4 bytes`, one index block holds `k = B / P = 1024` pointers:
+
+- 12 direct pointers: `12 * 4 KB = 48 KB`
+- 1 single indirect: `1024 * 4 KB = 4 MB`
+- 1 double indirect: `1024^2 * 4 KB = 4 GB`
+- 1 triple indirect: `1024^3 * 4 KB = 4 TB`
+
+Indexed allocation as used by Unix inodes therefore supports fast random and sequential access across a file's entire size range, from a few kilobytes to terabytes, which is why it became the default design.
 
 ## Modern Evolution: Extents in `ext4` and `XFS`
 
-Even classic indirect block pointers become bulky for huge multi-gigabyte files (storing millions of individual 4-byte block pointers). Modern filesystems like **`ext4`**, **`XFS`**, and **`NTFS`** use **extents**—a compact descriptor stating:
+Even classic indirect block pointers become bulky for huge multi-gigabyte files, which would store millions of individual 4-byte block pointers. Modern filesystems like `ext4`, `XFS`, and `NTFS` use **extents**: a compact descriptor stating
+
 `{ logical_start_block, physical_start_block, length_in_blocks }`
 
-A single `12-byte` extent can describe up to **128 MB** of contiguous file data (using 4 KB blocks)—combining the speed of contiguous allocation with the flexibility of indexed allocation.
-
-## Key Takeaways
-
-- Indexed allocation (used by Unix inodes) supports fast random and sequential access.
-
-
-## Official Study Notes & Professor's Deep Dive
-
-> **Formal Perspective (Unix Inode Max File Size):** With block size `B = 4 KB` and pointer size `P = 4 bytes`, one index block holds `k = B / P = 1024` pointers.
-> - **12 direct pointers:** `12 * 4 KB = 48 KB`
-> - **1 single indirect:** `1024 * 4 KB = 4 MB`
-> - **1 double indirect:** `1024^2 * 4 KB = 4 GB`
-> - **1 triple indirect:** `1024^3 * 4 KB = 4 TB`
+A single 12-byte extent can describe up to 128 MB of contiguous file data (using 4 KB blocks), combining the speed of contiguous allocation with the flexibility of indexed allocation. A large file then needs only a handful of extent records instead of a forest of indirect blocks.
 
 ## Hands-On Practice
 
@@ -51,3 +50,5 @@ A single `12-byte` extent can describe up to **128 MB** of contiguous file data 
 ## Video Walkthrough
 
 - [Watch the video walkthrough](https://www.youtube.com/watch?v=0LtuQhNveuE)
+
+Covers contiguous, linked, and indexed allocation, the inode's direct and indirect pointer tiers, and how extents modernized the design in `ext4`, `XFS`, and `NTFS`.

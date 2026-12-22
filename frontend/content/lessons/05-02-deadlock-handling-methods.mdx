@@ -8,43 +8,39 @@ level: "Intermediate"
 description: "Prevention, avoidance, detection, and recovery."
 ---
 
-## Teacher's Brief (Start Here)
-
-> Dealing with deadlocks is like handling traffic accidents: **prevention** builds one-way roads (no head-on collisions), **avoidance** checks congestion before letting a car enter, **detection** sends a tow truck after a crash, and **Ostrich** ignores rare accidents completely.
+A system can respond to deadlock in four ways — prevent it, avoid it, detect and recover from it, or ignore it — and the choice fixes both what the operating system pays at runtime and what it pays in wasted resources. Traffic makes the distinction easy to hold on to: prevention builds one-way roads so head-on collisions cannot happen, avoidance checks congestion before letting a car enter the junction, detection sends a tow truck after a crash has already occurred, and the ostrich algorithm pretends accidents are too rare to matter.
 
 ## Four Strategies
 
-1. **Prevention**: Design the system so at least one of the 4 conditions can never hold (e.g., global lock ordering).
-2. **Avoidance**: Dynamically check every resource request to ensure the system stays in a *safe state*.
-3. **Detection**: Allow deadlocks, detect them periodically, and recover.
-4. **Ostrich Algorithm**: Ignore the problem if deadlocks are extremely rare.
+1. **Prevention.** Design the system so that at least one of the four Coffman conditions can never hold. A global lock ordering discipline is the usual way to attack circular wait.
+2. **Avoidance.** Check every resource request as it arrives, and grant it only if the system would still be in a *safe state* afterwards.
+3. **Detection.** Allow deadlocks to form, look for them periodically, and recover once they are found.
+4. **Ostrich Algorithm.** Ignore the problem on the argument that deadlocks are extremely rare.
 
-## Practical Engineering Checklist Against Deadlocks
+## Breaking Each Coffman Condition
 
-In real-world C, Rust, Go, and Java systems, follow these five rules:
-
-1. **Enforce a strict lock hierarchy:** Assign every lock a logical rank (e.g., `Level 1 → Level 2 → Level 3`). Never acquire a lower-numbered lock while holding a higher-numbered one.
-2. **Keep critical sections tiny:** Do *not* perform network calls, disk I/O, or invoke arbitrary user callbacks while holding a mutex.
-3. **Prefer `trylock` with timeout + jittered backoff** when acquiring dynamic sets of locks.
-4. **Use higher-level concurrency primitives:** Channels, message queues, immutable data, or atomic operations reduce lock coupling dramatically.
-5. **Enable deadlock detectors in CI/testing:** Tools like **ThreadSanitizer**, **Helgrind (Valgrind)**, and Linux **`lockdep`** automatically catch lock-order inversions *before* they ship to production.
-
-## Key Takeaways
-
-- Lock ordering breaks Circular Wait and is the most practical prevention technique.
-
-
-## Official Study Notes & Professor's Deep Dive
-
-> **Formal Perspective (Why Most OSs Use the Ostrich Algorithm):** General-purpose kernels (Linux, Windows) do *not* run Banker's Algorithm because processes rarely declare maximum future claims, and running safety checks on every allocation costs too much. Instead, developers enforce **lock ordering** in kernel code and rely on users/watchdogs to kill hung apps.
-
-### Breaking Each Coffman Condition
 | Condition | How to Break It | Practicality |
 | --- | --- | --- |
 | **Mutual Exclusion** | Use read-only/spooling/lock-free structures | Often impossible for hardware |
 | **Hold and Wait** | Request all resources atomically upfront | Poor utilization, starvation risk |
 | **No Preemption** | Release held locks if next request fails (`trylock`) | Risk of livelock / extra rollback |
 | **Circular Wait** | Impose global numeric order on locks | **Most practical** |
+
+Notice how the table pulls in two directions. Read-only structures remove mutual exclusion cleanly, and requesting everything atomically removes hold and wait, but both make the system pay in utilization or starvation. Breaking circular wait with a global numeric order costs almost nothing at runtime, which is why lock ordering is the most practical prevention technique available.
+
+## Why General-Purpose Systems Ignore Deadlock
+
+Linux and Windows do not run the Banker's Algorithm. Processes rarely declare their maximum future claims in advance, and running a safety check on every allocation would cost more than the deadlocks it prevents. Instead, kernel developers enforce lock ordering in their own code, while a watchdog — or an impatient user — kills the hung application. The strategy looks neglectful until you notice that lock ordering already removes the one condition that ordinary deadlocks depend on.
+
+## A Checklist for Concurrent Code
+
+In C, Rust, Go, and Java systems, five rules do most of the work:
+
+1. **Enforce a strict lock hierarchy.** Assign every lock a logical rank (such as `Level 1 → Level 2 → Level 3`) and never acquire a lower-numbered lock while holding a higher-numbered one.
+2. **Keep critical sections tiny.** Do not perform network calls, disk I/O, or invoke arbitrary user callbacks while holding a mutex.
+3. **Prefer `trylock` with timeout and jittered backoff** when acquiring dynamic sets of locks.
+4. **Use higher-level concurrency primitives.** Channels, message queues, immutable data, or atomic operations reduce lock coupling dramatically.
+5. **Enable deadlock detectors in CI and testing.** Tools like **ThreadSanitizer**, **Helgrind (Valgrind)**, and Linux **`lockdep`** automatically catch lock-order inversions before they ship to production.
 
 ## Hands-On Practice
 

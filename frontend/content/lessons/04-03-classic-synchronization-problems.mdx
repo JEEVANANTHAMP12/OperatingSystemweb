@@ -8,30 +8,31 @@ level: "Intermediate"
 description: "Producer-Consumer, Readers-Writers, Dining Philosophers, and Sleeping Barber."
 ---
 
-## Teacher's Brief (Start Here)
-
-> Classic concurrency problems are like **practice drills for athletes**: Producer-Consumer teaches safe queues, Readers-Writers teaches shared caches, and Dining Philosophers teaches how two locks grabbed in the wrong order freeze a whole system.
+The producer-consumer, readers-writers, dining philosophers, and sleeping barber problems are the standard drills of concurrency: they are practice exercises for the queues, caches, and resource pools that appear in production. This lesson presents each with its solutions, fairness trade-offs, and real systems.
 
 ## Producer-Consumer (Bounded Buffer)
 
-Producers add items to a fixed-size buffer; consumers remove them. Solved using a mutex plus `empty` and `full` counting semaphores.
+In the **producer-consumer** problem, producers add items to a fixed-size buffer and consumers remove them concurrently. The usual solution combines a mutex with two counting semaphores, `empty` and `full`, which count free and occupied slots. The ordering of the acquisitions is where implementations go wrong: you must acquire `wait(empty)` (or `wait(full)`) *before* `wait(mutex)`. Reverse it and deadlock is immediate as soon as the buffer fills: the producer holds `mutex` while asleep on `empty`, so the consumer can never free a slot.
 
-## Readers-Writers Problem
+## The Readers-Writers Problem
 
-Multiple readers can read simultaneously, but a writer needs exclusive access.
+The **readers-writers problem** arises when several threads may read a shared object concurrently but a writer needs exclusive access; the difficulty is not correctness but fairness, and the three classic variants trade one group against the other.
 
-## Dining Philosophers & Sleeping Barber
+- **First Readers-Writers Problem (reader preference):** no reader waits unless a writer is writing. The scheme is simple, but a continuous stream of readers can starve writers forever.
+- **Second Readers-Writers Problem (writer preference):** once a writer waits, no new reader may start until it finishes. Writers are protected, but readers can now starve instead.
+- **Fair RW-lock (FIFO / turnstile):** a queue or turnstile mutex serves readers and writers in arrival order, so neither group is postponed indefinitely.
 
-- **Dining Philosophers**: 5 philosophers, 5 chopsticks—demonstrates deadlock and starvation.
-- **Sleeping Barber**: Models a bounded waiting room with a single server.
+## Dining Philosophers and the Sleeping Barber
 
-## Readers-Writers Variants (Fairness Trade-Offs)
+**Dining Philosophers** places five philosophers at a table with five chopsticks between them; each needs two to eat, and the arrangement demonstrates deadlock and starvation with nothing more than shared utensils. **Sleeping Barber** models a bounded waiting room with a single server: the barber sleeps when empty and customers queue when full.
 
-- **First Readers-Writers Problem (Reader-Preference):** No reader waits unless a writer is actively writing. Simple, *but* continuous readers can **starve writers** forever.
-- **Second Readers-Writers Problem (Writer-Preference):** Once a writer waits, no new reader may start until the writer finishes. Protects writers, *but* can **starve readers**.
-- **Fair RW-Lock (FIFO / Turnstile):** Uses a queue/turnstile mutex so both readers and writers are served strictly in arrival order without starvation.
+Dining-room deadlock has three standard cures:
 
-## Real-World Systems Mapping
+1. **Asymmetry:** odd philosophers pick up the left chopstick first, even philosophers pick up the right.
+2. **Resource hierarchy:** always acquire the lower-numbered chopstick first, which breaks circular wait.
+3. **Limiting occupancy:** allow at most `N - 1 = 4` philosophers to sit at the table at once, so somebody can always eat.
+
+## From Classic Problems to Production Systems
 
 | Classic Problem | Production OS / Backend Equivalent |
 | --- | --- |
@@ -40,19 +41,7 @@ Multiple readers can read simultaneously, but a writer needs exclusive access.
 | **Dining Philosophers** | Multi-row DB transactions acquiring locks in inconsistent order |
 | **Sleeping Barber** | Load balancer / web server worker pool with bounded request backlog |
 
-## Key Takeaways
-
-- Classic problems model real-world concurrency patterns like queues, caches, and resource pools.
-
-
-## Official Study Notes & Professor's Deep Dive
-
-> **Formal Perspective (Lock Ordering Invariant):** In Producer-Consumer, you **must** acquire `wait(empty)` (or `wait(full)`) **before** `wait(mutex)`. Reversing them causes immediate deadlock when the buffer is full (producer holds `mutex` while sleeping on `empty`, blocking the consumer from freeing a slot).
-
-### Dining Philosophers Deadlock Fixes
-1. **Asymmetry:** Odd philosophers pick up left first; even pick up right first.
-2. **Resource Hierarchy:** Always acquire the lower-numbered chopstick first (breaks circular wait).
-3. **Limiting Occupancy:** Allow at most `N - 1 = 4` philosophers to sit at the table at once.
+A database transaction that locks row `A` then `B` while another locks `B` then `A` is dining philosophers with rows for chopsticks.
 
 ## Hands-On Practice
 

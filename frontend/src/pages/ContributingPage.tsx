@@ -1,58 +1,99 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft,
+  ArrowRight,
+  BarChart3,
+  BookOpen,
   Check,
+  CheckCircle2,
   Copy,
   ExternalLink,
   GitBranch,
-  GitPullRequest,
+  GitFork,
+  Image,
+  Languages,
+  Pencil,
+  PlusCircle,
   ShieldAlert,
+  Star,
+  Users,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { BrandLogo } from "@/components/brand-logo";
 
-const GITHUB_URL = "https://github.com/JEEVANANTHAMP12/OperatingSystemweb";
+function GitHubIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+    </svg>
+  );
+}
 
-const WAYS_TO_CONTRIBUTE = [
+const GITHUB_OWNER = "JEEVANANTHAMP12";
+const GITHUB_REPO = "OperatingSystemweb";
+const GITHUB_URL = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}`;
+
+const CONTRIBUTE_CARDS = [
   {
-    area: "🐛 Report a bug",
-    how: "Open a Bug Report with reproduction steps, environment details, and console/network output.",
+    title: "Fix a mistake",
+    description: "Correct errors and improve content.",
+    Icon: Pencil,
     href: `${GITHUB_URL}/issues/new?template=bug_report.md`,
   },
   {
-    area: "✨ Propose a feature",
-    how: "Open a Feature Request describing what you plan to add before starting a large PR.",
-    href: `${GITHUB_URL}/issues/new?template=feature_request.md`,
+    title: "Improve diagrams",
+    description: "Make concepts visual and clear.",
+    Icon: Image,
+    href: `${GITHUB_URL}/tree/main/frontend/src/components`,
   },
   {
-    area: "📚 Curriculum lessons",
-    how: "Add or edit .mdx files under frontend/content/lessons/.",
+    title: "Translate lessons",
+    description: "Help learners in their language.",
+    Icon: Languages,
+    href: `${GITHUB_URL}/issues/new?template=feature_request.md&title=Translation%3A+`,
+  },
+  {
+    title: "Add new content",
+    description: "Introduce new OS topics.",
+    Icon: PlusCircle,
     href: `${GITHUB_URL}/tree/main/frontend/content/lessons`,
-  },
-  {
-    area: "🎨 UI / UX & landing polish",
-    how: "Update components in frontend/components/ or frontend/src/.",
-    href: `${GITHUB_URL}/tree/main/frontend/src`,
-  },
-  {
-    area: "🛠️ Backend API & tests",
-    how: "Contribute routes, services, or tests in backend/src/ and backend/tests/.",
-    href: `${GITHUB_URL}/tree/main/backend`,
-  },
-  {
-    area: "📖 Documentation",
-    how: "Improve CONTRIBUTING.md, README.md, or files in docs/.",
-    href: `${GITHUB_URL}/tree/main/docs`,
   },
 ];
 
-const TOC_ITEMS = [
-  { id: "ways", label: "Ways to contribute" },
-  { id: "workflow", label: "Branches & PRs" },
-  { id: "verify", label: "Pre-PR checks" },
-  { id: "standards", label: "Code standards" },
-  { id: "security", label: "Bugs & security" },
+type RepoStats = {
+  commits: number;
+  stars: number;
+  forks: number;
+  isPublic: boolean;
+};
+
+type ContributorItem = {
+  login: string;
+  role: string;
+  badge: string;
+  url: string;
+};
+
+const FALLBACK_STATS: RepoStats = {
+  commits: 88,
+  stars: 1,
+  forks: 0,
+  isPublic: true,
+};
+
+const FALLBACK_CONTRIBUTORS: ContributorItem[] = [
+  {
+    login: GITHUB_OWNER,
+    role: "Repository Owner",
+    badge: "Maintainer",
+    url: `https://github.com/${GITHUB_OWNER}`,
+  },
 ];
 
 function CodeBlock({ code, label }: { code: string; label?: string }) {
@@ -100,8 +141,87 @@ function CodeBlock({ code, label }: { code: string; label?: string }) {
 }
 
 export function ContributingPage() {
+  const [stats, setStats] = useState<RepoStats>(FALLBACK_STATS);
+  const [contributors, setContributors] = useState<ContributorItem[]>(
+    FALLBACK_CONTRIBUTORS,
+  );
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadGithubData() {
+      try {
+        const [repoRes, commitsRes, contribRes] = await Promise.all([
+          fetch(`https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}`),
+          fetch(
+            `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/commits?per_page=1`,
+          ),
+          fetch(
+            `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contributors?per_page=4`,
+          ),
+        ]);
+
+        if (!active) return;
+
+        let nextCommits = FALLBACK_STATS.commits;
+        if (commitsRes.ok) {
+          const link = commitsRes.headers.get("Link") ?? "";
+          const match = link.match(/[?&]page=(\d+)>;\s*rel="last"/i);
+          if (match) {
+            nextCommits = Number.parseInt(match[1], 10);
+          }
+        }
+
+        if (repoRes.ok) {
+          const repo = (await repoRes.json()) as {
+            stargazers_count?: number;
+            forks_count?: number;
+            private?: boolean;
+          };
+          setStats({
+            commits: nextCommits,
+            stars: repo.stargazers_count ?? FALLBACK_STATS.stars,
+            forks: repo.forks_count ?? FALLBACK_STATS.forks,
+            isPublic: !repo.private,
+          });
+        }
+
+        if (contribRes.ok) {
+          const list = (await contribRes.json()) as Array<{
+            login?: string;
+            html_url?: string;
+            contributions?: number;
+          }>;
+          if (Array.isArray(list) && list.length > 0) {
+            setContributors(
+              list.slice(0, 3).map((c) => {
+                const login = c.login ?? GITHUB_OWNER;
+                const isOwner = login.toLowerCase() === GITHUB_OWNER.toLowerCase();
+                return {
+                  login,
+                  role: isOwner
+                    ? "Repository Owner"
+                    : `${c.contributions ?? 1} contributions`,
+                  badge: isOwner ? "Maintainer" : "Contributor",
+                  url: c.html_url ?? `https://github.com/${login}`,
+                };
+              }),
+            );
+          }
+        }
+      } catch {
+        // Keep clean fallback stats if GitHub API is rate-limited or offline.
+      }
+    }
+
+    void loadGithubData();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
-    <div className="flex min-h-dvh flex-col bg-[#eef6ef] font-['Figtree',system-ui,sans-serif] text-[#1f2a24]">
+    <div className="flex min-h-dvh flex-col bg-[#fbfdfc] font-['Figtree',system-ui,sans-serif] text-[#17211c]">
       <header className="sticky top-0 z-40 border-b border-solid border-[#d6e6d9] bg-[#eef6ef]/95 backdrop-blur-sm">
         <div className="mx-auto flex h-[72px] max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link
@@ -133,269 +253,386 @@ export function ContributingPage() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-10 sm:px-6 sm:py-14">
-        {/* Intro Card */}
-        <section className="rounded-[24px] border border-solid border-[#d6e6d9] bg-white p-6 shadow-[0px_20px_50px_-24px_rgba(31,42,36,0.16)] sm:p-10">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#e3f4e9] px-3.5 py-1.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[12px] font-medium text-[#1e7a47]">
-            <GitPullRequest className="size-3.5" aria-hidden="true" />
-            <span>Contributing Guide</span>
-          </div>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-6 sm:px-6 lg:px-8">
+        {/* Hero Section — matching reference layout */}
+        <section className="relative overflow-hidden py-8 sm:py-12">
+          {/* Soft ambient mint wash on right side */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-24 -top-16 h-[420px] w-[520px] rounded-full bg-[radial-gradient(circle,rgba(167,243,208,0.45)_0%,rgba(220,252,231,0.22)_45%,transparent_75%)] blur-2xl"
+          />
 
-          <h1 className="mt-4 font-['Gabarito',system-ui,sans-serif] text-[32px] font-bold leading-[38px] tracking-[-0.02em] text-[#1f2a24] sm:text-[44px] sm:leading-[50px]">
-            Contributing to OSLearn
-          </h1>
-          <p className="mt-3 max-w-[65ch] text-[16px] leading-[27px] text-[#3d4a42] sm:text-[17px]">
-            Thank you for helping make <strong>OSLearn</strong> better — whether
-            you are fixing a typo in a kernel lesson, adding a diagram, polishing
-            UI components, or hardening the API.
-          </p>
+          <div className="relative grid items-center gap-8 lg:grid-cols-12">
+            {/* Left Copy Column */}
+            <div className="lg:col-span-6">
+              <div className="inline-flex items-center gap-2 rounded-full bg-[#e3f6ea] px-3.5 py-1.5 text-[13px] font-semibold text-[#157f41]">
+                <GitHubIcon className="size-4" />
+                <span>Open Source Learning</span>
+              </div>
 
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            <div className="rounded-[14px] border border-solid border-[#f5d98b] bg-[#fff4d6] px-4 py-3 text-[14px] leading-[21px] text-[#6b4700]">
-              <strong>Important:</strong> By participating in this repository, you
-              agree to abide by our{" "}
-              <a
-                href={`${GITHUB_URL}/blob/main/CODE_OF_CONDUCT.md`}
-                target="_blank"
-                rel="noreferrer"
-                className="font-bold underline underline-offset-2"
-              >
-                Code of Conduct
-              </a>
-              .
-            </div>
-            <div className="rounded-[14px] border border-solid border-[#cdeeb0] bg-[#eefbe3] px-4 py-3 text-[14px] leading-[21px] text-[#1e5000]">
-              <strong>Tip:</strong> New to the codebase? Check{" "}
-              <a
-                href={`${GITHUB_URL}/blob/main/docs/ARCHITECTURE.md`}
-                target="_blank"
-                rel="noreferrer"
-                className="font-bold underline underline-offset-2"
-              >
-                docs/ARCHITECTURE.md
-              </a>{" "}
-              and{" "}
-              <a
-                href={`${GITHUB_URL}/blob/main/docs/DESIGN.md`}
-                target="_blank"
-                rel="noreferrer"
-                className="font-bold underline underline-offset-2"
-              >
-                docs/DESIGN.md
-              </a>
-              .
-            </div>
-          </div>
+              <h1 className="mt-5 font-['Gabarito',system-ui,sans-serif] text-[42px] font-extrabold leading-[1.06] tracking-[-0.03em] text-[#17211c] sm:text-[56px]">
+                Build better learning,
+                <span className="block text-[#149e4d]">together.</span>
+              </h1>
 
-          {/* Quick Jump Pills */}
-          <nav
-            aria-label="Table of contents"
-            className="mt-6 flex flex-wrap gap-2 border-t border-solid border-[#e6efe8] pt-5"
-          >
-            {TOC_ITEMS.map((item) => (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                className="rounded-full border border-solid border-[#d6e6d9] bg-[#f6fbf7] px-3.5 py-1.5 text-[13px] font-semibold text-[#3d4a42] transition-colors hover:border-[#2fa866] hover:bg-[#e3f4e9] hover:text-[#1e7a47]"
-              >
-                {item.label}
-              </a>
-            ))}
-          </nav>
-        </section>
-
-        {/* Ways to Contribute */}
-        <section
-          id="ways"
-          className="scroll-mt-24 rounded-[24px] border border-solid border-[#d6e6d9] bg-white p-6 sm:p-8"
-        >
-          <h2 className="font-['Gabarito',system-ui,sans-serif] text-[24px] font-bold text-[#1f2a24]">
-            Ways to contribute
-          </h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {WAYS_TO_CONTRIBUTE.map((item) => (
-              <a
-                key={item.area}
-                href={item.href}
-                target="_blank"
-                rel="noreferrer"
-                className="flex flex-col gap-1 rounded-[16px] bg-[#f6fbf7] p-4 transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#e3f4e9]"
-              >
-                <span className="text-[15px] font-bold text-[#1f2a24]">
-                  {item.area}
-                </span>
-                <span className="text-[13.5px] leading-[20px] text-[#5b6b62]">
-                  {item.how}
-                </span>
-              </a>
-            ))}
-          </div>
-          <p className="mt-4 rounded-[12px] bg-[#f6fbf7] px-4 py-3 text-[13.5px] text-[#3d4a42]">
-            Looking for a starter task? Check open issues tagged{" "}
-            <code className="rounded bg-white px-1.5 py-0.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[12px] text-[#1e7a47]">
-              good first issue
-            </code>
-            , or open an issue describing what you plan to work on first.
-          </p>
-        </section>
-
-        {/* Branches, Commits & PRs */}
-        <section
-          id="workflow"
-          className="scroll-mt-24 space-y-4 rounded-[24px] border border-solid border-[#d6e6d9] bg-white p-6 sm:p-8"
-        >
-          <h2 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[24px] font-bold text-[#1f2a24]">
-            <GitBranch className="size-5 text-[#2fa866]" aria-hidden="true" />
-            <span>Branches, commits &amp; pull requests</span>
-          </h2>
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-[16px] bg-[#f6fbf7] p-4">
-              <p className="text-[14.5px] font-bold text-[#1f2a24]">
-                Branch naming
+              <p className="mt-5 max-w-[440px] text-[17px] leading-[1.55] text-[#42524a]">
+                Help us improve OSLearn and make Operating Systems learning
+                accessible for everyone.
               </p>
-              <ul className="mt-2 space-y-1.5 text-[13.5px] text-[#3d4a42]">
+
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <a
+                  href={GITHUB_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-12 items-center gap-2 rounded-full bg-[#149e4d] px-6 text-[14.5px] font-bold text-white shadow-[0_8px_20px_-8px_rgba(20,158,77,0.65)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#118a43]"
+                >
+                  <GitHubIcon className="size-4" />
+                  <span>Explore on GitHub</span>
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </a>
+
+                <a
+                  href="#guide"
+                  className="inline-flex h-12 items-center gap-2 rounded-full border border-solid border-[#cbd8d0] bg-white px-6 text-[14.5px] font-semibold text-[#17211c] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#149e4d] hover:text-[#149e4d]"
+                >
+                  <BookOpen className="size-4" aria-hidden="true" />
+                  <span>Contribution Guide</span>
+                </a>
+              </div>
+            </div>
+
+            {/* Right Mascot Illustration */}
+            <div className="flex justify-center lg:col-span-6 lg:justify-end">
+              <img
+                src="/contribute-hero.jpg"
+                alt="OSLearn open-source mascot cat coding on a laptop"
+                className="w-full max-w-[460px] rounded-[28px] object-contain mix-blend-multiply select-none"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Choose How to Contribute — 4-card row */}
+        <section className="mt-4">
+          <h2 className="flex items-center gap-2.5 font-['Gabarito',system-ui,sans-serif] text-[20px] font-bold text-[#17211c]">
+            <span
+              aria-hidden="true"
+              className="inline-block h-5 w-1 rounded-full bg-[#149e4d]"
+            />
+            <span>Choose how to contribute</span>
+          </h2>
+
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {CONTRIBUTE_CARDS.map(({ title, description, Icon, href }) => (
+              <a
+                key={title}
+                href={href}
+                target="_blank"
+                rel="noreferrer"
+                className="group relative flex min-h-[118px] items-start gap-3.5 rounded-[18px] border border-solid border-[#e2ebe5] bg-white p-5 shadow-[0_6px_20px_-14px_rgba(23,33,28,0.18)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#149e4d]/50 hover:shadow-[0_14px_30px_-16px_rgba(20,158,77,0.28)]"
+              >
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#e6f7ec] text-[#149e4d] transition-colors group-hover:bg-[#149e4d] group-hover:text-white">
+                  <Icon className="size-5" aria-hidden="true" />
+                </span>
+
+                <div className="min-w-0 pr-5">
+                  <h3 className="text-[15.5px] font-bold leading-snug text-[#17211c]">
+                    {title}
+                  </h3>
+                  <p className="mt-1 text-[13px] leading-[1.45] text-[#5c6d64]">
+                    {description}
+                  </p>
+                </div>
+
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-3.5 right-3.5 flex size-6 items-center justify-center rounded-full border border-solid border-[#149e4d]/40 text-[#149e4d] transition-all group-hover:translate-x-0.5 group-hover:border-[#149e4d] group-hover:bg-[#e6f7ec]"
+                >
+                  <ArrowRight className="size-3.5" />
+                </span>
+              </a>
+            ))}
+          </div>
+        </section>
+
+        {/* Bottom Stats & Contributors Row */}
+        <section className="mt-6 grid gap-5 lg:grid-cols-2">
+          {/* Repository Activity */}
+          <div className="relative overflow-hidden rounded-[20px] border border-solid border-[#e2ebe5] bg-white p-6 shadow-[0_6px_20px_-14px_rgba(23,33,28,0.18)]">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-10 -top-12 h-36 w-52 rounded-full bg-[radial-gradient(circle,rgba(167,243,208,0.55)_0%,transparent_72%)]"
+            />
+            <div className="relative">
+              <h2 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[18px] font-bold text-[#17211c]">
+                <BarChart3 className="size-5 text-[#149e4d]" aria-hidden="true" />
+                <span>Repository Activity</span>
+              </h2>
+
+              <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-4">
+                <div>
+                  <p className="font-['Gabarito',system-ui,sans-serif] text-[34px] font-extrabold leading-none tabular-nums text-[#17211c]">
+                    {stats.commits}
+                  </p>
+                  <p className="mt-1 text-[13px] font-medium text-[#5c6d64]">
+                    Commits
+                  </p>
+                </div>
+
+                {stats.isPublic ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e3f6ea] px-3.5 py-1.5 text-[13px] font-semibold text-[#157f41]">
+                    <CheckCircle2 className="size-4" aria-hidden="true" />
+                    Public Repository
+                  </span>
+                ) : null}
+
+                <div
+                  aria-hidden="true"
+                  className="hidden h-10 w-px bg-[#e2ebe5] sm:block"
+                />
+
+                <div className="flex items-center gap-6">
+                  <div className="text-center">
+                    <p className="inline-flex items-center gap-1.5 font-['Gabarito',system-ui,sans-serif] text-[20px] font-extrabold leading-none tabular-nums text-[#17211c]">
+                      <Star className="size-4 fill-[#42524a] text-[#42524a]" aria-hidden="true" />
+                      {stats.stars}
+                    </p>
+                    <p className="mt-1 text-[12.5px] font-medium text-[#5c6d64]">
+                      {stats.stars === 1 ? "Star" : "Stars"}
+                    </p>
+                  </div>
+
+                  <div className="text-center">
+                    <p className="inline-flex items-center gap-1.5 font-['Gabarito',system-ui,sans-serif] text-[20px] font-extrabold leading-none tabular-nums text-[#17211c]">
+                      <GitFork className="size-4 text-[#42524a]" aria-hidden="true" />
+                      {stats.forks}
+                    </p>
+                    <p className="mt-1 text-[12.5px] font-medium text-[#5c6d64]">
+                      {stats.forks === 1 ? "Fork" : "Forks"}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Meet the Contributors */}
+          <div className="rounded-[20px] border border-solid border-[#e2ebe5] bg-white p-6 shadow-[0_6px_20px_-14px_rgba(23,33,28,0.18)]">
+            <h2 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[18px] font-bold text-[#17211c]">
+              <Users className="size-5 text-[#149e4d]" aria-hidden="true" />
+              <span>Meet the Contributors</span>
+            </h2>
+
+            <div className="mt-4 space-y-3">
+              {contributors.map((person) => (
+                <a
+                  key={person.login}
+                  href={person.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-between gap-3 rounded-[14px] p-1.5 transition-colors hover:bg-[#f4faf6]"
+                >
+                  <div className="flex min-w-0 items-center gap-3.5">
+                    <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#17211c] text-white">
+                      <GitHubIcon className="size-6" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate font-['Gabarito',system-ui,sans-serif] text-[16px] font-bold text-[#17211c]">
+                        {person.login}
+                      </p>
+                      <p className="text-[13px] font-medium text-[#5c6d64]">
+                        {person.role}
+                      </p>
+                    </div>
+                  </div>
+
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#e3f6ea] px-3.5 py-1.5 text-[12.5px] font-semibold text-[#157f41]">
+                    <Star className="size-3.5 fill-[#149e4d] text-[#149e4d]" aria-hidden="true" />
+                    {person.badge}
+                  </span>
+                </a>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Detailed Contribution Guide (scroll target for button) */}
+        <div id="guide" className="mt-14 scroll-mt-24 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-solid border-[#e2ebe5] pt-10">
+            <h2 className="flex items-center gap-2.5 font-['Gabarito',system-ui,sans-serif] text-[24px] font-bold text-[#17211c]">
+              <span
+                aria-hidden="true"
+                className="inline-block h-6 w-1 rounded-full bg-[#149e4d]"
+              />
+              <span>Contribution Guide</span>
+            </h2>
+            <a
+              href={`${GITHUB_URL}/blob/main/CONTRIBUTING.md`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#149e4d] hover:underline"
+            >
+              <span>Open CONTRIBUTING.md</span>
+              <ExternalLink className="size-3.5" aria-hidden="true" />
+            </a>
+          </div>
+
+          <section
+            id="workflow"
+            className="scroll-mt-24 space-y-4 rounded-[20px] border border-solid border-[#e2ebe5] bg-white p-6 sm:p-8"
+          >
+            <h3 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[20px] font-bold text-[#17211c]">
+              <GitBranch className="size-5 text-[#149e4d]" aria-hidden="true" />
+              <span>Branches, commits &amp; pull requests</span>
+            </h3>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="rounded-[16px] bg-[#f4faf6] p-4">
+                <p className="text-[14.5px] font-bold text-[#17211c]">
+                  Branch naming
+                </p>
+                <ul className="mt-2 space-y-1.5 text-[13.5px] text-[#3d4a42]">
+                  <li>
+                    <code className="font-['DM_Mono','JetBrains_Mono',monospace]">feat/&lt;name&gt;</code>{" "}
+                    — new features or pages
+                  </li>
+                  <li>
+                    <code className="font-['DM_Mono','JetBrains_Mono',monospace]">fix/&lt;name&gt;</code>{" "}
+                    — bug fixes or security hardening
+                  </li>
+                  <li>
+                    <code className="font-['DM_Mono','JetBrains_Mono',monospace]">content/&lt;name&gt;</code>{" "}
+                    — lessons or diagrams
+                  </li>
+                  <li>
+                    <code className="font-['DM_Mono','JetBrains_Mono',monospace]">docs/&lt;name&gt;</code>{" "}
+                    — documentation updates
+                  </li>
+                  <li>
+                    <code className="font-['DM_Mono','JetBrains_Mono',monospace]">refactor/&lt;name&gt;</code>{" "}
+                    /{" "}
+                    <code className="font-['DM_Mono','JetBrains_Mono',monospace]">chore/&lt;name&gt;</code>{" "}
+                    — cleanup or tooling
+                  </li>
+                </ul>
+              </div>
+
+              <div className="rounded-[16px] bg-[#f4faf6] p-4">
+                <p className="text-[14.5px] font-bold text-[#17211c]">
+                  Pull request checklist
+                </p>
+                <ol className="mt-2 list-decimal space-y-1.5 pl-4 text-[13.5px] text-[#3d4a42]">
+                  <li>Rebase onto the latest upstream main branch.</li>
+                  <li>Keep one focused scope per PR.</li>
+                  <li>Fill out the PR template clearly.</li>
+                  <li>Attach before/after screenshots for UI changes (desktop &amp; mobile).</li>
+                </ol>
+              </div>
+            </div>
+
+            <CodeBlock
+              label="conventional commits"
+              code={`feat: add virtual memory TLB diagram
+fix: prevent horizontal overflow in tablet landing header
+content: clarify Banker's algorithm safety sequence example
+docs: expand contributing guide with local setup steps`}
+            />
+          </section>
+
+          <section
+            id="verify"
+            className="scroll-mt-24 space-y-4 rounded-[20px] border border-solid border-[#e2ebe5] bg-white p-6 sm:p-8"
+          >
+            <h3 className="font-['Gabarito',system-ui,sans-serif] text-[20px] font-bold text-[#17211c]">
+              Pre-PR verification
+            </h3>
+            <p className="text-[15px] text-[#3d4a42]">
+              GitHub Actions runs these four checks on every pull request targeting{" "}
+              <code className="rounded bg-[#f4faf6] px-1.5 py-0.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[13px]">
+                main
+              </code>
+              . Run them locally before opening or updating a PR:
+            </p>
+            <CodeBlock
+              label="bash"
+              code={`npm run typecheck   # TypeScript checks across frontend & backend
+npm run lint        # ESLint check across @os-learn/frontend
+npm test            # Backend & frontend test suites
+npm run build:all   # Production frontend & backend builds`}
+            />
+          </section>
+
+          <section
+            id="standards"
+            className="scroll-mt-24 grid gap-5 md:grid-cols-2"
+          >
+            <div className="rounded-[20px] border border-solid border-[#e2ebe5] bg-white p-6 sm:p-7">
+              <h3 className="font-['Gabarito',system-ui,sans-serif] text-[20px] font-bold text-[#17211c]">
+                Code standards
+              </h3>
+              <ul className="mt-3 list-disc space-y-2 pl-5 text-[14.5px] leading-[23px] text-[#3d4a42]">
                 <li>
-                  <code className="font-['DM_Mono','JetBrains_Mono',monospace]">feat/&lt;name&gt;</code>{" "}
-                  — new features or pages
+                  <strong>Strict TypeScript:</strong> Avoid <code>any</code>; explicitly
+                  type props, payloads, and hooks.
                 </li>
                 <li>
-                  <code className="font-['DM_Mono','JetBrains_Mono',monospace]">fix/&lt;name&gt;</code>{" "}
-                  — bug fixes or security hardening
+                  <strong>UI Consistency:</strong> Reuse primitives in{" "}
+                  <code>frontend/components/ui/</code> and the theme tokens in{" "}
+                  <code>globals.css</code>.
                 </li>
                 <li>
-                  <code className="font-['DM_Mono','JetBrains_Mono',monospace]">content/&lt;name&gt;</code>{" "}
-                  — lessons or diagrams
+                  <strong>Server Validation:</strong> Validate backend inputs with Zod
+                  and keep RBAC checks server-side.
                 </li>
                 <li>
-                  <code className="font-['DM_Mono','JetBrains_Mono',monospace]">docs/&lt;name&gt;</code>{" "}
-                  — documentation updates
+                  <strong>Accessibility &amp; Motion:</strong> Support keyboard navigation,
+                  <code>aria-*</code> labels, and <code>prefers-reduced-motion</code>.
                 </li>
                 <li>
-                  <code className="font-['DM_Mono','JetBrains_Mono',monospace]">refactor/&lt;name&gt;</code>{" "}
-                  /{" "}
-                  <code className="font-['DM_Mono','JetBrains_Mono',monospace]">chore/&lt;name&gt;</code>{" "}
-                  — cleanup or tooling
+                  <strong>No Secrets in Git:</strong> Never commit <code>.env</code>, API
+                  keys, or SMTP credentials.
                 </li>
               </ul>
             </div>
 
-            <div className="rounded-[16px] bg-[#f6fbf7] p-4">
-              <p className="text-[14.5px] font-bold text-[#1f2a24]">
-                Pull request checklist
+            <div
+              id="security"
+              className="scroll-mt-24 rounded-[20px] border border-solid border-[#e2ebe5] bg-white p-6 sm:p-7"
+            >
+              <h3 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[20px] font-bold text-[#17211c]">
+                <ShieldAlert className="size-5 text-[#149e4d]" aria-hidden="true" />
+                <span>Reporting bugs &amp; security</span>
+              </h3>
+              <p className="mt-3 text-[14.5px] leading-[24px] text-[#3d4a42]">
+                Search{" "}
+                <a
+                  href={`${GITHUB_URL}/issues`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-semibold text-[#157f41] underline underline-offset-2"
+                >
+                  existing issues
+                </a>{" "}
+                first, then file a bug report with reproduction steps, environment
+                details, and console/network output.
               </p>
-              <ol className="mt-2 list-decimal space-y-1.5 pl-4 text-[13.5px] text-[#3d4a42]">
-                <li>Rebase onto the latest upstream main branch.</li>
-                <li>Keep one focused scope per PR.</li>
-                <li>Fill out the PR template clearly.</li>
-                <li>Attach before/after screenshots for UI changes (desktop &amp; mobile).</li>
-              </ol>
+              <p className="mt-3 text-[14.5px] leading-[24px] text-[#3d4a42]">
+                Never disclose security vulnerabilities in a public issue or PR.
+                Follow{" "}
+                <a
+                  href={`${GITHUB_URL}/blob/main/SECURITY.md`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-semibold text-[#157f41] underline underline-offset-2"
+                >
+                  SECURITY.md
+                </a>{" "}
+                for private reporting.
+              </p>
             </div>
-          </div>
-
-          <CodeBlock
-            label="conventional commits"
-            code={`feat: add virtual memory TLB diagram
-fix: prevent horizontal overflow in tablet landing header
-content: clarify Banker's algorithm safety sequence example
-docs: expand contributing guide with local setup steps`}
-          />
-        </section>
-
-        {/* Pre-PR Verification */}
-        <section
-          id="verify"
-          className="scroll-mt-24 space-y-4 rounded-[24px] border border-solid border-[#d6e6d9] bg-white p-6 sm:p-8"
-        >
-          <h2 className="font-['Gabarito',system-ui,sans-serif] text-[24px] font-bold text-[#1f2a24]">
-            Pre-PR verification
-          </h2>
-          <p className="text-[15px] text-[#3d4a42]">
-            GitHub Actions runs these four checks on every pull request targeting{" "}
-            <code className="rounded bg-[#f6fbf7] px-1.5 py-0.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[13px]">
-              main
-            </code>
-            . Run them locally before opening or updating a PR:
-          </p>
-          <CodeBlock
-            label="bash"
-            code={`npm run typecheck   # TypeScript checks across frontend & backend
-npm run lint        # ESLint check across @os-learn/frontend
-npm test            # Backend & frontend test suites
-npm run build:all   # Production frontend & backend builds`}
-          />
-        </section>
-
-        {/* Code Standards & Security */}
-        <section
-          id="standards"
-          className="scroll-mt-24 grid gap-5 md:grid-cols-2"
-        >
-          <div className="rounded-[24px] border border-solid border-[#d6e6d9] bg-white p-6 sm:p-7">
-            <h2 className="font-['Gabarito',system-ui,sans-serif] text-[22px] font-bold text-[#1f2a24]">
-              Code standards
-            </h2>
-            <ul className="mt-3 list-disc space-y-2 pl-5 text-[14.5px] leading-[23px] text-[#3d4a42]">
-              <li>
-                <strong>Strict TypeScript:</strong> Avoid <code>any</code>; explicitly
-                type props, payloads, and hooks.
-              </li>
-              <li>
-                <strong>UI Consistency:</strong> Reuse primitives in{" "}
-                <code>frontend/components/ui/</code> and the theme tokens in{" "}
-                <code>globals.css</code>.
-              </li>
-              <li>
-                <strong>Server Validation:</strong> Validate backend inputs with Zod
-                and keep RBAC checks server-side.
-              </li>
-              <li>
-                <strong>Accessibility &amp; Motion:</strong> Support keyboard navigation,
-                <code>aria-*</code> labels, and <code>prefers-reduced-motion</code>.
-              </li>
-              <li>
-                <strong>No Secrets in Git:</strong> Never commit <code>.env</code>, API
-                keys, or SMTP credentials.
-              </li>
-            </ul>
-          </div>
-
-          <div
-            id="security"
-            className="scroll-mt-24 rounded-[24px] border border-solid border-[#d6e6d9] bg-white p-6 sm:p-7"
-          >
-            <h2 className="flex items-center gap-2 font-['Gabarito',system-ui,sans-serif] text-[22px] font-bold text-[#1f2a24]">
-              <ShieldAlert className="size-5 text-[#2fa866]" aria-hidden="true" />
-              <span>Reporting bugs &amp; security</span>
-            </h2>
-            <p className="mt-3 text-[14.5px] leading-[24px] text-[#3d4a42]">
-              Search{" "}
-              <a
-                href={`${GITHUB_URL}/issues`}
-                target="_blank"
-                rel="noreferrer"
-                className="font-semibold text-[#1e7a47] underline underline-offset-2"
-              >
-                existing issues
-              </a>{" "}
-              first, then file a bug report with reproduction steps, environment
-              details, and console/network output.
-            </p>
-            <p className="mt-3 text-[14.5px] leading-[24px] text-[#3d4a42]">
-              Never disclose security vulnerabilities in a public issue or PR.
-              Follow{" "}
-              <a
-                href={`${GITHUB_URL}/blob/main/SECURITY.md`}
-                target="_blank"
-                rel="noreferrer"
-                className="font-semibold text-[#1e7a47] underline underline-offset-2"
-              >
-                SECURITY.md
-              </a>{" "}
-              for private reporting.
-            </p>
-          </div>
-        </section>
+          </section>
+        </div>
       </main>
 
       <footer className="border-t border-solid border-[#d6e6d9] bg-white py-6">

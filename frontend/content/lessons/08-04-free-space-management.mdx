@@ -8,17 +8,17 @@ level: "Intermediate"
 description: "Bit vector, linked list, grouping, and counting."
 ---
 
-## Teacher's Brief (Start Here)
+**Free space management** records which disk blocks are unallocated, using structures such as bit vectors, linked lists, grouping, and counting so that new data can be placed quickly. A bitmap for free disk space works like a movie-theater seat map: every seat gets one tiny bit (`1` = empty, `0` = taken), and finding four empty seats in a row becomes a fast scan.
 
-> A **bitmap** for free disk space is like a **movie-theater seat map**: every seat gets 1 tiny bit (`1` = empty, `0` = taken). Finding 4 empty seats in a row is super fast!
+## Bit Vectors
 
-## Tracking Free Blocks
+A bit vector, or bitmap, devotes one bit per block: `1` means free, `0` means used. For a disk of total size `D` and block size `B`, the bitmap size in bits is `D / B`, so the size in bytes is `D / (8 * B)`. Bitmaps are compact and enable hardware-accelerated scanning (`FFS` / `CTZ` bit instructions) to locate contiguous runs quickly, which is what makes finding four free blocks in a row nearly instant.
 
-- **Bit Vector (Bitmap)**: 1 bit per block (`1` = free, `0` = used).
-- **Linked List**: Links all free blocks together.
-- **Grouping & Counting**: Stores addresses or counts of contiguous free blocks.
+## Linked Lists, Grouping, and Counting
 
-## Detailed Comparison of Free-Space Structures
+The alternatives trade scan speed for flexibility. A linked free list links all free blocks together, taking `O(1)` to allocate a single block with minimal overhead, since the list itself is stored inside the free blocks. Grouping keeps a block of pointers so one disk read yields many candidate addresses at once. Counting stores addresses or counts of contiguous free blocks, and is often organized as an extent tree with B-tree lookup.
+
+## Comparing the Structures
 
 | Method | Lookup Speed | Contiguous Run Discovery | Memory / Disk Overhead |
 | --- | --- | --- | --- |
@@ -27,22 +27,11 @@ description: "Bit vector, linked list, grouping, and counting."
 | **Grouping** | Fast (block of pointers) | Fair | Tiny |
 | **Counting / Extent Tree** | Fast (B-tree lookup) | **Excellent** | Very small when disk is mostly contiguous |
 
+Bitmaps make finding contiguous free blocks fast, and counting does the same once the disk has settled into large runs; a linked list is the one structure that never spends a byte on the question.
+
 ## TRIM / Discard on SSDs
 
-Deleting a file on an SSD only updates the filesystem's free-space bitmap—the SSD controller has no idea those flash pages are now garbage! The OS periodically sends **`TRIM` (SATA) / `Deallocate` (NVMe)** commands (`fstrim`) so the SSD can proactively erase dead blocks during idle time and prevent write-amplification slowdowns.
-
-## Key Takeaways
-
-- Bitmaps make finding contiguous free blocks fast.
-
-
-## Official Study Notes & Professor's Deep Dive
-
-> **Formal Perspective (Bitmap Space Overhead):** For a disk of total size `D` and block size `B`:
->
-> `Bitmap size (in bits) = D / B` → `Bitmap size (in bytes) = D / (8 * B)`
->
-> Bitmaps are compact and enable hardware-accelerated scanning (`FFS` / `CTZ` bit instructions) to locate contiguous runs quickly.
+Deleting a file on an SSD only updates the filesystem's free-space bitmap, because the SSD controller has no idea those flash pages are now garbage. The OS periodically sends `TRIM` (SATA) / `Deallocate` (NVMe) commands (`fstrim`) so the SSD can proactively erase dead blocks during idle time and prevent write-amplification slowdowns.
 
 ## Hands-On Practice
 
@@ -56,3 +45,5 @@ Deleting a file on an SSD only updates the filesystem's free-space bitmap—the 
 ## Video Walkthrough
 
 - [Watch the video walkthrough](https://www.youtube.com/watch?v=KN8YgJnShPM)
+
+Covers bit vectors and their space formula, linked lists, grouping and counting, the comparison table, and why TRIM matters on solid-state drives.

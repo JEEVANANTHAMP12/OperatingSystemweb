@@ -26,9 +26,11 @@ import type { ChallengeRecord, LessonSummary, ModuleRecord } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { ChallengeCard } from "@/src/components/learn/HandsOnPractice";
 import {
+  BankersAlgorithmSim,
   CpuSchedulerSim,
   DiskSchedulerSim,
   PageReplacementSim,
+  TlbEatSim,
 } from "@/src/components/learn/OsSimulators";
 
 type PracticeTab = "challenges" | "simulators";
@@ -140,6 +142,8 @@ export function PracticePage() {
 
   function handleTypeFilter(next: FilterType) {
     setTypeFilter(next);
+    setOpenModules(new Set());
+    setExpandedId(null);
   }
 
   const typeCounts = useMemo(() => {
@@ -212,7 +216,7 @@ export function PracticePage() {
               },
               {
                 id: "simulators" as const,
-                label: "Simulators (3)",
+                label: "Simulators (5)",
                 Icon: Cpu,
               },
             ] as const
@@ -267,6 +271,8 @@ export function PracticePage() {
             className="mt-6 space-y-6"
           >
             <CpuSchedulerSim />
+            <BankersAlgorithmSim />
+            <TlbEatSim />
             <PageReplacementSim />
             <DiskSchedulerSim />
           </motion.div>
@@ -353,8 +359,7 @@ export function PracticePage() {
                     : 0;
                 const groupAllDone =
                   group.items.length > 0 && groupSolved === group.items.length;
-                const isModuleOpen =
-                  typeFilter !== "all" || openModules.has(group.key);
+                const isModuleOpen = openModules.has(group.key);
 
                 return (
                   <section key={group.key} className="space-y-3">

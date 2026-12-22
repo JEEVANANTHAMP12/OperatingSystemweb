@@ -61,12 +61,12 @@ describe("Cloudflare Worker Hono app", () => {
     const modulesRes = await app.request("https://os-learn-api.workers.dev/api/modules", {}, env);
     assert.equal(modulesRes.status, 200);
     const modules = (await modulesRes.json()) as unknown[];
-    assert.equal(modules.length, 10);
+    assert.equal(modules.length, 13);
 
     const lessonsRes = await app.request("https://os-learn-api.workers.dev/api/lessons", {}, env);
     assert.equal(lessonsRes.status, 200);
     const lessons = (await lessonsRes.json()) as unknown[];
-    assert.equal(lessons.length, 39);
+    assert.equal(lessons.length, 53);
 
     const lessonRes = await app.request(
       "https://os-learn-api.workers.dev/api/lessons/process-concept",

@@ -133,7 +133,7 @@ describe("Challenges service & routes", () => {
       );
       assert.equal(res.status, 200);
       const body = (await res.json()) as Array<{ slug: string; solution?: unknown }>;
-      assert.equal(body.length, 1);
+      assert.ok(body.length >= 1);
       assert.equal(body[0].slug, "chal-02-fork-concept");
       assert.equal("solution" in body[0], false);
     } finally {

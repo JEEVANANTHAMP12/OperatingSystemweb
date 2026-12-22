@@ -357,7 +357,7 @@ export class EmailService {
       `Hi ${cleanName},`,
       "",
       "Welcome to OS.learn! Your account is verified and ready.",
-      "Explore 10 structured modules, 39 lessons, and interactive kernel challenges — all synced to your profile.",
+      "Explore 13 structured modules, 53 lessons, and interactive kernel challenges — all synced to your profile.",
       "",
       `Start your first lesson: ${learnUrl}`,
     ].join("\n");
@@ -377,7 +377,7 @@ export class EmailService {
         </tr>
         <tr>
           <td style="padding:14px 16px;border-bottom:1px solid #eef0f3;font-size:14px;color:#1f2430;">
-            <strong style="color:#2b6b00;">02</strong>&nbsp;&nbsp;<strong>39 interactive lessons</strong> with diagrams &amp; C code
+            <strong style="color:#2b6b00;">02</strong>&nbsp;&nbsp;<strong>53 interactive lessons</strong> with diagrams &amp; C code
           </td>
         </tr>
         <tr>

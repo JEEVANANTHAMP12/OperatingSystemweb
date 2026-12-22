@@ -8,44 +8,34 @@ level: "Beginner"
 description: "What deadlock is and how it differs from starvation."
 ---
 
-## Teacher's Brief (Start Here)
+A **deadlock** is a permanent standstill in which a set of processes are each waiting for a resource held by another process in the set, and this lesson defines it precisely, separates it from starvation and livelock, and shows where all three appear in production systems. Two cars meeting nose-to-nose on a one-lane bridge make the point: neither can move forward until the other backs up.
 
-> **Deadlock** is two cars meeting nose-to-nose on a one-lane bridge—neither can move forward until the other backs up. **Starvation** is a side-street car waiting forever because main-road traffic never stops.
+## Deadlock and Starvation
 
-## What is Deadlock?
+Deadlock and starvation are often confused, but they describe different failures. In a **deadlock** nobody can proceed, now or ever, because every participant is blocked on a resource held by another blocked participant. In **starvation** the process is perfectly ready to run but is repeatedly bypassed by higher-priority processes — a side-street car waiting forever because main-road traffic never stops — so progress continues everywhere except for that one process.
 
-A **deadlock** is a permanent standstill where a set of processes are each waiting for a resource held by another process in the set.
+In liveness terms, deadlock is a *safety violation*: the system enters a frozen state with no valid transition out. Starvation is a *liveness and fairness violation*: valid transitions exist, yet one process is indefinitely postponed. The first is a wall; the second is a queue that never reaches you.
 
-## Deadlock vs Starvation
+## Where Deadlocks Happen in Production
 
-- **Deadlock**: Nobody can proceed—ever.
-- **Starvation**: A process is ready to run but is repeatedly bypassed by higher-priority processes.
+Deadlocks are not just textbook puzzles; they appear at every layer of software engineering.
 
-## Where Deadlocks Actually Happen in Production
+- **Application mutexes:** two threads lock `userMutex` and `orderMutex` in opposite orders.
+- **Database transactions:** transaction 1 updates row `A` then row `B` while transaction 2 updates row `B` then row `A`, and the database engine detects the cycle and aborts one transaction with a deadlock error.
+- **Pool exhaustion:** every worker thread in a fixed pool holds a database connection while waiting for a nested task to finish on the *same* full pool.
+- **Interrupt handlers:** calling a blocking sleep-lock inside an interrupt context that cannot sleep.
 
-Deadlocks are not just textbook puzzles—they show up across every layer of software engineering:
+## Deadlock, Starvation, or Livelock
 
-- **Application Mutexes:** Two threads lock `userMutex` and `orderMutex` in opposite orders.
-- **Database Transactions:** Transaction 1 updates row `A` then row `B` while Transaction 2 updates row `B` then row `A` (detected by the DB engine, which aborts one transaction with a deadlock error).
-- **Pool Exhaustion:** Every worker thread in a fixed pool holds a DB connection while waiting for a nested task to finish on the *same* full pool.
-- **Interrupt Handlers:** Calling a blocking sleep-lock inside an interrupt context that cannot sleep.
+The three failures are easy to tell apart.
 
-## Key Takeaways
-
-- Deadlock is a circular wait with zero progress.
-- Starvation is indefinite postponement.
-
-
-## Official Study Notes & Professor's Deep Dive
-
-> **Formal Perspective (Liveness vs. Safety):** Deadlock is a **safety violation** (the system enters a permanently frozen state with no valid transition out). Starvation is a **liveness/fairness violation** (valid transitions exist, yet one process is indefinitely postponed).
-
-### Quick Diagnostic Table
 | Property | Deadlock | Starvation | Livelock |
 | --- | --- | --- | --- |
 | **Threads blocked?** | Yes (sleeping) | Some ready, one waits | No (actively retrying) |
 | **System progress?** | Zero | Other threads progress | Zero useful progress |
 | **Typical fix** | Lock ordering / Banker's | Aging / fair queues | Randomized backoff |
+
+A livelock is the deceptive case: the threads are all awake and busy, yet nothing useful happens. Deadlock is circular wait with zero progress; starvation is indefinite postponement while the system runs normally.
 
 ## Hands-On Practice
 

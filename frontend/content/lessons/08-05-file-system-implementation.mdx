@@ -8,44 +8,37 @@ level: "Intermediate"
 description: "Virtual File System (VFS), Linux inodes, and journaling file systems."
 ---
 
-## Teacher's Brief (Start Here)
+The **virtual file system (VFS)** gives applications one interface (`open`, `read`, `write`) that works the same whether the file lives on an `ext4` SSD, a `FAT32` USB stick, or a remote NFS server, much as a universal power adapter fits any wall socket. It is the layer that decouples system calls from specific on-disk file system formats, and **journaling** complements it with a receipt book written before edits so the OS can recover cleanly if power cuts out.
 
-> The **VFS** is like a universal power adapter—your apps always call the exact same `open()`/`read()`/`write()`, whether the file lives on an SSD (`ext4`), a USB stick (`FAT32`), or a remote server (`NFS`). **Journaling** is a receipt book written *before* edits so the OS can recover cleanly if power cuts out.
+## VFS and Inodes
 
-## VFS & Inodes
+VFS provides a unified interface across `ext4`, `NTFS`, `FAT32`, and network file systems, so a program that reads a file on one of them reads it on all of them. Under that interface sit **inodes**, which store file metadata and block pointers; each concrete filesystem supplies its own inode format, and VFS translates between them.
 
-**VFS** provides a unified interface (`open`, `read`, `write`) across `ext4`, `NTFS`, `FAT32`, and network file systems. **Inodes** store file metadata and block pointers.
+The Linux VFS is built around four core structures:
+
+1. The `super_block` represents one mounted filesystem (block size, total inodes, mount flags).
+2. The `inode` represents a specific file object (metadata plus block pointers).
+3. The `dentry` represents a directory entry linking a human filename to an inode, cached in RAM.
+4. The `file` represents an open file handle belonging to a process (current offset plus read/write flags).
+
+Every `open()` on Linux allocates a `file` object, every path lookup walks `dentry` objects, and every filesystem registers a `super_block` when it is mounted.
 
 ## Journaling
 
-Writes metadata changes to a **journal** before applying them, enabling fast crash recovery.
+Updating a file touches multiple on-disk structures: the inode, the data block, the free-space bitmap. If power fails midway, the filesystem becomes corrupt. A write-ahead journal (WAL) logs intent first:
+
+1. Write the transaction record to the journal.
+2. Write a commit block.
+3. Checkpoint the changes to their actual filesystem locations.
+
+On reboot, the filesystem replays committed transactions and discards uncommitted ones, enabling fast crash recovery instead of a full disk check.
 
 ## Copy-on-Write (`COW`) Filesystems vs. Journaling
 
-While **`ext4`** and **`NTFS`** rely on a **write-ahead journal (WAL)** for crash consistency, next-generation filesystems like **ZFS**, **Btrfs**, and **APFS** use **Copy-on-Write (COW)** trees:
+While `ext4` and `NTFS` rely on a write-ahead journal for crash consistency, next-generation filesystems like ZFS, Btrfs, and APFS use copy-on-write trees:
 
-- Never overwrite live data or metadata blocks in place—always write modifications to *new* free blocks and atomically swing the root tree pointer once everything is safely on disk.
-- Enables **instant zero-copy snapshots**, built-in end-to-end **checksums** (catching silent bit-rot), and atomic rollback.
-
-## The Linux VFS Object Model (4 Core Structs)
-
-1. **`super_block`:** Represents one mounted filesystem (block size, total inodes, mount flags).
-2. **`inode`:** Represents a specific file object (metadata + block pointers).
-3. **`dentry`:** Represents a directory entry linking a human filename to an inode (cached in RAM).
-4. **`file`:** Represents an *open* file handle belonging to a process (current offset + read/write flags).
-
-## Key Takeaways
-
-- VFS decouples system calls from specific on-disk file system formats.
-
-
-## Official Study Notes & Professor's Deep Dive
-
-> **Formal Perspective (Crash Consistency & Journaling):** Updating a file touches multiple on-disk structures (inode, data block, free-space bitmap). If power fails mid-way, the filesystem becomes corrupt. A **write-ahead journal (WAL)** logs intent first:
-> 1. Write transaction record to the **journal**.
-> 2. Write a **commit** block.
-> 3. **Checkpoint** changes to actual filesystem locations.
-> On reboot, replay committed transactions and discard uncommitted ones.
+- They never overwrite live data or metadata blocks in place, always writing modifications to new free blocks and atomically swinging the root tree pointer once everything is safely on disk.
+- This enables instant zero-copy snapshots, built-in end-to-end checksums (catching silent bit-rot), and atomic rollback.
 
 ## Hands-On Practice
 
@@ -63,3 +56,5 @@ df -T | head -n 10
 ## Video Walkthrough
 
 - [Watch the video walkthrough](https://www.youtube.com/watch?v=0LtuQhNveuE)
+
+Covers the VFS layer and its four structures, journaling and the write-ahead log protocol, and how copy-on-write filesystems differ from journaling ones.

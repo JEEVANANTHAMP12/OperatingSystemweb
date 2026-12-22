@@ -8,39 +8,35 @@ level: "Intermediate"
 description: "Equal, proportional, global, and local frame allocation."
 ---
 
-## Teacher's Brief (Start Here)
+**Frame allocation** decides how many physical frames each process may hold and whether it may take frames from its neighbors, and the standard schemes are equal, proportional, and priority-based. The situation resembles fifty students sharing five hundred study desks: equal allocation hands everyone ten desks, while proportional allocation gives the student writing a huge thesis more desks than the one taking a one-page quiz.
 
-> If 50 students share 500 study desks (RAM frames), **equal allocation** gives everyone 10 desks. **Proportional allocation** gives a student working on a huge thesis more desks than someone taking a 1-page quiz.
+## Equal and Proportional Allocation
 
-## Allocation Strategies
+Equal allocation gives every process the same number of frames. It is simple and fair, but it ignores the fact that processes differ enormously in size, so a small process ends up holding frames it will never touch while a large one thrashes on what it has.
 
-- **Equal**: Every process gets the same number of frames.
-- **Proportional**: Frames allocated based on process size.
-- **Global vs Local**: Global lets a process take frames from others; local restricts it to its own pool.
+Proportional allocation sizes the share to the process. If the total available frames equal `m`, process `P_i` has virtual size `s_i`, and `S = Σ s_i`, then:
+
+`a_i = floor((s_i / S) * m)`
+
+subject to the minimum frames per process required by the CPU instruction architecture, which we return to below.
+
+## Global and Local Replacement
+
+The allocation scheme is only half the question; the other half is where a process gets its frames when its pool runs dry. Under global replacement a process may take frames from other processes, while under local replacement it is restricted to its own pool.
+
+Global replacement offers better overall throughput, because idle frames are never wasted, but one greedy process can steal frames and degrade everyone else. Local replacement gives predictable, isolated performance per process, but it can leave free frames unused while another process faults. Global allocation thus raises throughput at the price of letting one process affect others, and that trade-off is the reason both schemes survive in practice.
 
 ## Minimum Number of Frames Requirement
 
-Every process has a hard **hardware minimum** number of frames it *must* hold to avoid an infinite page-fault loop. For example, if a single machine instruction copies memory across a page boundary and also spans two instruction pages itself, the process must hold enough frames for **every page touched by that single instruction** simultaneously before it can complete!
+Every process has a hard hardware minimum number of frames it must hold to avoid an infinite page-fault loop. Consider a single machine instruction that copies memory across a page boundary and also spans two instruction pages itself: the process must hold enough frames for every page touched by that single instruction simultaneously before it can complete. No replacement policy may push a process below this floor, which is why the proportional formula above carries a minimum as a constraint.
 
-## Priority Allocation & Reclaiming Memory
+## Priority Allocation
 
-- **Priority Allocation:** Allocates frames based on process priority (or a blend of size and priority) instead of size alone.
-- **Linux `kswapd` Watermarks:** Rather than waiting until free RAM hits `0`, Linux runs a background kernel thread (`kswapd`) that starts reclaiming clean/inactive pages as soon as free memory dips below the *low watermark*, stopping when it climbs back above the *high watermark*. If RAM still runs out completely, the **OOM Killer** terminates the highest-scoring memory hog.
+Priority allocation assigns frames according to process priority, or a blend of size and priority, instead of size alone. A real-time task or an interactive foreground process can then be guaranteed a larger pool than a batch job of comparable size, which matters more on a loaded machine than raw proportionality.
 
-## Key Takeaways
+## Reclaiming Memory: Linux `kswapd` Watermarks
 
-- Global allocation offers higher throughput but can let one process affect others.
-
-
-## Official Study Notes & Professor's Deep Dive
-
-> **Formal Perspective (Proportional Formula):** If total available frames = `m`, process `P_i` has virtual size `s_i`, and `S = Σ s_i`, then:
->
-> `a_i = floor((s_i / S) * m)` (subject to minimum frames per process required by CPU instruction architecture).
-
-### Global vs. Local Trade-off
-- **Global replacement:** Better overall throughput (idle frames aren't wasted), *but* one greedy process can steal frames and degrade everyone else.
-- **Local replacement:** Predictable, isolated performance per process, *but* can leave free frames unused.
+Rather than waiting until free RAM hits `0`, Linux runs a background kernel thread (`kswapd`) that starts reclaiming clean and inactive pages as soon as free memory dips below the low watermark, stopping when it climbs back above the high watermark. If RAM still runs out completely, the OOM Killer terminates the highest-scoring memory hog so the machine as a whole survives.
 
 ## Hands-On Practice
 
@@ -54,3 +50,5 @@ Every process has a hard **hardware minimum** number of frames it *must* hold to
 ## Video Walkthrough
 
 - [Watch the video walkthrough](https://www.youtube.com/watch?v=qlH4-oHnBb8)
+
+Covers equal versus proportional shares, the global and local trade-off, the hardware minimum frame count, and how Linux reclaims memory before it runs out.

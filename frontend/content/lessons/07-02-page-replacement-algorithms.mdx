@@ -8,55 +8,46 @@ level: "Intermediate"
 description: "FIFO, Optimal, LRU, Clock/Second Chance, and counting-based algorithms."
 ---
 
-## Teacher's Brief (Start Here)
+**Page replacement** decides which resident page gives up its frame when a faulting process needs one, and the classical answers are FIFO, LRU, and Optimal. The problem exists only because of **virtual memory**, which separates logical memory as perceived by users from physical memory, allowing execution of processes that are not completely in RAM. Every such process is one free frame away from blocking on the backing store, so the choice of victim is the decision that determines performance.
 
-> When your desk (RAM) is full and you need a new book, which old book goes back on the shelf? **FIFO** returns the one you brought out earliest; **LRU** returns the one you haven't touched in the longest time; **Optimal** cheats by peeking into the future.
+## Where Replacement Fits in the Fault Path
 
-## Algorithms
+The need for replacement appears in the middle of the fault-handling sequence. The CPU references a page, the MMU checks the valid-invalid bit in the page table, an invalid bit raises a page-fault trap to the OS, and the OS then locates the page on the backing store (swap), finds a free frame or evicts a victim, loads the page, updates the page table, and restarts the instruction. Only the middle of that sequence is new here: when no frame is free at all, the kernel must pick which page to throw out.
 
-- **FIFO**: Evicts the oldest page (can suffer from *Belady's Anomaly*).
-- **Optimal**: Evicts the page unused for the longest time in the future (theoretical benchmark).
-- **LRU (Least Recently Used)**: Evicts the page unused for the longest time in the past.
-- **Clock / Second Chance**: Approximates LRU using a reference bit.
+## FIFO, Optimal, and LRU
 
-## How the Clock (Second-Chance) Algorithm Works
+FIFO evicts the oldest page, meaning the one that has been in memory longest. It is trivially easy to implement, but it happily discards pages still in heavy use, and it is the only one of the three that can suffer from **Belady's Anomaly**, where adding frames actually increases the number of faults.
 
-Pure **LRU** is too expensive to maintain on every single memory reference in hardware. Real kernels (Linux, BSD, Windows) approximate LRU using the **Clock Algorithm**:
+Optimal (OPT) evicts the page that will not be used for the longest time in the future. No real system can see the future, so OPT exists purely as a theoretical benchmark against which the others are measured.
 
-- Frames are arranged in a **circular list** with a moving **clock hand** pointer.
-- Every frame has a hardware **Reference (`R` / Accessed) bit** set to `1` by the CPU whenever read or written.
-- When a page fault requires eviction, inspect the frame under the hand:
-  - If **`R == 1`**: Give it a *second chance* — clear `R = 0`, advance the hand.
-  - If **`R == 0`**: **Evict this frame**, load the new page here with `R = 1`, advance the hand.
+LRU (Least Recently Used) evicts the page unused for the longest time in the past, on the theory that pages referenced recently are the ones most likely to be referenced again soon.
 
-## Enhanced Second-Chance (`(R, M)` Pairs)
-
-Using both the **Reference (`R`)** and **Modified / Dirty (`M`)** bits gives 4 eviction classes (lowest preferred first):
-1. `(0, 0)` — Neither recently used nor dirty (**best victim** — free eviction!).
-2. `(0, 1)` — Not recently used, but dirty (must write back to disk first).
-3. `(1, 0)` — Recently used, clean.
-4. `(1, 1)` — Recently used and dirty (**worst victim** — keep in RAM).
-
-## Key Takeaways
-
-- LRU and Clock are widely used in real OS kernels.
-
-
-## Official Study Notes & Exam Reference
-
-> **Textbook Reference:** **Virtual memory** separates logical memory as perceived by users from physical memory, allowing execution of processes that are not completely in RAM.
-
-### Demand Paging & Page Faults
-1. CPU references a page; MMU checks the **valid-invalid bit** in the page table.
-2. If invalid (`0`), hardware triggers a **page-fault trap** to the OS.
-3. OS locates the page on backing store (swap), finds a free frame (or evicts a victim), loads the page, updates the page table, and restarts the instruction.
-
-### Page Replacement Algorithms
 | Algorithm | Principle | Belady's Anomaly? |
 | --- | --- | --- |
 | **FIFO** | Evict oldest loaded page | Yes |
 | **Optimal (OPT)** | Evict page not used for longest future time | No (theoretical benchmark) |
 | **LRU** | Evict least recently used page | No (stack algorithm) |
+
+## How the Clock (Second-Chance) Algorithm Works
+
+Pure LRU is too expensive to maintain on every single memory reference in hardware. Real kernels (Linux, BSD, Windows) therefore approximate LRU using the **Clock Algorithm**, with frames arranged in a circular list and a moving clock hand pointer:
+
+- Every frame has a hardware reference (`R` / Accessed) bit, set to `1` by the CPU whenever the frame is read or written.
+- When a page fault requires eviction, the kernel inspects the frame under the hand. If `R == 1`, the frame gets a second chance: clear `R = 0` and advance the hand.
+- If `R == 0`, this frame is evicted, the new page is loaded here with `R = 1`, and the hand advances.
+
+One sweep around the ring is usually enough to find a victim, which is why this approximation costs a fraction of true LRU yet behaves nearly as well.
+
+## Enhanced Second-Chance (`(R, M)` Pairs)
+
+Using both the reference (`R`) and modified / dirty (`M`) bits sorts frames into four eviction classes, considered lowest preferred first:
+
+1. `(0, 0)` — neither recently used nor dirty: the best victim, a free eviction.
+2. `(0, 1)` — not recently used but dirty, so it must be written back to disk first.
+3. `(1, 0)` — recently used and clean.
+4. `(1, 1)` — recently used and dirty: the worst victim, worth keeping in RAM.
+
+Between exact LRU and the clock sweep, LRU and Clock are the schemes real OS kernels actually run, and both dominate plain FIFO on the reference strings that matter.
 
 ## Hands-On Practice
 
@@ -72,3 +63,5 @@ Using both the **Reference (`R`)** and **Modified / Dirty (`M`)** bits gives 4 e
 ## Video Walkthrough
 
 - [Watch the video walkthrough](https://www.youtube.com/watch?v=8rcUs5RutX0)
+
+Follows the three replacement policies across a shared reference string, then shows how the clock and enhanced second-chance approximations work in real kernels.

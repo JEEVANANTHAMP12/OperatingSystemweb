@@ -8,48 +8,49 @@ level: "Beginner"
 description: "File attributes, operations, types, and structure."
 ---
 
-## Teacher's Brief (Start Here)
+A **file** is a named collection of related information recorded on secondary storage, abstracted by the operating system from the physical disk blocks that hold it. To the user it looks like a labeled envelope in a filing cabinet: a friendly name and pages of content. To the kernel it is a numbered inode pointing to scattered 4 KB blocks on disk, plus a rulebook saying who may open, edit, or delete it.
 
-> A **file** is like a labeled envelope in a filing cabinet. To you, it has a friendly name and pages of text. To the OS, it's a numbered **inode** pointing to scattered 4 KB blocks on disk—plus a rulebook saying who can open, edit, or delete it.
+## Attributes and Operations
 
-## Attributes & Operations
+Files carry metadata alongside their contents: name, size, permissions, and timestamps, along with the ownership and type information that `stat()` reports. The operations the system exposes over that metadata are `create`, `open`, `read`, `write`, `seek`, and `delete`, and every one of them works on the abstract file rather than on any particular sector of a platter.
 
-Files have metadata (name, size, permissions, timestamps) and support `create`, `open`, `read`, `write`, `seek`, and `delete`.
+## Types and Structure
 
-## Types & Structure
+Files are commonly classified as text, binary, executable, or structured records. The distinction matters because it determines how the file is interpreted: a text file is a stream of characters any program can display, an executable carries the format the loader understands, and a structured record file imposes a record layout that only applications built for it can parse.
 
-Text, binary, executable, and structured records.
-
-## Access Methods & File Descriptors
+## Access Methods
 
 Operating systems support three classic file access patterns:
-- **Sequential Access:** Read/write bytes strictly in order from start to finish (logs, streaming media, backups).
-- **Direct / Random Access:** Jump to any byte offset immediately via `lseek(fd, offset, whence)` (databases, VM disk images).
-- **Indexed Access:** Maintain an external index (e.g., B-tree) mapping keys to byte offsets.
+
+- **Sequential access:** read and write bytes strictly in order from start to finish, the natural pattern for logs, streaming media, and backups.
+- **Direct / random access:** jump to any byte offset immediately via `lseek(fd, offset, whence)`, which databases and virtual machine disk images depend on.
+- **Indexed access:** maintain an external index, such as a B-tree, mapping keys to byte offsets.
+
+A file system may support more than one of these; most support all three, with sequential access as the baseline that direct access extends.
+
+## File Descriptors and Open-File Tables
 
 When a process calls `open()`, the kernel tracks three linked tables:
-1. **Per-process Open-File Table (File Descriptor Table):** Maps small integers (`0=stdin`, `1=stdout`, `2=stderr`, `3=...`) to system-wide entries.
-2. **System-wide Open-File Table:** Stores the current **read/write offset**, access mode (`O_RDONLY`, `O_RDWR`), and reference count (shared across `fork()`!).
-3. **In-core Inode Table:** Holds the cached inode metadata and block pointers.
 
-## Key Takeaways
+1. The per-process open-file table (file descriptor table) maps small integers (`0=stdin`, `1=stdout`, `2=stderr`, `3=...`) to system-wide entries.
+2. The system-wide open-file table stores the current read/write offset, the access mode (`O_RDONLY`, `O_RDWR`), and a reference count, which is shared across `fork()` so parent and child begin with the same offset.
+3. The in-core inode table holds the cached inode metadata and block pointers.
 
-- A file is a named collection of related data stored on secondary storage.
+The layered design is why a descriptor is just an integer in user space: everything real lives in kernel structures that survive across processes sharing the same open file.
 
+## Inodes and Directory Entries
 
-## Official Study Notes & Exam Reference
+An **inode (index node)** stores file metadata (permissions, size, timestamps) and direct and indirect pointers to the data blocks, but not the filename itself. The name lives in the directory entry, which is why renaming a file changes nothing about the data blocks behind it.
 
-> **Textbook Reference:** A **file** is a named collection of related information recorded on secondary storage, abstracted by the OS from physical disk blocks.
+## File Allocation Methods
 
-### File Allocation Methods
+How those data blocks are laid out on disk is the subject of a later lesson, but the three methods and their trade-offs are worth seeing together:
+
 | Method | Sequential Access | Random Access | External Fragmentation? |
 | --- | --- | --- | --- |
 | **Contiguous** | Very Fast | Very Fast | Yes |
 | **Linked (FAT)** | Fast | Slow (pointer chasing) | No |
 | **Indexed (inode)** | Fast | Fast | No (small index-block overhead) |
-
-### Key Exam & Interview Points
-- **inode (Index Node):** Stores file metadata (permissions, size, timestamps) and direct/indirect pointers to data blocks—not the filename (which lives in the directory entry).
 
 ## Hands-On Practice
 
@@ -67,3 +68,5 @@ stat README.md
 ## Video Walkthrough
 
 - [Watch the video walkthrough](https://www.youtube.com/watch?v=0LtuQhNveuE)
+
+Covers file attributes and operations, the three access methods, the tables behind an open file descriptor, and what an inode does and does not contain.

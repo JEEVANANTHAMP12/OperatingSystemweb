@@ -1,0 +1,82 @@
+---
+title: "11.1 Virtual Machines and Hypervisors"
+slug: "virtual-machines-and-hypervisors"
+module: "virtual-machines"
+order: 1
+duration: "14 min"
+level: "Intermediate"
+description: "Why virtualization exists, type 1 and type 2 hypervisors, guest OSes, paravirtualization, and hardware-assisted virtualization."
+---
+
+Virtualization is the trick of running a complete operating system, including one you did not write, on hardware it believes it owns exclusively — and the whole problem turns on what happens when the guest tries to execute a privileged instruction.
+
+## The Virtualization Problem
+
+An operating system expects to control the machine: it disables interrupts, writes control registers, programs page tables, and touches I/O ports. All of these are **privileged instructions** that fault if executed in user mode on bare hardware. The trouble is that a guest kernel runs its own code and, from the CPU's point of view, often executes those instructions at exactly the wrong privilege level.
+
+Popek and Goldberg formalized this in 1974: virtualization is straightforward only for a **trap-and-emulate** architecture, where every privileged instruction traps into the monitor running below. Early mainframes (the IBM System/360 and its descendants) were built this way. General-purpose CISC and RISC chips of the 1980s and 1990s were not. On x86, a handful of instructions — `POPF`, certain `PUSH`/`POP` combinations, `LGDT` — were *sensitive*: they either trapped or silently did the wrong thing depending on context. Running an unmodified OS on that hardware required catching the ones that trapped and translating the ones that did not.
+
+## The Software Solution: Trap, Emulate, Translate
+
+**Trap-and-emulate** is the clean approach: run the guest in user mode so its privileged instructions fault, and let a monitor below interpret each one. It works beautifully when the instruction set cooperates.
+
+When it does not, you get **binary translation**. VMware's founding insight in 1998 was to scan the guest's instruction stream ahead of execution and rewrite sensitive non-trapping instructions into equivalent sequences that do trap, leaving the rest alone — a just-in-time translator embedded in the CPU's execution path. Combined with direct execution of ordinary instructions (most guest code runs at full speed in user mode), this let an unmodified Windows NT run on Linux, which at the time was considered close to magic. The performance cost was small because the translation happened once per basic block, not once per instruction.
+
+## Type 1 and Type 2 Hypervisors
+
+The first design question is what sits between the hardware and the guest.
+
+- A **type 1 hypervisor** runs directly on the bare metal: VMware ESXi, Xen, Microsoft Hyper-V. It owns the hardware, provides a small management domain, and hosts guest virtual machines as its primary job. Because there is no general-purpose OS underneath, boot time, attack surface, and overhead are small.
+- A **type 2 hypervisor** runs as an application on a conventional host OS: VirtualBox, VMware Workstation, Parallels Desktop. It asks its host kernel for memory, CPU time, and device access through ordinary system calls. Convenient for developers and testers, but every I/O path now crosses an extra kernel boundary, and the hypervisor inherits the host's stability.
+
+The line blurs in practice: Hyper-V is a type 1 hypervisor that runs Windows itself in a privileged partition that looks, from inside, like it owns the machine. Once the hardware enforces the boundary, the taxonomy matters less than the data path.
+
+## Guest Operating Systems and Virtual Hardware
+
+A guest OS is an ordinary operating system that has been pointed at **virtual hardware** instead of physical hardware. The hypervisor supplies a virtual CPU (with its own register file and interrupt state), a virtual memory controller, a virtual disk controller, a virtual network card, and a virtual motherboard with emulated firmware. The guest's own drivers talk to this fiction as though it were real, which is why you install "VMware Tools" or `virtio` drivers — those are the optimizations that replace slow device emulation with a fast paravirtual path.
+
+Nothing about this requires the guest's cooperation in principle. In practice, emulating an ancient IDE controller or a floppy disk in software costs far more than the hardware ever did, so hypervisors expose a small set of synthetic devices and let drivers in the guest recognize them.
+
+## Paravirtualization
+
+**Paravirtualization** takes the opposite route: instead of hiding the boundary, expose it. The guest kernel is modified to know it is running under a hypervisor and to call the hypervisor directly for expensive operations, via a mechanism Xen calls **hypercalls** (the guest-side equivalent of a system call) and **virtual device drivers** (the `pvops` front end in Linux).
+
+Xen's original design required a patched guest kernel — Linux was ported, and Windows only partially, because Microsoft would not ship a modified kernel. The performance gain on syscall-heavy and I/O-heavy workloads was real, but the cost of maintaining guest patches eventually pushed Xen toward running guests in full virtualization mode instead.
+
+## Hardware-Assisted Virtualization
+
+Intel and AMD closed the gap in 2005–2006 with **Intel VT-x** and **AMD-V**. The CPU gained a second privilege level below ring 0 (VMX root versus non-root, "ring −1" in popular shorthand), so a guest kernel can run in its expected privileged mode and the hardware traps only the operations that genuinely need the monitor's attention.
+
+The same extensions added **extended page tables** (EPT / RVI), which give the guest its own page-table format translated by hardware rather than by software shadow page tables maintained by the hypervisor. Hardware assist made paravirtualization largely unnecessary for CPU and memory; the remaining performance gap is in I/O, which is why paravirtualized device drivers (`virtio`) remain standard even on fully virtualized guests.
+
+## Live Migration and Snapshots
+
+Because a virtual machine is just memory contents plus a disk image, it can be moved. **Live migration** copies the guest's memory pages to another host over the network while it runs, tracking pages dirtied during the transfer with a write-protect trap, then stops the guest for a few milliseconds, transfers the final state, and resumes it on the new machine. Databases keep serving queries across the move.
+
+**Snapshots** capture a machine's entire state — memory, device state, and a copy-on-write view of the disk — so an administrator can patch a server and roll back in seconds if the patch breaks something. Both features are ordinary consequences of the fact that the hypervisor, not the hardware, defines the machine.
+
+## Why Datacenters Run on This
+
+Server operating systems in the 1990s were sized for hardware that cost tens of thousands of dollars, so each one ran at 5% CPU utilization. Virtualization collapsed dozens of underused servers onto one host, letting administrators consolidate, pay for efficiency instead of headroom, and move workloads between machines without downtime. Modern datacenters take the next step: a cluster scheduler treats the entire fleet as one pool, and virtual machines (or their descendants, containers) become schedulable objects. The economics of the cloud are, at bottom, an operating system design decision.
+
+## Hands-On Practice
+
+**Lab: Find the hypervisor you are running on and inspect virtual CPU support.**
+
+```bash
+# Linux: detect the hypervisor the kernel detected
+systemd-detect-virt
+grep -E 'vmx|svm' /proc/cpuinfo | head -1   # hardware virtualization flags
+ls /dev/kvm                                   # Linux kernel hypervisor device
+
+# List any VMs if you use VirtualBox or KVM
+VBoxManage list vms
+virsh list --all
+
+# Windows PowerShell
+Get-ComputerInfo | Select-Object CsModel, OsName
+Get-WindowsOptionalFeature -Online -FeatureName HypervisorPlatform
+```
+
+**Quick Check:** A guest kernel executes `cli` (disable interrupts) while running under a type 1 hypervisor. What happens on hardware-assisted virtualization, and how does it differ from binary translation?
+- **Answer:** With VT-x/AMD-V, `cli` executes directly in the guest's non-root mode — the hardware keeps the guest's interrupt state per-virtual-CPU and only traps instructions the hypervisor marked as intercepting. Under binary translation, the translator rewrote the instruction stream ahead of time so that `cli` faults into the monitor, which emulates the effect for that virtual CPU.

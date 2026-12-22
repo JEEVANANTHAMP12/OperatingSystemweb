@@ -8,57 +8,33 @@ level: "Intermediate"
 description: "Mutex locks, binary & counting semaphores, monitors, and condition variables."
 ---
 
-## Teacher's Brief (Start Here)
-
-> A **mutex** is a **single bathroom key**—whoever takes it locks the door and *must* be the one to return it. A **counting semaphore** is a **stack of N parking passes**—cars take one on entry and drop one back on exit.
+Mutex locks, semaphores, monitors, and condition variables are the tools an operating system provides for mutual exclusion, and this lesson explains how each works, how all of them rest on hardware atomics, and what happens when priority interferes with locking.
 
 ## Mutex Locks
 
-A **mutex** (mutual exclusion lock) has `acquire()` and `release()`. Only the thread that locked it can unlock it.
+A **mutex** (mutual exclusion lock) offers two operations, `acquire()` and `release()`, under the rule that only the thread that locked it can unlock it. The analogy is a single bathroom key: whoever takes it must be the one to return it — that ownership rule separates a mutex from a bare flag.
 
 ## Semaphores
 
-An integer variable accessed via atomic `wait()` (`P`) and `signal()` (`V`) operations:
-- **Binary Semaphore**: Values `0` or `1` (acts like a lock).
-- **Counting Semaphore**: Tracks availability of multiple identical resources.
+A **semaphore** is an integer variable accessed only through the atomic operations `wait()` (historically `P`) and `signal()` (historically `V`): `wait` decrements and blocks if the result would go negative, `signal` increments and wakes one blocked thread. A **binary semaphore** takes only the values `0` and `1` and behaves like a lock; a **counting semaphore** tracks the availability of multiple identical resources, such as a pool of database connections or a bounded buffer's slots.
 
-## Monitors & Condition Variables
+## Monitors and Condition Variables
 
-A **monitor** is a high-level construct that bundles shared data with synchronized methods. **Condition variables** (`wait()`, `signal()`) let threads sleep until a specific condition becomes true.
+A **monitor** is a high-level language construct that bundles shared data with the synchronized methods that operate on it, so the data cannot be touched without its guard lock. Inside a monitor, **condition variables** (`wait()`, `signal()`) let a thread sleep until a condition becomes true, releasing the lock while it sleeps and reacquiring it on return. Always check the predicate in a `while` loop rather than an `if`, since a thread may be woken spuriously: `while (!ready) pthread_cond_wait(&cv, &mtx);`
 
-## Hardware Synchronization Primitives
+## Building Locks from Hardware Atomics
 
 Software locks are built directly on atomic CPU instructions that execute as a single indivisible memory cycle:
 
-1. **`test_and_set(bool *target)`:** Atomically reads the old value and sets `*target = true`.
-2. **`compare_and_swap(int *ptr, int expected, int desired)`:** Only writes `desired` if `*ptr == expected`, returning the old value. Forms the backbone of both spinlocks and **lock-free data structures**.
-3. **Atomic Counters (`fetch_add`):** Lets threads increment reference counts safely without acquiring a mutex.
+1. **`test_and_set(bool *target)`** reads the old value and sets `*target = true` in one operation, so exactly one caller sees the previous `false`.
+2. **`compare_and_swap(int *ptr, int expected, int desired)`** writes `desired` only if `*ptr == expected`, returning the old value. It forms the backbone of both spinlocks and **lock-free data structures**.
+3. **Atomic counters (`fetch_add`)** let threads increment reference counts without acquiring a mutex.
 
-## Priority Inversion & Priority Inheritance
+Compare-and-swap appears as `cmpxchg` on x86; RISC machines offer the equivalent Load-Linked / Store-Conditional (`LL/SC`) pair, and both are used with memory barriers to stop the compiler or CPU reordering accesses. A lock built this way may spin or sleep: a **spinlock** busy-waits in a tight loop, ideal on multicore CPUs when the critical section is very short, on the order of nanoseconds, while a **blocking mutex** (a `pthread_mutex_t`, or the Linux `futex`) puts contenders to sleep so the CPU can run other work, which suits a long critical section.
 
-A famous real-time bug (which caused the **1997 Mars Pathfinder** to repeatedly reboot!) occurs when:
-1. A **low-priority** thread `L` holds a mutex.
-2. A **high-priority** thread `H` blocks waiting for that mutex.
-3. A **medium-priority** thread `M` preempts `L`, indefinitely starving `H`!
+## Priority Inversion and Priority Inheritance
 
-**Fix — Priority Inheritance Protocol:** While `H` waits on `L`'s lock, the OS temporarily boosts `L`'s priority up to `H`'s level so `M` cannot preempt `L`. The instant `L` releases the lock, its priority drops back to normal.
-
-## Key Takeaways
-
-- Mutexes enforce ownership; semaphores are signaling counters.
-- Monitors and condition variables reduce manual locking bugs.
-
-
-## Official Study Notes & Professor's Deep Dive
-
-> **Formal Perspective (Spinlock vs. Blocking Lock):** A **spinlock** busy-waits in a tight loop using hardware atomics (`CAS` / `test-and-set`)—ideal on multicore CPUs when the critical section is very short (nanoseconds). A **blocking mutex** (`pthread_mutex_t` / Linux `futex`) puts contending threads to sleep so the CPU can run other work.
-
-### Hardware Atomicity Foundation
-Modern locks rely on single indivisible CPU instructions such as **Compare-and-Swap (`cmpxchg`)** or **Load-Linked / Store-Conditional (`LL/SC`)** plus memory barriers to prevent compiler/CPU reordering.
-
-### Condition Variable Rule
-Always check the predicate in a **`while` loop** (not `if`) to guard against **spurious wakeups**:
-`while (!ready) pthread_cond_wait(&cv, &mtx);`
+The 1997 Mars Pathfinder rebooted repeatedly because of a real-time bug in the interaction of locks and priorities: a **low-priority** thread `L` holds a mutex, a **high-priority** thread `H` blocks waiting for it, and a **medium-priority** thread `M` then preempts `L`, so `L` never runs to release the lock and `H` is starved by a thread of lower priority than its own. The remedy is the **priority inheritance protocol**: while `H` waits on `L`'s lock, the OS boosts `L`'s priority to `H`'s level so that `M` cannot preempt it, and the instant `L` releases the lock its priority drops back.
 
 ## Hands-On Practice
 

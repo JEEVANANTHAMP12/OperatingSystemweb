@@ -1,0 +1,62 @@
+---
+title: "1.6 Kernel Data Structures"
+slug: "kernel-data-structures"
+module: "introduction-to-operating-systems"
+order: 6
+duration: "12 min"
+level: "Beginner"
+description: "Lists, stacks, queues, trees, hash tables, and bitmaps — the structures kernels actually use."
+---
+
+Because kernel code is written in C with no standard library to lean on and hard limits on when it may allocate memory, every list, stack, queue, tree, hash table, and bitmap the OS uses is built by hand inside the kernel itself.
+
+## Why Kernels Build Their Own
+
+A user program can reach for a library container and move on. Kernel code faces constraints that rule out most library designs: an interrupt handler cannot sleep waiting for memory, so it cannot call an allocator that might block; the scheduler's inner loop runs millions of times a second, so every wasted cache line costs something; and parts of the kernel run before any heap exists. Data-structure choice in the OS therefore turns on three questions — can it be used in atomic context, how much memory does it cost per element, and how does it behave when the cache is cold.
+
+## Linked Lists
+
+The workhorse of kernel bookkeeping is the **doubly linked list**, because insertion and removal at a known position are constant time and traversal works in both directions. Linux wraps the pattern in `struct list_head`, a pair of pointers that gets embedded in every structure that wants to be linked. Rather than allocating separate list nodes, the kernel puts the pointers inside `task_struct`, `inode`, or `bio` itself, and list macros reach the surrounding container with `container_of`.
+
+```c
+struct list_head {
+    struct list_head *next, *prev;
+};
+```
+
+Circular variants, where the last node points back to the head, remove the special case of a null terminator, and they show up in the runqueue's list of runnable tasks and in the per-zone free-page lists. The same structure also links the global list of every process, the wait queues of threads blocked on a lock, and the per-CPU queues of pending softirqs.
+
+## Stacks and Queues
+
+A **stack** is last-in-first-out, and the kernel uses one wherever work nests: each CPU has a kernel stack that grows on entry from a system call or interrupt and shrinks on return, and a multi-level page-table walk pushes and pops intermediate entries as it descends. Undo logging for filesystem updates works as a stack too, unwinding in reverse order when a crash interrupts a write partway through.
+
+A **queue** is first-in-first-out, and it appears wherever items wait their turn. Each CPU's scheduler keeps a **runqueue** of ready threads; the block layer keeps a queue of pending I/O requests per disk; the networking stack queues arriving packets per socket; and workqueues park deferred kernel work until a worker thread is free to pick it up. The pattern repeats each time: producers push from interrupt or syscall context, a consumer drains from a context where sleeping is allowed.
+
+## Trees
+
+Trees appear when the kernel must find one item among millions without scanning them all. Filesystem metadata is the classic case: **ext4** keeps a file's extents in a B-tree-like structure keyed by logical block number, so locating the physical blocks behind a 100 GB file costs a handful of disk reads instead of thousands. XFS and Btrfs use B+ trees for directories and allocation groups, and the **B-tree** family exists for exactly this reason — wide fan-out keeps the tree shallow, so a lookup crosses as few storage boundaries as possible.
+
+Two other families are worth knowing. **Radix trees and tries** index by bit pattern rather than comparison, which suits integer keys: Linux maps a file's page-cache offsets through an xarray, a radix-tree descendant, from offset to page, and routers historically looked up IP prefixes in a routing trie. **Balanced comparison trees**, such as the red-black trees Linux keeps per address space for virtual memory areas and per-CPU for timer events, guarantee logarithmic lookup even when keys arrive in sorted order, which would otherwise degenerate a plain binary tree into a list.
+
+## Hash Tables
+
+When the kernel needs "find this by name or number," a **hash table** gives expected constant time. The dentry cache hashes directory names so that `open("/a/b/c")` does not repeatedly walk down from the root; the inode cache hashes device and inode-number pairs; and process IDs are hashed so `kill(1234)` reaches the right `task_struct` without a scan. Kernel hash tables are usually separate chaining with small lists, sized as powers of two so a bitmask replaces a modulo operation, and they grow or shrink as the working set changes.
+
+## Bitmaps
+
+A **bitmap** spends one bit per resource and answers the two questions kernels ask constantly: is this item free, and is any item free? The buddy allocator records free memory in per-order bitmaps, ext2 and ext4 record filesystem block availability in bitmaps so allocation is a bit scan rather than a structure walk, and SCSI device masks use bits to mark which targets are present. Because a million blocks collapse into about 128 KB, a bitmap is often the only structure that fits the metadata budget of a large disk.
+
+## Hands-On Practice
+
+**Lab: Look at live kernel data structures.**
+
+```bash
+# Linux / WSL: slab allocator stats, grouped by structure type
+sudo cat /proc/slabinfo | head -20
+
+# Which structures is the kernel caching right now?
+ls /sys/kernel/slab/ | grep -E 'dentry|inode|task' | head
+```
+
+**Quick Check:** A filesystem with 4 million blocks must record free space in under 1 MB of metadata, and allocating a block must not walk a list. Which structure fits, and why?
+- **Answer:** A bitmap. One bit per block needs 4,000,000 bits, roughly 500 KB, and finding a free block becomes a hardware bit-scan instead of a pointer chase.

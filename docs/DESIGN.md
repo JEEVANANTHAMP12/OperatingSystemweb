@@ -66,5 +66,5 @@ flowchart LR
 
 ## 4. Bundled Content & API Layer
 
-- **Zero-Latency Lessons**: `frontend/lib/local-curriculum.ts` bundles all 10 modules (defined in `frontend/content/curriculum.json`) and 39 lessons (`frontend/content/lessons/*.mdx`) directly into the frontend build via Vite's `import.meta.glob(..., { eager: true, query: "?raw" })`.
+- **Zero-Latency Lessons**: `frontend/lib/local-curriculum.ts` bundles all 13 modules (defined in `frontend/content/curriculum.json`) and 53 lessons (`frontend/content/lessons/*.mdx`) directly into the frontend build via Vite's `import.meta.glob(..., { eager: true, query: "?raw" })`.
 - **Backend API (`backend/src/`)**: Express REST API handling `/api/health`, `/api/auth/me`, `/api/users/me`, `/api/modules`, `/api/lessons`, `/api/progress`, `/api/dashboard`, `/api/challenges`, `/api/certifications`, `/api/badges`, `/api/presence/heartbeat`, and `/api/admin/*`, with Zod validation, Supabase persistence, and normalized `CORS_ORIGINS`.

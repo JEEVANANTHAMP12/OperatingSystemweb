@@ -1,0 +1,77 @@
+---
+title: "13.1 The Linux System"
+slug: "the-linux-system"
+module: "case-studies"
+order: 1
+duration: "16 min"
+level: "Advanced"
+description: "Linux history and design: kernel layers, loadable modules, process management, scheduling, VFS, and ext4."
+---
+
+Linux is a monolithic, POSIX-compatible kernel whose subsystems all share a single address space, yet one that can be extended at runtime by loadable modules so drivers and filesystems are plugged in and out without a reboot. This lesson walks the system from its 1991 origins to the scheduling, file, and process machinery that runs most of the world's servers.
+
+## Origins and the GNU Userland
+
+Linus Torvalds began Linux in 1991 as a student in Helsinki, writing a hobby kernel for his own 386 after growing frustrated with what a teaching kernel like Minix would let him do. Two decisions turned a hobby into an operating system. The first was **POSIX** compliance: with the standard Unix interface intact, thousands of existing programs and their assumptions — files, processes, signals, `fork()` — carried over unchanged. The second was the **GNU** project, which supplied everything around the kernel: GCC, glibc, bash, and the core utilities. The combination became a complete system, usually credited as GNU/Linux for exactly that reason.
+
+Licensing finished the picture. The kernel is distributed under the **GPL v2**, which lets anyone copy and modify it but requires those modifications to ship under the same terms. That is why hardware vendors that customize the kernel publish their patches, and why the kernel has remained a shared commons rather than a collection of private forks. User-space programs are a different matter: merely invoking a program across an API boundary does not create a derivative work, which is why proprietary applications can run on Linux unchanged.
+
+## A Monolithic Kernel with Loadable Modules
+
+Linux chose the **monolithic** structure: process management, memory management, filesystem code, the network stack, and device drivers all run in kernel space and call one another with ordinary function calls. Compared with a message-passing microkernel, that removes serialization and context-switch overhead from every operation, and it accounts for much of Linux's performance in throughput-heavy workloads. The traditional objection is that a single buggy driver can crash the whole kernel, and Linux answers it with **loadable kernel modules** — drivers, filesystems, and protocol families shipped as `.ko` object files that attach to a running kernel instead of being compiled into it.
+
+Loading is a small handshake. `insmod` maps the module's image into kernel memory and resolves its undefined symbols against the kernel's exported symbol table; the module's initialization function then registers itself with the relevant subsystem — a character device through `register_chrdev()`, a filesystem through `register_filesystem()`, a network protocol through its own handler table. Unloading with `rmmod` is refused while the module's reference count is nonzero, so nothing can call into code after it has left memory. `modprobe` is the friendlier front end: it reads `/lib/modules/$(uname -r)/modules.dep`, loads dependencies first, and resolves the aliases that map hardware IDs to driver modules. `lsmod` lists what is currently attached.
+
+## The Major Kernel Subsystems
+
+The kernel is organized as a set of cooperating subsystems rather than rigid layers:
+
+| Subsystem | Responsibility | Where you meet it |
+| --- | --- | --- |
+| **System call interface** | The boundary between user programs and the kernel | `open`, `read`, `fork`; the `syscall` instruction on x86-64 |
+| **Process management** | Task creation, scheduling, signals, IPC | `ps`, `/proc/PID`, the CFS/EEVDF scheduler |
+| **Memory management** | Physical allocator, paging, slab caches, virtual memory | `free`, `/proc/meminfo` |
+| **VFS** | One file API over many filesystems | `mount`, `/proc/filesystems` |
+| **Networking** | Sockets, the TCP/IP stack, filtering | `ss`, `/proc/net` |
+| **Device drivers** | Character, block, and network devices | `dmesg`, `/dev`, `lsmod` |
+| **IPC** | Pipes, signals, sockets, shared memory | Covered back in module 2 |
+
+These subsystems interact through registered callbacks and shared structures rather than strict calls down a stack, and the source tree mirrors the split — `kernel/`, `mm/`, `fs/`, `net/`, and `drivers/` — so the code layout itself documents the architecture.
+
+## Process Creation and the Shell
+
+Creation still follows the two-step pattern from module 2. `fork()` duplicates the parent's address space with copy-on-write, so a child begins life identical to its parent at almost no memory cost until either side writes a page; the child then calls `exec()` to replace its image with a new program. A shell is nothing more than this pattern on repeat: parse the command line, `fork`, set up redirection by rewiring file descriptors, `exec` the program, then `wait` for it to finish — and a pipeline simply hands the write end of one child's pipe to the read end of the next. Because duplication and replacement are separate calls, background jobs, job control, and `|` are shell-level conveniences rather than kernel features.
+
+## Scheduling: From CFS to EEVDF
+
+Linux moved through several scheduling designs before settling on the one it uses today. The earlier O(1) scheduler used fixed arrays and heuristics that were fast but hard to reason about, and it was replaced in 2007 by the **Completely Fair Scheduler (CFS)**. Every runnable task carries a **vruntime** — how much virtual CPU time it has consumed, scaled by its nice weight — and runnable tasks live in a red-black tree ordered by that value. The scheduler always runs the task with the smallest vruntime, which approximates giving each process an equal share of the CPU, with a preemption check whenever the current task falls behind the minimum by more than a granularity.
+
+Fairness alone turned out to be the wrong objective for interactivity: a freshly woken interactive task could wait behind a long run of sleeping tasks whose virtual times had lagged behind. The **EEVDF** scheduler, merged in kernel 6.6, fixes this by assigning each task a slice and a deadline derived from its lag, then always picking the earliest deadline among tasks currently eligible to run. Latency-sensitive tasks simply get shorter deadlines, and the rule stays one clean criterion instead of a pile of heuristics. On multicore machines both designs run per-CPU run queues with periodic load balancing, respect user-set CPU affinity, and keep the real-time policies (`SCHED_FIFO`, `SCHED_RR`) in a separate class above ordinary tasks.
+
+## Talking to the Kernel: System Calls, /proc, and /sys
+
+The system call interface is the only sanctioned doorway in: a library call such as `read()` places arguments in registers, executes the `syscall` instruction, and the kernel dispatches through a table of handlers. Linux then does something distinctive with the results. It exposes kernel state as ordinary files in pseudo-filesystems: `/proc` holds one directory per process (`status`, `maps`, `fd/`) alongside global files such as `meminfo`, `cpuinfo`, and `loadavg`, which is precisely how `ps` and `top` get their data — they just read files. `/sys` exports the device model and module tunables, while live kernel parameters sit under `/proc/sys` and are adjusted with `sysctl`. The old Unix observation that everything is a file is, here, the integration mechanism.
+
+## The Virtual File System
+
+The **virtual file system (VFS)** is the layer between the syscall code and any concrete filesystem, and it is why one `read()` call works on ext4, on `/proc`, on a Unix socket, and on a FUSE mount. It maintains four core objects: a **superblock** representing one mounted filesystem instance (block size, root, mount flags), an **inode** representing one file (mode, owner, size, plus a table of operations), a **dentry** binding one name to one inode with a cache so repeated lookups skip disk entirely, and a **file** object per open handle recording the current offset and flags. Each filesystem fills in its own operation tables, so the VFS dispatches by function pointer and concrete filesystems never need to know who is calling them.
+
+## ext4: Extents and Journaling
+
+**ext4** is the default general-purpose Linux filesystem, an evolution of ext2 with the journaling added in ext3. Its headline change is **extents**: instead of recording every single block number, an inode points to runs of contiguous blocks described by a start and a length, which cuts metadata dramatically for large files and lets ext4 address files up to 16 TiB. Around that sit 64-bit block numbers, delayed allocation (blocks are chosen as late as possible so large writers get contiguous runs), hashed B-tree indexes for very large directories, and online defragmentation.
+
+Journaling addresses crash consistency. Before overwriting live metadata, the filesystem writes a description of the change to the **journal**; after a power cut, replaying that log restores a consistent state in seconds rather than scanning the whole partition for damage. By default ext4 journals metadata only, with `data=ordered` keeping file data written before the metadata that references it; `data=journal` journals file data too, trading double writes for the strongest guarantees.
+
+## Hands-On Practice
+
+**Lab: interrogate a live Linux system about its kernel, modules, and filesystems.**
+
+```bash
+uname -a                                        # kernel version, build host, architecture
+lsmod | head                                    # modules attached right now
+grep -E 'ext4|proc|sysfs' /proc/filesystems     # filesystems registered with the VFS
+cat /proc/meminfo | head                        # memory manager state, exposed as a file
+```
+
+**Quick Check:** Why does the shell use `fork()` followed by `exec()` instead of one call that loads a program directly?
+- **Answer:** Splitting duplication from replacement opens a window where the shell can wire up redirection, pipes, environment variables, and job control before the new image appears — small primitives that compose into every shell feature you use.

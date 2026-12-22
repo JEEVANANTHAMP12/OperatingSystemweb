@@ -8,41 +8,40 @@ level: "Beginner"
 description: "Single-level, two-level, tree-structured, acyclic graph, and general graph directories."
 ---
 
-## Teacher's Brief (Start Here)
-
-> A **directory** is just a special lookup table mapping **human filenames → inode numbers**. A **hard link** adds a second name pointing to the *same* inode; a **symbolic link** is a shortcut storing the *path* to the original name.
+A **directory** is a special lookup table mapping human filenames to inode numbers, and the way directories are arranged defines the shape of a filesystem. Two mechanisms let names refer to the same data: a **hard link** adds a second name pointing to the same inode, while a **symbolic link** is a shortcut that stores the path to the original name.
 
 ## Directory Designs
 
-- **Single-Level**: One directory for all users.
-- **Two-Level**: Separate directory per user.
-- **Tree-Structured**: Hierarchical folders (standard in modern OSs).
-- **Acyclic / General Graph**: Supports shared files via hard/symbolic links.
+Early systems kept a single flat list of names for every user on the machine. The single-level directory is simple, but it forces every user to share one namespace and leaves no place for personal organization, so it survives only on the smallest embedded devices.
 
-## Path Resolution & the Dentry Cache
+The two-level directory fixes that with a separate directory per user, though sharing files between users still requires copying them.
+
+Tree-structured directories are the standard in modern operating systems: hierarchical folders let each user nest directories arbitrarily, keep names short by scoping them to a parent, and mirror how people actually organize work.
+
+Acyclic and general graph directories go further by supporting shared files through hard and symbolic links, at the cost of having to reason about cycles in the graph.
+
+## Path Resolution and the Dentry Cache
 
 Every time you run `open("/var/log/syslog")`, the kernel walks the directory tree step by step:
+
 1. Start at `/` (or the process's current working directory for relative paths).
 2. Read the root directory's data blocks to locate `"var"` → get its inode number.
 3. Read `"var"`'s directory blocks to locate `"log"` → get its inode number.
 4. Read `"log"`'s directory blocks to locate `"syslog"` → get inode `#4821`.
 
-Doing all those disk reads on every `open()` would be painfully slow, so Linux maintains the **dentry cache (directory entry cache)** in RAM, turning almost every path lookup into a fast hash-table hit.
+Doing all those disk reads on every `open()` would be painfully slow, so Linux maintains the **dentry cache (directory entry cache)** in RAM, turning almost every path lookup into a fast hash-table hit. The cache is invalidated whenever a directory changes, which is why the kernel must carefully track links and renames.
+
+## Hard Links and Symbolic Links
+
+A hard link shares the exact same inode and increments its `link_count`. The file's data is only freed when `link_count == 0` and no process holds an open descriptor to it, so a file with three names and one open descriptor survives the deletion of two of them. A hard link cannot span filesystems, because inode numbers are only meaningful within one filesystem.
+
+A symbolic link (`symlink`) is a separate tiny inode storing a target path string. It works across filesystems and can point anywhere, but it becomes a dangling link if the target is deleted, leaving a name that resolves to nothing.
+
+Tree-structured directories combined with these two link types balance organization against sharing, and the balance is what lets a Linux system keep `/usr` shared across services while each user's home directory stays private.
 
 ## Why Hard Links Cannot Link Directories
 
-Allowing users to hard-link a directory inside one of its own subdirectories would create a **cycle** in the directory graph—causing infinite loops in `find`, `tar`, and backups, and preventing reference counts from ever reaching `0` for garbage collection.
-
-## Key Takeaways
-
-- Tree-structured directories with links balance organization and sharing.
-
-
-## Official Study Notes & Professor's Deep Dive
-
-> **Formal Perspective (Hard Link vs. Symbolic Link):**
-> - **Hard Link:** Shares the exact same inode and increments its `link_count`. File data is only freed when `link_count == 0` **and** no process holds an open descriptor to it. Cannot span filesystems or link directories (to avoid cycles).
-> - **Symbolic Link (`symlink`):** A separate tiny inode storing a target path string. Works across filesystems, but becomes a **dangling link** if the target is deleted.
+Allowing users to hard-link a directory inside one of its own subdirectories would create a cycle in the directory graph, causing infinite loops in `find`, `tar`, and backups, and preventing reference counts from ever reaching `0` for garbage collection. Filesystems therefore permit hard links only for regular files; directory trees stay acyclic by construction.
 
 ## Hands-On Practice
 
@@ -62,3 +61,5 @@ rm hard.txt soft.txt
 ## Video Walkthrough
 
 - [Watch the video walkthrough](https://www.youtube.com/watch?v=KN8YgJnShPM)
+
+Covers the five directory designs, path resolution and the dentry cache, the difference between hard and symbolic links, and why directories cannot be hard-linked.

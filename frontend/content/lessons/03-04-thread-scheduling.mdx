@@ -8,30 +8,27 @@ level: "Intermediate"
 description: "Contention scope (PCS vs SCS) and scheduler activations."
 ---
 
-## Teacher's Brief (Start Here)
-
-> On modern OSs (Linux, Windows, macOS), the CPU doesn't actually schedule *processes*—it schedules **threads**. **PCS** is like students competing for a single desk inside one classroom; **SCS** is like everyone in the whole school competing for seats in the auditorium.
+On Linux, Windows, and macOS the CPU does not schedule processes at all — it schedules **threads**, and this lesson covers the two contention scopes in which threads compete, the scheduler activations that keep user-level thread libraries and the kernel in step, and the problems that multicore machines add.
 
 ## Contention Scope
 
-- **Process-Contention Scope (PCS)**: User-level threads compete for CPU time within the same process.
-- **System-Contention Scope (SCS)**: Kernel-level threads compete across all processes in the entire system.
+**Process-Contention Scope (PCS)** means that user-level threads compete for CPU time within the same process, like students competing for a single desk inside one classroom; **System-Contention Scope (SCS)** means that kernel-level threads compete across all processes in the entire system, like everyone in the school competing for seats in the auditorium. POSIX exposes the choice through the `pthread` attributes: `PTHREAD_SCOPE_PROCESS` requests PCS, which suits M:N user-level threading, and `PTHREAD_SCOPE_SYSTEM` requests SCS, which 1:1 implementations such as Linux NPTL and Windows require. Both of those systems default to system-contention scope, because every POSIX thread maps directly onto a kernel-scheduled task.
 
 ## Scheduler Activations
 
-A mechanism where the kernel provides virtual processors (LWPs) to a user-space thread library and sends *upcalls* when threads block or unblock.
+A user-space thread library cannot schedule correctly if the kernel takes the underlying processor away without warning. **Scheduler activations** solve this: the kernel provides virtual processors (lightweight processes, or LWPs) to the library and sends *upcalls* whenever threads block or unblock. The library therefore learns at once that a processor has been taken or returned, and can update its own run queues accordingly.
 
 ## Multicore Scheduling Challenges
 
-Scheduling on a single CPU is straightforward; scheduling on a 16-core or 128-core server introduces three major hardware effects:
+Scheduling on a single CPU is straightforward; scheduling on a 16-core or 128-core server introduces three hardware effects.
 
-1. **Processor Affinity (Soft vs. Hard):** When a thread runs on Core 2, its hot data lives in Core 2's private L1/L2 cache. Migrating it to Core 7 causes cold cache misses.
-   - *Soft affinity:* The OS *tries* to keep the thread on the same core, migrating only when load imbalance is high.
-   - *Hard affinity:* The process explicitly pins itself to specific cores (e.g., `sched_setaffinity()` on Linux).
-2. **Load Balancing:** To prevent one core from sitting idle while another has a backlog, kernels use **push migration** (periodic rebalance task pushes threads off busy cores) and **pull migration** (idle core steals a thread from a busy core).
-3. **NUMA Awareness (Non-Uniform Memory Access):** On multi-socket servers, accessing RAM attached to a *remote* CPU socket is slower than *local* RAM. Schedulers prefer placing threads near their allocated memory pages.
+1. **Processor affinity (soft vs. hard).** A thread running on Core 2 keeps its hot data in Core 2's private L1/L2 cache, so migrating it to Core 7 causes cold cache misses. *Soft affinity* means the OS *tries* to keep the thread on the same core and migrates only when load imbalance is high; *hard affinity* means the process pins itself to specific cores, with `sched_setaffinity()` on Linux, for instance.
+2. **Load balancing.** To stop one core idling while another has a backlog, kernels use **push migration** (a periodic rebalance task pushes threads off busy cores) and **pull migration** (an idle core steals a thread from a busy one).
+3. **NUMA awareness (Non-Uniform Memory Access).** On multi-socket servers, RAM attached to a *remote* CPU socket is slower than *local* RAM, so schedulers prefer placing threads near their allocated memory pages.
 
-## Real-Time Scheduling Classes (POSIX / Linux)
+## Real-Time Scheduling Classes
+
+Linux and POSIX expose these policies as scheduling classes that a process selects with `sched_setscheduler()`; the table sets them side by side.
 
 | Policy | Preemption Model | Time Quantum | Typical Use |
 | --- | --- | --- | --- |
@@ -40,19 +37,7 @@ Scheduling on a single CPU is straightforward; scheduling on a 16-core or 128-co
 | `SCHED_RR` | Strict priority (`1–99`) with round robin | Fixed quantum | Shared real-time workers |
 | `SCHED_DEADLINE` | Earliest Deadline First (EDF) | Budget / Period / Deadline | Robotics, multimedia, RTOS tasks |
 
-## Key Takeaways
-
-- Kernel-level threads are scheduled using System-Contention Scope (SCS).
-- Scheduler activations coordinate user-space thread libraries with the kernel.
-
-
-## Official Study Notes & Professor's Deep Dive
-
-> **Formal Perspective (POSIX `pthread` Scope):** POSIX defines `PTHREAD_SCOPE_PROCESS` (PCS — competition within the process, typical for M:N user-level threading) and `PTHREAD_SCOPE_SYSTEM` (SCS — competition across all kernel threads, required for 1:1 threading like Linux NPTL and Windows).
-
-### Real-Time Thread Scheduling (Linux)
-- `SCHED_OTHER` (CFS/EEVDF): Default fair-share scheduler for normal threads.
-- `SCHED_FIFO` / `SCHED_RR`: Strict real-time priority queues (priorities `1..99`) that always preempt normal threads.
+Strict real-time classes always preempt ordinary threads, which is why a misbehaving `SCHED_FIFO` task at high priority can starve the rest of the system, desktop included.
 
 ## Hands-On Practice
 

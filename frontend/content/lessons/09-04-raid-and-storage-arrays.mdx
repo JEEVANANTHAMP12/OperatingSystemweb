@@ -1,0 +1,91 @@
+---
+title: "9.4 RAID and Storage Arrays"
+slug: "raid-and-storage-arrays"
+module: "disk-management-and-io"
+order: 4
+duration: "13 min"
+level: "Intermediate"
+description: "RAID levels, disk arrays, solid-state storage, and cloud/object storage."
+---
+
+RAID exists because a data center cannot afford for one failed disk to become one lost customer database, and because the same set of disks can be arranged to run many faster at once.
+
+## Why Combine Disks?
+
+Independent disks fail often enough that a thousand-disk cluster loses a disk every few days. Spreading data across many disks with parity gives **reliability**: any one (or two) can die without data loss. The same striping that provides redundancy also provides **performance**: a large sequential read can be split across disks and served in parallel, so throughput scales with the number of spindles. Some RAID levels optimize for one goal, others for both, and the choice is almost always a trade.
+
+## The Common Levels
+
+RAID is defined by how it maps logical blocks onto physical disks, traditionally with **block interleaving** — spreading consecutive blocks across disks so that a single large read touches all of them at once.
+
+| Level | Layout | Minimum disks | Capacity efficiency | Survives | Typical use |
+| --- | --- | --- | --- | --- | --- |
+| **RAID 0** | Striping, no parity | 2 | 100% | Nothing; any disk loss kills the volume | Scratch space, video editing |
+| **RAID 1** | Mirroring | 2 | 50% | One failure per mirror pair | Boot volumes, small hot data |
+| **RAID 5** | Striping with distributed parity | 3 | (N−1)/N | One disk failure | General-purpose servers |
+| **RAID 6** | Double distributed parity | 4 | (N−2)/N | Two disk failures | Large arrays, nearline disks |
+| **RAID 10** | Mirrored pairs, then striped | 4 | 50% | One disk per pair | Databases, high IOPS |
+
+**RAID 5** distributes a single parity block per stripe across all disks rather than dedicating a disk to it, so capacity loss is one disk's worth regardless of array size. The cost is the **write penalty**: every small write requires reading the old data and old parity, computing new parity, and writing both — four I/Os for one logical write. **RAID 6** adds a second, differently computed parity block so the array survives two simultaneous failures, which matters when rebuilding a large array takes hours and another disk is likely to fail during that window.
+
+**RAID 10** is not "RAID 1 + 0" in an abstract sense but a practical compromise: mirror first for safety, stripe across mirrors for speed. Writes are cheap (no parity math), rebuilds are fast (copy a small mirror), and the cost is half your raw capacity.
+
+## Rebuilds and the RAID 5 Illusion
+
+The performance story does not end at steady state. When a disk fails, a RAID 5 array must reconstruct every missing block by XOR-ing its neighbors, hammering the surviving disks and slowing foreground I/O. On modern high-capacity disks a rebuild can take a day, and the probability of a second failure during that window is exactly what RAID 6 exists to prevent. This is why RAID 5 fell out of favor for arrays larger than a dozen disks, and why many administrators treat RAID 6 as the default for anything with 8TB+ drives.
+
+RAID is also not a backup. It protects against hardware failure, not against ransomware, accidental `rm -rf`, or an array controller corrupting data in a consistent way. Mirrors replicate corruption perfectly.
+
+## Solid-State Storage and the Flash Translation Layer
+
+SSDs changed the performance equation. With no seek time and no rotational latency, the scheduling policies built for spinning disks — shortest-seek-first, elevator algorithms — become pointless; the disk's own scheduler is often switched to `none` or `mq-deadline` because the device's internal parallelism is the only thing that matters.
+
+Internally an SSD is not a disk. Flash cells are written in pages but erased in much larger blocks, and cells wear out after a few thousand erase cycles. The **flash translation layer** (FTL) inside the drive maps logical blocks to physical pages, buffers small writes, and performs **wear leveling** so that hot data does not destroy one block while others sit untouched. Two consequences leak out to the operating system:
+
+- Write amplification: a 4KB logical write may trigger a much larger physical erase-and-rewrite, so the drive's advertised endurance is a function of how you write to it.
+- Unpredictable latency: when the drive is busy garbage-collecting, a write that usually takes 100µs can stall for milliseconds — which is why latency-sensitive systems provision SSDs well below full capacity.
+
+**TRIM** is the hint the OS sends to tell a drive which blocks are no longer in use, letting the FTL reclaim them early instead of waiting for the next erase.
+
+## Storage-Class Memory and NVM
+
+Below SSDs sits a technology class that has promised to erase the storage hierarchy for decades: **non-volatile memory** that is byte-addressable and as fast as DRAM, such as Intel's Optane (discontinued in 2022 but instructive). Persistent memory modules attach to the memory bus and can be mapped directly into a process's address space, so a database can flush a record with a normal store instruction instead of a `write()` system call.
+
+Operating systems responded with new interfaces: **DAX** (direct access) mounts that bypass the page cache on Linux, and `pmem` filesystems designed around failure-atomic 8-byte stores. The lesson generalizes: when latency between storage and memory collapses, the file system abstraction itself starts to look like overhead.
+
+## Object Storage and the Cloud
+
+Cloud storage deliberately drops the POSIX model. **Object storage** exposes a flat namespace of objects — a blob plus metadata plus an HTTP address — and offers no directories, no random writes in place, and no locking primitives. You write a whole object, read a whole object, and pay per request and per gigabyte.
+
+| | Block (SAN, iSCSI) | File (NAS, NFS) | Object (S3, GCS, Azure Blob) |
+| --- | --- | --- | --- |
+| **Interface** | Blocks at an LBA | Paths, open/read/write | PUT/GET of whole objects |
+| **POSIX semantics** | Full (on top) | Mostly | None |
+| **Scale** | Single array | Single server/filer | Globally distributed |
+| **Cost** | Highest per GB | Medium | Lowest, with egress fees |
+| **Best for** | Databases, VM disks | Shared home dirs, builds | Backups, media, data lakes |
+
+The trade is explicit: give up in-place mutation and locking, gain durability by replicating each object across regions and a price point that makes "store everything" a viable strategy.
+
+## Hands-On Practice
+
+**Lab: Read the array and drive state from the OS.**
+
+```bash
+# Linux: see any md (software RAID) arrays and their status
+cat /proc/mdstat
+mdadm --detail /dev/md0
+
+# Check how many disks are behind an LVM volume
+lsblk -o NAME,SIZE,TYPE,MOUNTPOINT,MODEL
+
+# Ask the kernel which I/O scheduler each device uses
+cat /sys/block/sda/queue/scheduler
+cat /sys/block/nvme0n1/queue/scheduler
+
+# Windows PowerShell: list physical disks and their health
+Get-PhysicalDisk | Format-Table FriendlyName, MediaType, HealthStatus, Size
+```
+
+**Quick Check:** A 4-disk array holds 100 GB of data striped with single parity. If you replace a failed disk, roughly how much data must be read to rebuild it, and why is RAID 6's rebuild slower?
+- **Answer:** About 100 GB — every surviving block must be read to reconstruct the missing one. RAID 6 must also compute and verify two independent parity values per stripe, adding CPU work and a second set of reads during reconstruction.

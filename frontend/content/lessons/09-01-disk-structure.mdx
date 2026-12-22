@@ -8,22 +8,27 @@ level: "Beginner"
 description: "Magnetic disks, SSDs, and disk attachment."
 ---
 
-## Teacher's Brief (Start Here)
+Disk structure covers how a storage device reaches a block, attaches to a host, and survives drive failure. A magnetic hard disk behaves like a vinyl record player: an arm moves to the right groove and waits for the platter to spin under the needle. An SSD is a grid of instant switches with no moving parts, so random reads land hundreds of times faster.
 
-> An **HDD** is like a vinyl record player—a physical arm has to move to the right groove and wait for it to spin under the needle. An **SSD** is like a grid of instant light switches—no moving parts, so random reads are hundreds of times faster.
+## Magnetic Disks and Access Time
 
-## HDDs vs SSDs
+Hard drives store bits on spinning platters, and reaching a sector costs three delays: seek time to reach the right track, rotational latency while the platter turns the sector under it, and transfer time to stream the bits off the surface:
 
-- **Magnetic Disks (HDDs)**: Spinning platters with seek time + rotational latency.
-- **SSDs**: Flash memory with no moving parts and much lower latency.
+`Total Time = Seek Time + Rotational Latency + Transfer Time`
+
+For a disk spinning at `RPM`, average rotational latency is half a revolution: `Avg Rotation = (60 / RPM) / 2` seconds. A `7200 RPM` drive therefore spends `(60 / 7200) / 2 ≈ 4.17 ms` turning before a bit arrives, on top of the seek. No software shortens this wait.
+
+## Solid-State Disks
+
+An SSD replaces platters and arms with flash memory, eliminating mechanical seek and rotational delays and leaving only flash and controller latency. Flash cells cannot be overwritten in place: a whole *block* must be erased before pages are rewritten, and each cell tolerates only a finite number of write cycles. The controller hides this behind **wear leveling**, which spreads writes evenly, plus OS **TRIM** hints to track discarded blocks, keeping writes fast and extending drive life.
 
 ## Disk Attachment
 
-Host-attached (SATA, NVMe) vs Network-attached (NAS, SAN).
+Drives reach the machine two ways. **Host-attached** storage travels over a local bus: SATA and NVMe. **Network-attached** storage crosses the network instead: a NAS (network-attached storage) is a file server, while a SAN (storage area network) presents block-level devices a host mounts as if they were local.
 
 ## RAID Levels (Redundancy & Performance)
 
-Servers combine multiple drives into a **RAID (Redundant Array of Independent Disks)** array for fault tolerance and throughput:
+Servers combine drives into a **RAID (Redundant Array of Independent Disks)** array for fault tolerance and throughput, trading spare capacity and write bandwidth for a surviving drive:
 
 | Level | Technique | Min Drives | Fault Tolerance | Read / Write Profile |
 | --- | --- | --- | --- | --- |
@@ -35,28 +40,11 @@ Servers combine multiple drives into a **RAID (Redundant Array of Independent Di
 
 ## NVMe vs. SATA
 
-Legacy **SATA** runs over a single command queue (`32` commands max), designed for spinning disks. **NVMe** connects flash storage directly to the **PCIe bus**, supporting up to **64,000 parallel queues** with `64,000` commands per queue—matching modern multicore CPUs.
-
-## Key Takeaways
-
-- SSDs eliminate mechanical seek and rotational delays.
-
-
-## Official Study Notes & Professor's Deep Dive
-
-> **Formal Perspective (HDD Access Time Formula):**
-> `Total Time = Seek Time + Rotational Latency + Transfer Time`
->
-> For a disk spinning at `RPM`, average rotational latency is **half a revolution**:
-> `Avg Rotation = (60 / RPM) / 2` seconds.
-> Example: `7200 RPM` → `(60 / 7200) / 2 ≈ 4.17 ms`.
-
-### SSD Flash Caveat (Wear Leveling & TRIM)
-Flash cells cannot overwrite in place—they must erase a whole *block* before rewriting pages, and have finite write cycles. The SSD controller runs **wear leveling** and uses OS **`TRIM`** hints to keep writes fast and extend drive life.
+Legacy **SATA** was built for spinning disks: a single command queue of at most `32` commands. **NVMe** connects flash storage directly to the **PCIe bus** and supports up to `64,000` parallel queues with `64,000` commands each, matching modern multicore CPUs.
 
 ## Hands-On Practice
 
-**Lab: Check whether your system's storage is rotational (HDD) or SSD.**
+**Lab: Is your system's storage rotational (HDD) or SSD?**
 
 ```bash
 # ROTA = 1 (HDD), ROTA = 0 (SSD/NVMe) on Linux/WSL

@@ -193,7 +193,7 @@ function RegisterHeroPanel() {
 
         <div className="absolute -left-[18px] -top-[18px] flex rotate-[-6deg] cursor-default items-center gap-1.5 rounded-[16px] border-2 border-b-4 border-solid border-[#f5d98b] bg-[#fff4d6] px-4 py-2 transition-all duration-300 hover:rotate-0 hover:scale-105">
           <span className="font-['Nunito'] text-[16px] font-extrabold leading-[20px] text-[#8a5a00]">
-            📚 39 short lessons
+            📚 53 short lessons
           </span>
         </div>
 

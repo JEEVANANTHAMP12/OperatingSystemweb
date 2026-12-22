@@ -138,56 +138,108 @@ export function withoutVideoWalkthrough(content: string): string {
  */
 export type LessonDiagramKey =
   | "system"
+  | "structure"
+  | "syscall"
   | "process"
-  | "memory"
-  | "filesystem"
+  | "burst"
+  | "queues"
+  | "sync"
   | "deadlock"
-  | "network";
+  | "memory"
+  | "vm"
+  | "thrashing"
+  | "filesystem"
+  | "disk"
+  | "raid"
+  | "network"
+  | "hypervisor"
+  | "protection"
+  | "linux"
+  | "windows";
 
-/** Picks the hand-drawn diagram that belongs to a lesson slug. */
+/** Picks the textbook figure that belongs to a lesson slug. */
 export function getLessonDiagramKey(slug: string): LessonDiagramKey | null {
+  // Overview & structures (Ch 1–2)
+  if (/system-calls/i.test(slug)) return "syscall";
+  if (/operating-system-structure/i.test(slug)) return "structure";
   if (
-    /what-is-an-operating-system|functions-of-operating-system|types-of-operating-systems|operating-system-structure|system-calls|introduction-to-operating|os-foundations/i.test(
+    /what-is-an-operating-system|functions-of-operating-system|types-of-operating-systems|kernel-data-structures|computing-environments-and-open-source/i.test(
       slug,
     )
   ) {
     return "system";
   }
+
+  // Process management (Ch 3–5)
+  if (/intro-to-cpu-scheduling/i.test(slug)) return "burst";
   if (
-    /inter-process-communication|protection|security|kernel-network|network-stack|isolation|networking/i.test(
+    /scheduling-criteria|scheduling-algorithms|thread-scheduling|multiprocessor-and-numa-scheduling/i.test(
       slug,
     )
   ) {
-    return "network";
+    return "queues";
   }
   if (
-    /process-concept|process-operations|^threads$|cpu-scheduling|scheduling-criteria|scheduling-algorithms|thread-scheduling|processes-threads|scheduler/i.test(
+    /race-conditions|synchronization-tools|classic-synchronization-problems/i.test(
+      slug,
+    )
+  ) {
+    return "sync";
+  }
+  if (/deadlock|bankers-algorithm/i.test(slug)) return "deadlock";
+  if (
+    /process-concept|process-operations|^threads$|inter-process-communication|multicore-and-thread-libraries/i.test(
       slug,
     )
   ) {
     return "process";
   }
+
+  // Memory (Ch 9–10)
+  if (/^thrashing$/i.test(slug)) return "thrashing";
+  if (/virtual-memory|page-replacement|frame-allocation/i.test(slug)) return "vm";
   if (
-    /memory-management|contiguous-memory-allocation|^paging$|^segmentation$|virtual-memory|page-replacement|frame-allocation|^thrashing$/i.test(
+    /memory-management|contiguous-memory-allocation|^paging$|^segmentation$/i.test(
       slug,
     )
   ) {
     return "memory";
   }
+
+  // Storage & I/O (Ch 11–15)
+  if (/raid-and-storage-arrays/i.test(slug)) return "raid";
+  if (/disk-structure|disk-scheduling|io-systems/i.test(slug)) return "disk";
   if (
-    /file-concepts|directory-structure|file-allocation|free-space-management|file-system|disk-structure|disk-scheduling|io-systems|inode|storage/i.test(
+    /file-concepts|directory-structure|file-allocation|free-space-management|file-system|inode/i.test(
       slug,
     )
   ) {
     return "filesystem";
   }
+
+  // Security (Ch 16–17)
+  if (/^protection$|^security$/i.test(slug)) return "protection";
+
+  // Advanced topics (Ch 18–19)
   if (
-    /race-conditions|synchronization|deadlock|bankers-algorithm|locks-semaphores|concurrency/i.test(
+    /virtual-machines|containers-and-os-level-virtualization|virtualization-and-distributed-systems/i.test(
       slug,
     )
   ) {
-    return "deadlock";
+    return "hypervisor";
   }
+  if (
+    /intro-to-distributed-systems|remote-communication-rpc|naming-synchronization-and-failure/i.test(
+      slug,
+    )
+  ) {
+    return "network";
+  }
+
+  // Case studies (Ch 20–21)
+  if (/^the-linux-system$/i.test(slug)) return "linux";
+  if (/^windows-10$/i.test(slug)) return "windows";
+
   return null;
 }
 

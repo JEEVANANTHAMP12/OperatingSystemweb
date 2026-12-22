@@ -8,54 +8,38 @@ level: "Beginner"
 description: "Why scheduling is needed, CPU-I/O burst cycles, and preemptive vs non-preemptive scheduling."
 ---
 
-## Teacher's Brief (Start Here)
+CPU scheduling is the activity by which the operating system selects one of the ready processes in memory and gives it the processor, and this lesson explains why that selection is necessary, how processes behave while they run, and what separates preemptive from non-preemptive policies. When several processes are ready, somebody has to choose, and the chooser is the **CPU scheduler**. A coffee shop with one barista and a line of customers is a fair image: the scheduler decides who gets served next, so a quick espresso order does not get stuck behind a twenty-drink catering order.
 
-> Imagine a coffee shop with **one barista (CPU)** and a line of customers (ready processes). The **CPU scheduler** is the policy deciding who gets served next—so nobody stands forever and quick espresso orders don't get stuck behind 20-drink catering orders.
+## The CPU-I/O Burst Cycle
 
-## Why Scheduling is Needed
+A running program does not execute as one uninterrupted block of instructions. It alternates between **CPU bursts**, in which it computes, and **I/O bursts**, in which it waits for a disk transfer, a network packet, or a keystroke. Measurements of real workloads show that most processes consist of many short CPU bursts rather than a few long ones, and that shapes what follows: a scheduler serving short bursts promptly keeps both processor and peripherals busy.
 
-When multiple processes are ready to run, the CPU scheduler decides which one runs next so the CPU stays busy and users get fast responses.
+## Preemptive and Non-Preemptive Scheduling
 
-## CPU-I/O Burst Cycle
+Under **non-preemptive scheduling** a process keeps the CPU until it finishes or blocks for I/O. Under **preemptive scheduling** the operating system may interrupt a running process — when its time slice expires, say — and hand the CPU to another. Linux, Windows, and macOS all rely on preemption; without it a single computation-bound application could hold the CPU indefinitely.
 
-Programs alternate between **CPU bursts** (computing) and **I/O bursts** (waiting for disk or network). Most processes have many short CPU bursts.
+Not every state transition takes the CPU away. The four scheduling decision points are:
 
-## Preemptive vs Non-Preemptive
-
-- **Non-preemptive**: A process keeps the CPU until it finishes or blocks for I/O.
-- **Preemptive**: The OS can interrupt a running process (e.g., when its time slice expires) to give another process a turn.
+1. Running → Waiting (an I/O request) — non-preemptive.
+2. Running → Ready (a timer interrupt) — preemptive.
+3. Waiting → Ready (an I/O completion) — preemptive.
+4. Running → Terminated (`exit()`) — non-preemptive.
 
 ## Three Levels of Scheduling
 
-Classic OS textbooks distinguish three schedulers operating at completely different timescales:
+Scheduling is not one algorithm but three, operating at different timescales.
 
-1. **Long-Term Scheduler (Job Scheduler):** Decides which jobs are admitted from disk into RAM, directly controlling the **degree of multiprogramming**. It aims for a balanced mix of **I/O-bound** and **CPU-bound** processes.
-2. **Medium-Term Scheduler (Swapper):** Temporarily swaps idle or lower-priority processes out of RAM to backing store (disk) to relieve memory pressure, then swaps them back in later.
-3. **Short-Term Scheduler (CPU Scheduler):** Selects which ready process in RAM gets a CPU core next—running every few milliseconds, so it must be blazingly fast (`< 1 µs`).
+1. The **long-term scheduler** (the job scheduler) decides which jobs are admitted from disk into RAM, and therefore controls the **degree of multiprogramming**; it aims for a balanced mix of **I/O-bound** and **CPU-bound** processes.
+2. The **medium-term scheduler** (the swapper) temporarily moves idle or lower-priority processes out of RAM to a backing store on disk to relieve memory pressure, then swaps them back in.
+3. The **short-term scheduler** — the CPU scheduler proper — selects which ready process in RAM gets a CPU core next. It runs every few milliseconds and must reach its decision in under 1 µs.
 
-## CPU-Bound vs. I/O-Bound Processes
+## I/O-Bound and CPU-Bound Processes
 
-- **I/O-bound process:** Spends most of its time waiting for disk, keyboard, or network events, producing *many short CPU bursts* (e.g., text editor, shell, database query handler).
-- **CPU-bound process:** Spends most of its time crunching numbers, producing *a few very long CPU bursts* (e.g., video encoder, compiler, ML training loop).
+An **I/O-bound process** spends most of its time waiting for the disk, the keyboard, or the network, and so produces many short CPU bursts; a text editor, a shell, and a database query handler behave this way. A **CPU-bound process** spends most of its time crunching numbers and produces a few very long bursts; a video encoder, a compiler, and a machine-learning training loop are typical cases. A good scheduler prefers I/O-bound jobs so peripherals stay busy and the interface feels instant, while CPU-bound jobs still make steady background progress.
 
-Good schedulers prioritize I/O-bound jobs so peripherals stay busy and the UI feels instant, while giving CPU-bound jobs steady background progress.
+## The Dispatcher
 
-## Key Takeaways
-
-- Scheduling keeps the CPU utilized and responsive.
-- Processes alternate between CPU bursts and I/O bursts.
-- Modern OSs use preemptive scheduling to prevent any single app from hogging the CPU.
-
-
-## Official Study Notes & Professor's Deep Dive
-
-> **Formal Perspective (Dispatcher & Long/Short/Medium-Term Schedulers):** The **short-term scheduler** selects the next ready process in microseconds; the **dispatcher** actually gives it the CPU (context switch + switch to user mode + jump to PC). **Dispatch latency** is the time taken to stop one process and start another.
-
-### Four Scheduling Decision Points
-1. Running → Waiting (e.g., I/O request) — *non-preemptive*
-2. Running → Ready (e.g., timer interrupt) — **preemptive**
-3. Waiting → Ready (e.g., I/O completed) — **preemptive**
-4. Running → Terminated (`exit()`) — *non-preemptive*
+Selection and execution are separate steps. The short-term scheduler picks the next ready process, but it is the **dispatcher** that gives it the CPU: it performs the context switch, switches the CPU to user mode, and jumps to the chosen process's program counter. The interval this takes is called **dispatch latency**, the time taken to stop one process and start another.
 
 ## Hands-On Practice
 

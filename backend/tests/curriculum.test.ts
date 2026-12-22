@@ -6,14 +6,14 @@ import { ModulesService } from "../src/services/modules.service";
 import { LessonsService } from "../src/services/lessons.service";
 
 describe("Canonical curriculum mapping", () => {
-  it("loads all 10 modules and 39 lessons mapped by MDX module slug", () => {
+  it("loads all 13 modules and 53 lessons mapped by MDX module slug", () => {
     const manifest = loadCurriculumManifest();
     const modules = new ModulesService().findAll();
     const lessons = new LessonsService().findAll();
 
-    assert.equal(manifest.modules.length, 10);
-    assert.equal(modules.length, 10);
-    assert.equal(lessons.length, 39);
+    assert.equal(manifest.modules.length, 13);
+    assert.equal(modules.length, 13);
+    assert.equal(lessons.length, 53);
 
     for (const mod of modules) {
       const modLessons = new LessonsService().findAll(mod.id);

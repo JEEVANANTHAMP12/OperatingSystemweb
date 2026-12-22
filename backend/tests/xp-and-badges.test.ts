@@ -19,9 +19,9 @@ describe("XP & badge consistency", () => {
     assert.equal(calculateLevel(100), 2);
   });
 
-  it("makes OS Master reachable within the 39-lesson curriculum", async () => {
+  it("makes OS Master reachable within the 53-lesson curriculum", async () => {
     const totalLessons = new LessonsService().findAll().length;
-    assert.equal(totalLessons, 39);
+    assert.equal(totalLessons, 53);
 
     const osMaster = INITIAL_BADGES.find((b) => b.slug === "os-master");
     assert.ok(osMaster);

@@ -1,0 +1,72 @@
+---
+title: "12.2 Remote Communication: RPC, Sockets, and Middleware"
+slug: "remote-communication-rpc"
+module: "network-and-distributed-systems"
+order: 2
+duration: "14 min"
+level: "Intermediate"
+description: "RPC and RMI, message-passing over sockets, marshalling, and middleware layers."
+---
+
+Remote communication in a distributed system starts from bare sockets and layers upward through RPC, remote objects, and message brokers until calling a function on another machine begins to feel like calling one next door. Understanding where each layer sits — and what it cannot promise — is the difference between an integration that survives a bad network day and one that does not.
+
+## Sockets: The Foundation
+
+A **socket** endpoint is identified by a triple: protocol, address, and port, and every higher protocol in existence is a convention built on top of it. **TCP** offers a connection-oriented, reliable, ordered byte stream: a three-way handshake establishes the connection, retransmission repairs lost segments, and flow and congestion control keep a fast sender from burying a slow receiver. The cost is connection state and head-of-line blocking, since one lost segment stalls everything behind it. **UDP** offers connectionless datagrams with no ordering and no delivery guarantee, and is the right choice when timeliness matters more than completeness — voice, games, DNS. Application designers pick one and then either accept TCP's ordering or rebuild pieces of it themselves.
+
+## The Mechanics of RPC
+
+**Remote procedure call (RPC)** hides the network behind an ordinary function call: the client names a procedure, and the actual work happens on another machine. The sequence has five steps.
+
+1. The client invokes a **stub** generated from an interface definition — an IDL such as a `.proto` file in gRPC or an `.x` file in classic ONC RPC.
+2. The stub **marshals** the arguments, flattening structs, pointers, and variable-length strings into a canonical wire representation. **XDR** fixed byte order and padding for the classic protocol; Protocol Buffers and JSON do the same job today.
+3. The client runtime ships the request over a socket, tagged with a program number, a procedure number, and a request ID.
+4. The server runtime receives it, and the server stub unmarshals the arguments and invokes the real procedure.
+5. The result is marshalled back through the same machinery in reverse.
+
+Since servers bind to ports chosen at startup, clients need a directory of running services: a **port mapper** (rpcbind) runs on each host, services register their `(program, version) → port` mapping, and clients query it before their first call. Without it, every client would have to hard-code ports that change on every reboot.
+
+## Call Semantics: At-Most-Once and Its Limits
+
+Requests can be lost, and so can replies, and that single fact constrains what any RPC layer is able to promise:
+
+| Semantics | What the caller may assume | What the server must do |
+| --- | --- | --- |
+| **At-most-once** | The procedure ran zero or one times | Remember request IDs and answer duplicates from a cached reply |
+| **At-least-once** | The procedure ran one or more times | Keep serving retries until an acknowledgement arrives |
+| **Exactly once** | Not offered by the network | Needs durable request IDs plus application-level deduplication |
+
+Exactly-once cannot be manufactured from timeouts alone. If no reply arrives, the client cannot distinguish "my request never reached the server" from "the server committed the work and the reply was lost". The practical answer is effectively-once execution: at-least-once delivery combined with an idempotent handler and duplicate suppression on the server.
+
+## RMI and Remote Objects
+
+**Remote method invocation (RMI)** pushes the same idea into object-oriented code: the client holds a reference to an object that lives elsewhere and calls its methods as though they were local. Java RMI, CORBA, and .NET remoting all followed this pattern, and the transparency is strong enough to be treacherous — a method that normally takes twenty nanoseconds takes two hundred milliseconds across a continent, and no profiler you have used was built for that jump. Remote objects also need a lifecycle story of their own, because freeing one safely requires knowing that no other machine still holds a reference, which makes distributed garbage collection a problem in its own right.
+
+## Middleware: Brokers, REST, and Pub/Sub
+
+Above the raw calls sit **middleware** layers that absorb the repetitive parts of distribution:
+
+- **Message brokers** such as RabbitMQ and Kafka decouple producers from consumers: they buffer messages when a consumer falls behind, fan one message out to many readers, and persist what has not been consumed yet.
+- **REST** over HTTP names everything with a URL, uses verbs such as GET and POST, keeps each request stateless, and lets intermediaries cache responses. It dominates web APIs partly because a protocol you can debug with `curl` and a browser is a genuine operational advantage.
+- **MQTT** and other publish–subscribe systems route by topic rather than by address, with quality-of-service levels that map directly onto the delivery semantics in the table above — a good fit for devices that connect, publish, and disappear.
+
+## Timeouts, Retries, and Idempotency
+
+A timeout means "unknown", never "failed". The client's options are to retry or to give up, and a blind retry of a non-idempotent operation duplicates its side effects: charging a card twice, appending the same row twice, sending the same e-mail again. Systems cope with **idempotency** keys — the server stores the first response under the caller's key and replays it for later attempts — with request IDs used for duplicate suppression, and with exponential backoff plus jitter so a recovering service is not hit by every waiting client at the same instant. Almost every durable distributed system you rely on is assembled this way: at-most-once or at-least-once on the wire, effectively-once in the application.
+
+## Hands-On Practice
+
+**Lab: inspect listening services, then exercise a REST endpoint from the shell.**
+
+```bash
+# Who is listening? Check before writing any client code.
+ss -tlnp                              # Linux
+# Windows PowerShell
+Get-NetTCPConnection -State Listen | Select-Object LocalPort, OwningProcess
+
+# Talk to a REST service the way a browser does
+curl -i https://example.com
+```
+
+**Quick Check:** A payment RPC times out on the client, which never learns whether the charge happened. Why can the protocol itself not settle the question?
+- **Answer:** The reply may have been lost after a successful commit, and the network offers no way to tell that apart from the request never arriving; only a durable server-side record keyed by the request ID — exposed as an idempotency key or a lookup call — lets the client retry safely.

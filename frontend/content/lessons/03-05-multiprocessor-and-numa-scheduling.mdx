@@ -1,0 +1,61 @@
+---
+title: "3.5 Multiprocessor and NUMA Scheduling"
+slug: "multiprocessor-and-numa-scheduling"
+module: "cpu-scheduling"
+order: 5
+duration: "13 min"
+level: "Advanced"
+description: "Scheduling on multiprocessors: queueing models, affinity, load balancing, NUMA-aware scheduling, and real kernel schedulers."
+---
+
+Scheduling on a multiprocessor is less about deciding which thread runs next and more about deciding which core each thread runs on, how work migrates between cores, and how memory locality survives the migration.
+
+## Symmetric and Asymmetric Multiprocessing
+
+**Asymmetric multiprocessing** assigns a single processor the role of master: it reads the tables, decides who runs, and assigns work to the slaves, which simply execute what they are told. The advantage is that no shared scheduling state needs locking, because only one CPU ever writes it; the disadvantage is that the master becomes a bottleneck and a single point of failure. **Symmetric multiprocessing (SMP)** treats every processor as a peer — each runs the full scheduler and every CPU's decision-making is equivalent. SMP is the design virtually all general-purpose systems use today, because it scales and survives a busy core without taking the machine down. The cost is contention: runqueues, lock structures, and load statistics become shared objects that must be kept consistent from many CPUs at once.
+
+## Approaches to Scheduling Multiprocessors
+
+A naive design keeps one global runqueue guarded by a lock. It balances perfectly by construction — any idle processor can grab the next thread — but on a many-core machine every scheduler decision takes the same lock, and cache lines holding the queue bounce between cores. The alternative, taken seriously by designers, is to model the machine as a queueing system: one shared queue behaves like a pool of servers that never idles while work waits, whereas several independent per-processor queues behave like separate servers that can sit empty next to a backlog. The first wastes no capacity but charges every decision a lock; the second keeps decisions cheap but leaks capacity, and every real scheduler sits somewhere between the two.
+
+The usual refinements to that trade-off are:
+
+- **Self-scheduling** gives each processor its own runqueue, so scheduling decisions are local and lock-free in the common case; the price is that queues drift out of balance.
+- **Work stealing** lets an idle processor take work from a busy one, combining local queues with periodic rebalancing so neither starvation nor a global lock appears.
+- **Processor affinity** expresses a preference for where a thread runs. **Soft affinity** means the scheduler merely tries to keep the thread on its current core and migrates only when imbalance justifies it; **hard affinity** means the thread refuses to move off a chosen set of cores, which applications request explicitly with `sched_setaffinity()` on Linux or CPU-set APIs on Windows.
+
+Affinity preferences exist because migration is not free: the thread's data sits warm in the old core's L1 and L2 caches, and moving it turns those hits into misses until the new core rebuilds the working set.
+
+## Load Balancing: Push, Pull, and Migration Cost
+
+Load balancing is what keeps self-scheduled queues honest, and it works in two directions. **Push migration** happens periodically, where a rebalance thread looks across processors and moves threads from the overloaded to the underloaded. **Pull migration** happens when a processor goes idle and actively steals from a busier one. Linux performs both from its periodic load-balancer tick, walking each CPU's scheduling domain in order of topology — first within a core's shared cache, then across cores on a socket, then across sockets.
+
+The scheduler is therefore always trading two costs: an unbalanced queue wastes idle capacity, while a migration costs cache warmth and lock traffic. Good policies migrate only when the imbalance exceeds the cost of the move, which is why balance is checked statistically over an interval rather than on every tick.
+
+## NUMA and Memory Locality
+
+On a multi-socket server, memory is attached to a socket, and a CPU reading **remote** RAM across the socket interconnect pays noticeably higher latency than reading **local** RAM — this is **Non-Uniform Memory Access (NUMA)**, and it makes scheduling a memory-placement problem. A thread scheduled on socket 0 whose pages were allocated on socket 1 drags every cache miss across the interconnect, so the kernel prefers to place a thread near the memory it uses.
+
+Linux implements the pairing with first-touch allocation (pages land on the socket of the CPU that first touches them), per-node free lists, and scheduler hints that prefer idle cores on the thread's home node. User space can override any of this with `numactl`. Containers and virtual machines get the same treatment through cpusets that bind a group of tasks to specific nodes together.
+
+## Inside Real Kernel Schedulers
+
+Linux maintains a **per-CPU runqueue** with its own locking, so the common path never touches shared state; each runqueue holds the fair-scheduling queue (CFS, now EEVDF) plus the real-time queues described earlier. Threads carry a **cpumask** of permitted CPUs, the scheduler picks the lowest-capacity permitted core that is idle or least loaded, and a load balancer migrates threads when domains drift apart. Operators constrain this further with **cpusets** in cgroup v2, which pin whole service groups to cores and NUMA nodes — the standard way to keep a latency-sensitive database off the cores running batch jobs. Windows exposes similar control: thread affinity masks, **CPU sets** for groups of cores, and processor groups for machines with more than 64 logical processors, where a single affinity mask can no longer address them all.
+
+## Hyperthreading Considerations
+
+**Hyperthreading** (simultaneous multithreading, or SMT) presents two logical processors per physical core that share its execution units, caches, and memory bandwidth. Two threads on sibling logical CPUs compete for the same resources, so placing them there often yields less throughput than placing one on each of two physical cores. SMT-aware schedulers therefore spread threads across physical cores first and only then fill sibling threads, though for memory-bandwidth-bound workloads leaving siblings unused is faster still.
+
+## Hands-On Practice
+
+**Lab: Inspect your machine's topology and your own thread's placement.**
+
+```bash
+lscpu                      # sockets, cores per socket, threads per core
+numactl --hardware         # NUMA nodes and their memory (Linux servers)
+taskset -pc $$             # the set of CPUs this shell may run on
+cat /sys/devices/system/cpu/cpu0/topology/thread_siblings_list
+```
+
+**Quick Check:** A program pins itself to one core with `taskset`, and its latency becomes steadier but its throughput does not rise on an 8-core machine. Explain both observations.
+- **Answer:** Hard affinity removes cross-core migration, so cache warmth and timing stay stable — hence steadier latency. But the program can only ever use one core's worth of execution, so total throughput is capped regardless of how many are free.

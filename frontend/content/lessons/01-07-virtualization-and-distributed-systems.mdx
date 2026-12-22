@@ -1,0 +1,60 @@
+---
+title: "1.7 Virtualization and Distributed Systems"
+slug: "virtualization-and-distributed-systems"
+module: "introduction-to-operating-systems"
+order: 7
+duration: "12 min"
+level: "Beginner"
+description: "A first look at virtualization, distributed systems, and how they extend the OS idea."
+---
+
+Virtualization runs one or more complete operating systems on a single physical machine, and distributed systems extend the operating system's resource-managing role across many machines, so both are natural continuations of the ideas in this module rather than separate subjects.
+
+## The Operating System as a Virtualization Manager
+
+A modern data center rarely buys one server per application. Instead it buys large machines and uses an operating system layer to slice each one into many independent **virtual machines (VMs)**, each behaving as if it owned the hardware: its own CPU, memory, disks, and network interface. The operating system doing the slicing is acting as a **virtualization manager**, multiplexing physical resources and presenting each guest with a consistent, private view of them.
+
+The software that performs the slicing is a **hypervisor**, and it comes in two broad shapes. A type 1 hypervisor runs directly on the bare hardware with no host OS beneath it (VMware ESXi, Xen, KVM's kernel component), while a type 2 hypervisor runs as an application on a conventional host OS (VirtualBox, VMware Workstation). The guest operating system is often unaware it is virtual, though modern guest kernels detect the hypervisor and cooperate with it for better performance. Module 11 takes this apart in detail; here the point is only that the OS idea — abstracting and arbitrating hardware — reappears one level up, with a whole OS as the client.
+
+A lighter alternative worth naming is **container virtualization**, where instead of emulating hardware the kernel shares one kernel image among many isolated user-space groups (namespaces and cgroups on Linux, containers in Docker). No guest kernel is needed, so containers start in milliseconds, but every container on the host must run the same operating system.
+
+## What Makes a System Distributed
+
+A **distributed system** is a collection of independent machines that users see as a single coherent service. The design goal is usually stated as **transparency**: the system should hide the fact that work is spread across machines. Several flavors are distinguished:
+
+- **Access transparency** — local and remote resources are accessed through the same interface.
+- **Location transparency** — a resource can be named without revealing where it physically lives.
+- **Migration transparency** — resources can move between machines while names stay valid.
+- **Failure transparency** — the failure of one machine is concealed or tolerated rather than crashing the whole system.
+- **Concurrency transparency** — many users or processes use shared resources without interfering with each other's apparent view.
+
+Computation transparency (the same task can run anywhere) and data replication (copies kept on several machines for speed and survival) support the same goal. None of these come free: every one of them costs latency, bookkeeping, or both, which is why distributed systems are their own field.
+
+A distributed system also inherits the network's habit of failing partially: a machine can be alive, reachable, and out of date at the same time, so much of the field is spent deciding what to do when those states disagree.
+
+## Client-Server and Peer-to-Peer
+
+The two classic architectures differ in who serves whom. In a **client-server** system, dedicated machines hold the data and run the services, and simpler machines request them — a web browser talking to a web server, a laptop querying a company database. The model is easy to administer and secure, but the servers are a bottleneck and a single point of failure unless replicated, and every new client adds load to a fixed set of machines.
+
+**Peer-to-peer** systems answer differently: every participant both offers and consumes resources, so there is no fixed center. File-sharing networks such as BitTorrent and blockchain networks are built this way — adding a machine adds capacity rather than load on a central server, which is attractive when hardware is free and administration is not. The trade is that naming, trust, and consistency become harder, because no single machine is authoritative about anything.
+
+## Clusters, Cloud, and the Edge
+
+Three deployment scales are commonly distinguished. A **cluster** is a group of machines on a fast local network managed as if it were one computer, used for databases and high-performance computing. **Cloud computing** delivers clusters as a service over the internet, so capacity can be rented by the hour and grown or shrunk with demand. **Edge computing** pushes computation back out toward the devices and cell towers that generate data, trading the cloud's economies of scale for the low latency that a remote data center cannot provide. The operating system's job — arbitrating hardware on behalf of programs — repeats at each scale, only the address of the hardware changes. Module 12 develops each of these.
+
+## Hands-On Practice
+
+**Lab: Find out whether you are already inside a virtual machine.**
+
+```bash
+# Linux / WSL / macOS
+systemd-detect-virt          # prints "none" on bare metal, otherwise the hypervisor
+dmesg | grep -i hypervisor   # or look for the CPUID hypervisor flag
+lscpu | grep -i hypervisor
+
+# Windows PowerShell
+Get-ComputerInfo | Select-Object -Property CsManufacturer, OsName
+```
+
+**Quick Check:** A cloud provider moves your virtual machine to a different physical server while it runs, and your SSH session never notices. Which transparency property is that, and what mechanism makes it possible?
+- **Answer:** Migration transparency. The hypervisor and network layer keep the VM's identity, IP address, and memory state intact, so the guest's location changes without anything above it being told.

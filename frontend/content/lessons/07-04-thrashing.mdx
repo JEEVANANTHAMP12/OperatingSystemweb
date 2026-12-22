@@ -8,48 +8,44 @@ level: "Intermediate"
 description: "What thrashing is, its causes, Working Set Model, and Page Fault Frequency."
 ---
 
-## Teacher's Brief (Start Here)
-
-> **Thrashing** is like trying to study with 10 textbooks when your desk only fits 1 book. You spend 99% of your time swapping books back and forth from the shelf and 1% actually reading!
-
-## What is Thrashing?
-
-When processes don't have enough frames, they spend more time paging to/from disk than executing instructions.
-
-## Prevention
-
-- **Working Set Model**: Ensure each process has enough frames for its active working set.
-- **Page Fault Frequency (PFF)**: Adjust frame counts based on upper/lower page-fault thresholds.
+**Thrashing** is what happens when processes spend more time paging to and from disk than executing instructions, so CPU utilization collapses under excessive paging. It is like trying to study with ten textbooks when your desk only fits one: ninety-nine percent of your time goes to swapping books back and forth from the shelf and one percent to actually reading.
 
 ## Locality of Reference (Why Virtual Memory Works)
 
-Programs do not access memory randomly—they exhibit two strong patterns of **locality**:
+Programs do not access memory randomly. They exhibit two strong patterns of locality, and demand paging survives only because both hold.
 
-- **Temporal Locality:** If you accessed variable `x` or instruction `i` right now, you will likely access it again very soon (loops, counters, hot functions).
-- **Spatial Locality:** If you accessed address `A`, you will likely access `A + 1`, `A + 2`, ... right after (arrays, sequential instructions, struct fields).
+- **Temporal locality:** if you accessed variable `x` or instruction `i` right now, you will likely access it again very soon (loops, counters, hot functions).
+- **Spatial locality:** if you accessed address `A`, you will likely access `A + 1`, `A + 2`, ... right after (arrays, sequential instructions, struct fields).
 
-Thrashing happens the instant the sum of all active processes' working sets exceeds physical RAM—breaking the OS's ability to keep each process's locality neighborhood resident.
+Locality is what lets the operating system keep a small resident set per process and still serve most references from RAM.
+
+## What Thrashing Is
+
+Thrashing happens the instant the sum of all active processes' working sets exceeds physical RAM, breaking the OS's ability to keep each process's locality neighborhood resident. Denning's working-set model makes this quantitative. Let `WSS_i(Δ)` be the set of distinct pages referenced by process `P_i` in the last `Δ` memory references, let `D = Σ |WSS_i|` be the total demand, and let `m` be the total RAM frames:
+
+- **Condition for thrashing:** `D > m`.
+- **OS remedy:** suspend (swap out) one or more processes to lower the degree of multiprogramming until `D <= m`.
+
+Once that threshold is crossed, faults cascade: each process is evicted from the pages it needs just as it needs them, and the disk becomes the bottleneck for every process at once.
+
+## The Working Set Model as Prevention
+
+The working set model can also be used preventively: ensure each process has enough frames for its active working set before letting it run. A process whose working set fits in its allocation never faults in steady state, and the sum of the allocations is kept at or below the frame supply by the suspend-and-resume rule above.
+
+## Page Fault Frequency (PFF)
+
+Page Fault Frequency control watches each process's fault rate directly rather than inferring pressure from working sets:
+
+- If a process's fault rate rises above the upper threshold, allocate it an extra frame.
+- If a process's fault rate falls below the lower threshold, reclaim a frame from it.
+
+The result is a control loop that adds frames exactly where demand is heaviest and takes them back where demand has faded.
 
 ## Practical Fix When a Server Thrashes
 
-1. Lower the **degree of multiprogramming** (cap worker processes/threads, e.g., PHP-FPM / Gunicorn pool size).
-2. Add physical RAM or tune **swappiness** (`vm.swappiness`).
-3. Use **`cgroups v2` (`memory.high` / `memory.max`)** to isolate noisy containers so one runaway job cannot push the entire host into swap storm.
-
-## Key Takeaways
-
-- Thrashing collapses CPU utilization due to excessive paging.
-
-
-## Official Study Notes & Professor's Deep Dive
-
-> **Formal Perspective (Working-Set Model, Denning):** Let `WSS_i(Δ)` be the set of distinct pages referenced by process `P_i` in the last `Δ` memory references. Let `D = Σ |WSS_i|` be total demand and `m` be total RAM frames.
-> - **Condition for thrashing:** `D > m`.
-> - **OS Remedy:** Suspend (swap out) one or more processes to lower the degree of multiprogramming until `D <= m`.
-
-### Page-Fault Frequency (PFF) Control Loop
-- If a process's fault rate > **upper threshold** → allocate it an extra frame.
-- If a process's fault rate < **lower threshold** → reclaim a frame from it.
+1. Lower the degree of multiprogramming: cap worker processes and threads, such as the PHP-FPM or Gunicorn pool size.
+2. Add physical RAM, or tune **swappiness** (`vm.swappiness`).
+3. Use **`cgroups v2`** (`memory.high` / `memory.max`) to isolate noisy containers so one runaway job cannot push the entire host into a swap storm.
 
 ## Hands-On Practice
 
@@ -66,3 +62,5 @@ vmstat 1 3
 ## Video Walkthrough
 
 - [Watch the video walkthrough](https://www.youtube.com/watch?v=1R9k2d_w7bI)
+
+Covers locality of reference, the working-set condition `D > m`, page-fault frequency control, and the practical fixes for a server caught in a swap storm.

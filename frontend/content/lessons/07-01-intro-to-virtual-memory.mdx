@@ -8,62 +8,58 @@ level: "Beginner"
 description: "Virtual memory, demand paging, and how page faults work."
 ---
 
-## Teacher's Brief (Start Here)
+**Virtual memory** separates logical memory from physical RAM, allowing programs larger than physical memory to run by holding only the pages a process actually references. It helps to picture RAM as a desk and the disk as a giant filing cabinet: the pages you are reading right now sit on the desk, and when you need a page still in the cabinet you pause for a moment to fetch it. That pause, as the process experiences it, is a **page fault**.
 
-> **Virtual memory** is like having a tiny desk (RAM) and a giant filing cabinet (SSD). You only keep the pages you're *actually reading right now* on your desk. When you need a page still in the cabinet, you pause for a moment to fetch it—that's a **page fault**.
+## What Virtual Memory Is
 
-## What is Virtual Memory?
+The formal statement is that virtual memory separates logical memory as perceived by users from physical memory, allowing execution of processes that are not completely in RAM. Behind that sentence sits a strong promise. A process may name any byte of its address space at any instant, even though most of that space rests on disk in a swap area or a mapped file, and the instruction stream keeps running as though everything were resident. Programs no longer have to be chopped into pieces that fit physical memory, and several processes can share RAM without any of them knowing where the others live.
 
-Separates logical memory from physical RAM, allowing programs larger than physical RAM to run.
+## Demand Paging and Page Faults
 
-## Demand Paging & Page Faults
+Under **demand paging**, pages are loaded into RAM only when they are accessed, rather than all at once when the process starts. The exchange between hardware and software is brief:
 
-Pages are loaded into RAM only when accessed. Accessing an unloaded page triggers a **page fault**, which the OS handles by loading the page from disk.
+1. The CPU references a page, and the MMU checks the **valid-invalid bit** in the page table entry.
+2. If the bit is invalid (`0`), hardware triggers a page-fault trap to the operating system.
+3. The OS locates the page on the backing store (swap), finds a free frame or evicts a victim, loads the page, updates the page table, and restarts the instruction.
 
-## Step-by-Step Page Fault Handling (6 Stages)
+In a real kernel the third step expands into six distinct stages.
 
-1. CPU references an address whose page table entry has **`Valid = 0`**, triggering a hardware **page-fault trap** to Ring 0.
-2. OS checks its internal VMA table:
-   - If the address is illegal (outside any mapped region) → deliver **`SIGSEGV` (Segmentation Fault)** and terminate the process.
-   - If valid but not yet in RAM → continue.
-3. OS finds a **free physical frame** (or runs a page-replacement algorithm to evict a victim frame, writing it back to disk if its **Dirty bit = 1**).
-4. OS schedules a disk/NVMe read into that frame and puts the faulting process to sleep (`Waiting`).
+## Step-by-Step Page-Fault Handling (6 Stages)
+
+1. The CPU references an address whose page table entry has `Valid = 0`, triggering a hardware page-fault trap to Ring 0.
+2. The OS checks its internal VMA table. If the address is illegal (outside any mapped region), it delivers `SIGSEGV` (Segmentation Fault) and terminates the process; if the address is valid but not yet in RAM, processing continues.
+3. The OS finds a free physical frame, or runs a page-replacement algorithm to evict a victim frame, writing it back to disk if its `Dirty bit = 1`.
+4. The OS schedules a disk/NVMe read into that frame and puts the faulting process to sleep (`Waiting`).
 5. When DMA completes, an interrupt wakes the OS; it updates the page table entry (`PFN`, `Valid = 1`) and flushes the stale TLB entry.
-6. OS restores the faulting process and **restarts the exact CPU instruction** that triggered the fault.
+6. The OS restores the faulting process and restarts the exact CPU instruction that triggered the fault.
+
+The elegance of step 6 is that the process never learns anything happened. From its point of view the instruction simply took a little longer than usual.
 
 ## Memory-Mapped Files (`mmap`)
 
-Virtual memory also lets you map an entire file straight into your address space with `mmap()`. Reading/writing file bytes becomes ordinary pointer access—pages are demand-paged into RAM lazily and shared effortlessly across processes.
+Virtual memory also lets you map an entire file straight into your address space with `mmap()`. Reading and writing file bytes becomes ordinary pointer access: pages are demand-paged into RAM lazily and shared effortlessly across processes, so a large shared library or database file can be used without explicit `read()` calls for every page.
 
-## Key Takeaways
+## Choosing a Victim Page
 
-- Demand paging loads pages lazily on first access.
+When a fault arrives and no frame is free, the kernel must decide which resident page to evict. That decision belongs to a page-replacement algorithm, and three classical candidates set the standard:
 
-
-## Official Study Notes & Exam Reference
-
-> **Textbook Reference:** **Virtual memory** separates logical memory as perceived by users from physical memory, allowing execution of processes that are not completely in RAM.
-
-### Demand Paging & Page Faults
-1. CPU references a page; MMU checks the **valid-invalid bit** in the page table.
-2. If invalid (`0`), hardware triggers a **page-fault trap** to the OS.
-3. OS locates the page on backing store (swap), finds a free frame (or evicts a victim), loads the page, updates the page table, and restarts the instruction.
-
-### Page Replacement Algorithms
 | Algorithm | Principle | Belady's Anomaly? |
 | --- | --- | --- |
 | **FIFO** | Evict oldest loaded page | Yes |
 | **Optimal (OPT)** | Evict page not used for longest future time | No (theoretical benchmark) |
 | **LRU** | Evict least recently used page | No (stack algorithm) |
 
+FIFO returns the page that has been in memory longest, LRU returns the one untouched for the longest time, and Optimal cheats by consulting the future. How these three behave under a real reference string is the subject of the next lesson.
+
 ## Hands-On Practice
 
 **Lab: Compute Effective Access Time with Page Faults.**
 
-Formula: `EAT = (1 - p) * ma + p * page_fault_time`
+The average cost of a memory reference when faults occur follows `EAT = (1 - p) * ma + p * page_fault_time`, where `ma` is the RAM access time and `p` the fault rate. Suppose RAM access `ma = 200 ns`, page-fault service time = `8 ms` (`8,000,000 ns`), and fault rate `p = 0.001` (1 fault per 1000 accesses). Then:
 
-Suppose RAM access `ma = 200 ns`, page-fault service time = `8 ms` (`8,000,000 ns`), and fault rate `p = 0.001` (1 fault per 1000 accesses):
-- `EAT = 0.999 * 200 + 0.001 * 8,000,000 = 199.8 + 8000 ≈ 8.2 µs` (over **40× slower** than RAM!).
+`EAT = 0.999 * 200 + 0.001 * 8,000,000 = 199.8 + 8000 ≈ 8.2 µs`
+
+which is over 40× slower than a pure RAM access.
 
 **Quick Check:** Why must a page-fault rate stay below `10^-6` (1 in a million) for snappy performance?
 - **Answer:** Disk/SSD latency is orders of magnitude slower than RAM, so even tiny fault rates dominate average memory latency.
@@ -71,3 +67,5 @@ Suppose RAM access `ma = 200 ns`, page-fault service time = `8 ms` (`8,000,000 n
 ## Video Walkthrough
 
 - [Watch the video walkthrough](https://www.youtube.com/watch?v=qlH4-oHnBb8)
+
+Covers demand paging, the six stages of page-fault handling, memory-mapped files, and the replacement algorithms introduced at the end of the lesson.

@@ -1,0 +1,62 @@
+---
+title: "1.8 Computing Environments and Open-Source Systems"
+slug: "computing-environments-and-open-source"
+module: "introduction-to-operating-systems"
+order: 8
+duration: "11 min"
+level: "Beginner"
+description: "Traditional, mobile, client-server, P2P, cloud and real-time environments, plus the free and open-source OS ecosystem."
+---
+
+Computing environments range from room-sized mainframes and tiny embedded controllers to phones and cloud data centers, and the operating systems that serve them range from fully proprietary to entirely free and open source.
+
+## From Mainframes to Mobile and IoT
+
+The **mainframe** was the first environment an operating system had to serve: one very expensive machine, many terminals, workloads measured in transactions per second, and an operating system built around batching and high utilization. Minicomputers and then **workstations** followed, powerful single-user machines for engineers and scientists, which is where Unix and its multi-user, multi-tasking habits were refined. The **desktop PC** made the same ideas personal, and its operating systems — Windows, macOS, and the many Linux distributions — still optimize for interactivity: fast response to a mouse click matters more than raw throughput.
+
+Mobile devices reshaped the priorities again. Android (a Linux kernel with a Java-oriented user land) and iOS (a Darwin/BSD core) manage battery life, touch input, cellular radios, and dozens of apps that must be suspended and resumed without the user noticing. At the other extreme sits the **Internet of Things**: sensors, appliances, and controllers with kilobytes of RAM and strict power budgets, running real-time or deeply embedded kernels such as FreeRTOS or Zephyr where a missed deadline matters more than a pretty interface.
+
+## Client-Server and Peer-to-Peer Computing
+
+Two arrangements describe who does the work. In **client-server computing**, powerful servers store data and run services while clients request them — the model behind web serving, email, and enterprise databases — which concentrates administration and security at the cost of making servers things that must be kept alive. In **peer-to-peer computing**, machines of similar capability trade resources directly with one another, as file-sharing and some distributed storage systems do, which distributes cost and resilience but leaves no obvious place to enforce policy.
+
+## Cloud Computing
+
+**Cloud computing** delivers servers, storage, databases, networking, and software over the internet as metered services, usually described at three layers:
+
+| Service model | Provider manages | Customer supplies | Typical service |
+| --- | --- | --- | --- |
+| **IaaS** (Infrastructure as a Service) | Machines, network, storage | OS, runtime, applications | AWS EC2, Azure VMs |
+| **PaaS** (Platform as a Service) | OS, runtime, scaling | Code and data | Google App Engine, Heroku |
+| **SaaS** (Software as a Service) | Everything up to the app | Usage and configuration | Webmail, online office suites |
+
+The layer a team chooses decides how much of the operating system's job it still has to do itself; a SaaS customer never patches a kernel, while an IaaS customer patches many.
+
+## Real-Time and Embedded Systems
+
+An **embedded system** is a computer built into a larger device, and its operating system is judged by predictability rather than by features. A **hard real-time** system misses its deadline only if the system has failed — airbag deployment, pacemaker pacing, anti-lock braking — while a **soft real-time** system merely degrades, as with video playback that stutters when a deadline slips. General-purpose kernels can approximate this with the real-time scheduling classes, but dedicated real-time operating systems (QNX, VxWorks, FreeRTOS) are built around deterministic interrupt latency and bounded memory allocation from the start.
+
+## Free Software versus Open Source Software
+
+The open-source ecosystem begins with a distinction in goals. The **free software** movement, led by the Free Software Foundation, judges programs by the four freedoms — to run, study, modify, and redistribute them — and treats price as secondary. The **open source** camp emphasizes the practical engineering benefit: many eyes finding bugs, rapid iteration, and freedom from a single vendor's roadmap. The two communities overlap heavily and disagree mainly about emphasis.
+
+Licensing is where the difference becomes concrete. The **GNU General Public License (GPL)** requires that any distributed derivative work carry the same freedoms, so a company shipping a modified kernel must publish its changes. The **BSD licenses** impose almost no such obligation, allowing code to be incorporated into proprietary products — which is how parts of BSD ended up inside macOS and many network appliances.
+
+## The Open-Source Operating System Landscape
+
+**GNU/Linux** is the pairing of the Linux kernel with the GNU project's user land (compiler, shell, core utilities); what people call "Linux" is almost always a distribution such as Ubuntu, Fedora, or Debian that bundles those pieces with a package manager and an installer. The **BSD** family — FreeBSD, OpenBSD, NetBSD — descends directly from Unix at the University of California, Berkeley, and is known for careful networking code and, in OpenBSD's case, security discipline. **Solaris**, once Sun Microsystems' flagship Unix, was released as open source and lives on as illumos and its derivatives.
+
+Open-source kernels are the standard choice for learning operating systems precisely because their source is readable: you can follow a system call from the C library into the kernel, trace an interrupt through the real handler, and rebuild the kernel you just read about on hardware you already own, all with free tools such as `strace`, `ftrace`, and `gdb`.
+
+## Hands-On Practice
+
+**Lab: Identify your environment and its OS lineage.**
+
+```bash
+cat /etc/os-release        # Linux distribution and version
+uname -a                   # kernel name, version, and build
+sw_vers                    # macOS
+```
+
+**Quick Check:** A company modifies the Linux kernel for its routers and ships the routers without publishing its kernel changes. Why is that a GPL problem, and what would have happened under a BSD license?
+- **Answer:** The GPL requires derivative works to be distributed under the same terms, so the changes must be offered to recipients. Under a BSD license the company may keep its modifications closed.

@@ -1,0 +1,94 @@
+---
+title: "11.2 Containers and OS-Level Virtualization"
+slug: "containers-and-os-level-virtualization"
+module: "virtual-machines"
+order: 2
+duration: "13 min"
+level: "Intermediate"
+description: "OS-level virtualization, Linux namespaces and cgroups, Docker, and containers versus VMs."
+---
+
+A container is a process (or group of processes) that believes it owns the whole machine, achieved not by emulating hardware but by giving it a private view of the operating system itself.
+
+## OS-Level Virtualization
+
+Full virtualization emulates a computer; **OS-level virtualization** reuses one kernel and partitions the OS interfaces instead. The kernel serves many isolated instances — containers — each with its own process tree, network configuration, file system root, and user IDs, while all of them execute the same kernel code underneath.
+
+The design has an obvious appeal: no hypervisor, no emulated devices, no guest kernel, so a container starts in milliseconds and a host can run hundreds of them with near-zero overhead per instance. The equally obvious constraint is that every container shares the host kernel, so the kernel version, its configuration, and any loadable module are common to all of them. BSDs and Solaris built this into the base system (jails, zones); Linux assembled it from pieces.
+
+## Isolation with Namespaces and Control Groups
+
+Linux splits the job into two mechanisms that solve different problems.
+
+**Namespaces** answer the question "what can this process see?" Each namespace wraps a global resource so that the instance sees its own private copy:
+
+- `pid` — the container's processes are numbered from 1, and it cannot see host processes at all.
+- `net` — its own loopback, interfaces, routing table, and port space.
+- `mnt` — its own set of mounted file systems and mount points.
+- `user` — its own root and mapping of UIDs, so container root need not be host root.
+- `uts`, `ipc`, `cgroup` — its own hostname, System V/POSIX message queues, and view of control groups.
+
+**Control groups** (cgroups) answer the question "how much can it use?" A cgroup tracks and limits CPU time, memory, block I/O bandwidth, and the number of processes for a group of tasks. This is what turns "the app crashed" into "the OOM killer terminated this container's PID 1 after it exceeded its 512 MB limit," and it is what stops one noisy tenant from starving a shared host. Namespaces alone give isolation without limits; cgroups give limits without isolation, and containers need both.
+
+## Container Images and Union File Systems
+
+A container's file system comes from an **image**: a read-only bundle of filesystem layers stacked on top of one another. Each layer records only the differences from the layer below, so images that share a base — say, `ubuntu:24.04` plus a common set of libraries — transfer and store their common layers once.
+
+The stacking is implemented by a **union file system** (overlayfs is the modern Linux choice, with AUFS and btrfs subvolumes as earlier options): the layers are merged into a single view where writes go to a thin writable top layer and never modify the read-only layers beneath. When a container is destroyed, the writable layer goes with it, which is why container file systems are considered ephemeral — anything you want to keep goes into a volume or out over the network. A Dockerfile turns this into a repeatable recipe: each instruction (`FROM`, `RUN`, `COPY`) produces a layer, and build caching means only layers whose inputs changed are rebuilt.
+
+## The Runtime Flow: Docker, containerd, OCI
+
+When you run `docker run nginx`, a chain of components executes. The Docker CLI talks to the Docker daemon, which delegates to **containerd**, which talks to a low-level **OCI runtime** — runc — that performs the actual container creation: join the namespaces, set up the cgroups, pivot into the image's root filesystem with `pivot_root`, apply resource limits and capabilities, and start PID 1.
+
+The **Open Container Initiative** standardized the image format and runtime specification, so images built by Docker run unchanged under containerd, CRI-O, or Podman — which is why "container" no longer means "Docker" in particular. **Kubernetes** then operates a cluster of these: it declares desired state (replicas, resource limits, networking), places containers on nodes, restarts failed ones, and exposes services through its own DNS and load balancer, acting as a distributed operating system scheduler for containers.
+
+## Containers versus Virtual Machines
+
+| | Container | Virtual machine |
+| --- | --- | --- |
+| **What is virtualized** | OS interfaces (namespaces, syscalls) | Hardware itself |
+| **Kernel** | Shared with host | Guest's own kernel |
+| **Startup time** | Milliseconds | Seconds to minutes |
+| **Overhead per instance** | Near zero | Guest OS memory and CPU cost |
+| **Isolation strength** | Weaker: shared kernel attack surface | Stronger: hardware boundary |
+| **Density** | Hundreds per host | Tens per host |
+| **Image size** | Megabytes to a few hundred | Gigabytes (full OS) |
+| **Works with any OS** | No — must match host kernel | Yes, including Windows and BSD on Linux hosts |
+
+The choice follows from the shared kernel. Running Ubuntu and Alpine containers on one Linux host is trivial; running them on a Windows host is not, because the syscall surface and kernel differ.
+
+## When a VM Beats a Container
+
+Choose a virtual machine when you need a different kernel than the host provides — an older glibc-dependent application, a Windows workload on Linux, a kernel module under test — or when the isolation requirement is regulatory or adversarial. PCI passthrough, a stable emulation interface for legacy software, and workloads that must not share a kernel with untrusted tenants all point to virtualization.
+
+Hybrid deployments are common: virtual machines for the boundary, containers inside them for density, so that each tenant gets a hardware-isolated guest and runs hundreds of its own services as containers within it.
+
+## Security Considerations
+
+Sharing a kernel means the attack surface is shared too. A privilege-escalation bug in the host kernel is a container escape: namespaces and cgroups are kernel code, and any kernel vulnerability potentially reaches every container on the host. Mitigations include running containers as non-root with dropped capabilities (the default in modern runtimes keeps only a handful of the ~40 Linux capabilities), seccomp-bpf filters that block dangerous syscalls, AppArmor/SELinux profiles, and user namespaces so container root maps to an unprivileged host user.
+
+The practical rule: containers are excellent isolation for *your own* services and insufficient isolation for hostile multi-tenant workloads on their own. The hypervisor's hardware boundary still exists for a reason.
+
+## Hands-On Practice
+
+**Lab: Inspect namespaces and resource limits on a running system.**
+
+```bash
+# List namespaces on the host and what is inside them
+lsns
+lsns -t pid -p $$
+
+# Start a container, then watch its limits and resource use
+docker run -d --name demo --memory 256m --cpus 1.0 nginx
+docker stats demo --no-stream
+
+# Compare a container's view of namespaces with the host's
+ls -l /proc/$(docker inspect -f '{{.State.Pid}}' demo)/ns
+
+# Compare image layer sizes
+docker images --format '{{.Repository}}:{{.Tag}}  {{.Size}}'
+docker image inspect nginx --format '{{.RootFS.Layers}}'
+```
+
+**Quick Check:** A container process reads `/proc/1/comm` and sees `nginx`, while PID 1 on the host is `systemd`. Which mechanism produced that, and what would `docker top demo` show instead?
+- **Answer:** The PID namespace — the container has its own process-ID numbering, so its own init appears as PID 1. `docker top` inspects the host's process table and lists the container's processes with their real host PIDs.

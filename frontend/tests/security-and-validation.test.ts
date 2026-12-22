@@ -32,7 +32,7 @@ describe("Frontend security & validation", () => {
   it("excludes challenge solutions and testCases from frontend curriculum.json", () => {
     expect("challenges" in curriculumManifest).toBe(false);
     expect(JSON.stringify(curriculumManifest)).not.toContain("testCases");
-    expect(curriculumManifest.modules).toHaveLength(10);
+    expect(curriculumManifest.modules).toHaveLength(13);
   });
 
   it("enforces password and registration rules", () => {

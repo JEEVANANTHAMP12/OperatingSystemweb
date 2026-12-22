@@ -131,7 +131,7 @@ export async function getLessonBySlug(slug: string): Promise<LessonResult> {
 }
 
 /**
- * Returns the bundled 10-module / 39-lesson curriculum synchronously.
+ * Returns the bundled 13-module / 53-lesson curriculum synchronously.
  */
 export async function getCurriculum(): Promise<CurriculumResult> {
   const local = getLocalCurriculum();

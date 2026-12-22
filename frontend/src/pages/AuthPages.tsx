@@ -43,11 +43,11 @@ import { cn } from "@/lib/utils";
 const COURSE_HIGHLIGHTS = [
   {
     icon: BookOpen,
-    title: "10 modules",
+    title: "13 modules",
   },
   {
     icon: Terminal,
-    title: "39 lessons",
+    title: "53 lessons",
   },
   {
     icon: Award,

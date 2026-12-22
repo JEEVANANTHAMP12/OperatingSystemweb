@@ -8,26 +8,17 @@ level: "Intermediate"
 description: "Shared memory, message passing, pipes, sockets, and signals."
 ---
 
-## Teacher's Brief (Start Here)
+Because processes live in locked, private rooms (address spaces), they cannot directly read each other's variables, so **inter-process communication (IPC)** gives them safe ways to talk: a shared whiteboard (shared memory), a postal mail slot (message passing and pipes), a phone line (sockets), or a tap on the shoulder (signals). Each mechanism occupies a different point on the design space below.
 
-> Because processes live in locked, private rooms (address spaces), they can't directly read each other's variables. **IPC** gives them safe ways to talk: a **shared whiteboard** (shared memory), a **postal mail slot** (message passing/pipes), a **phone line** (sockets), or a **tap on the shoulder** (signals).
+## Shared Memory and Message Passing
 
-## Shared Memory vs Message Passing
+Two families sit at the heart of IPC. **Shared memory** has two processes map the same physical memory region; it is extremely fast, but requires manual synchronization. **Message passing** has processes exchange messages via the kernel (`send`/`recv`); it is easier to use and works across networks.
 
-- **Shared Memory**: Two processes map the same physical memory region. Extremely fast, but requires manual synchronization.
-- **Message Passing**: Processes exchange messages via the kernel (`send`/`recv`). Easier to use and works across networks.
+The cost difference is structural. Message passing copies bytes *twice* (sender user buffer → kernel buffer → receiver user buffer) and requires syscalls on every exchange. Shared memory (`shm_open` + `mmap`) maps the same physical frames into both page tables, so setup takes syscalls once, after which reads and writes happen at raw RAM speed with zero kernel involvement.
 
-## Pipes
+## Pipes, Sockets, and Signals
 
-Unidirectional byte streams connecting processes (e.g., `ls | grep txt` in the shell).
-
-## Sockets
-
-Endpoints for two-way communication, either locally (Unix domain sockets) or over a network (TCP/UDP).
-
-## Signals
-
-Asynchronous notifications sent to a process to report events like `SIGINT` (Ctrl+C) or `SIGKILL`.
+Pipes are unidirectional byte streams connecting processes, as in `ls | grep txt` in the shell. Sockets are endpoints for two-way communication, either locally (Unix domain sockets) or over a network (TCP/UDP). Signals are asynchronous notifications sent to a process to report events like `SIGINT` (Ctrl+C) or `SIGKILL`.
 
 ## Classic IPC Design Dimensions
 
@@ -54,28 +45,20 @@ Textbook IPC systems (*Silberschatz*, Ch. 3) are characterized along three desig
 | **Unix Domain Socket (`AF_UNIX`)** | Docker daemon, PostgreSQL, Wayland | Socket path persists |
 | **TCP/UDP Socket (`AF_INET`)** | Microservices across machines | No |
 
-## Remote Procedure Calls (RPC)
+The same mechanisms can be compared along scope, direction, synchronization, and speed:
 
-**RPC** abstracts network IPC to look like a local function call. A client-side **stub** marshals (serializes) arguments into bytes, sends them over a socket, and a server-side **stub** unmarshals them, invokes the real function, and returns the result. Frameworks like **gRPC** and **JSON-RPC** power modern distributed systems.
-
-## Key Takeaways
-
-- Shared memory is fastest; message passing is safer and network-ready.
-- Pipes connect stdout of one process to stdin of another.
-- Sockets enable both local and networked IPC.
-
-
-## Official Study Notes & Professor's Deep Dive
-
-> **Formal Perspective (IPC Copy Overhead):** Message passing copies bytes *twice* (sender user buffer → kernel buffer → receiver user buffer) and requires syscalls on every exchange. Shared memory (`shm_open` + `mmap`) maps the same physical frames into both page tables—setup takes syscalls once, then reads/writes happen at raw RAM speed with zero kernel involvement.
-
-### IPC Mechanism Comparison
 | Mechanism | Scope | Direction | Synchronization | Speed |
 | --- | --- | --- | --- | --- |
 | **Anonymous Pipe** | Related processes | Unidirectional | Kernel-buffered (blocks) | Fast |
 | **Named Pipe (FIFO)** | Any local processes | Unidirectional | Kernel-buffered | Fast |
 | **Shared Memory** | Local processes | Bidirectional | **Manual** (mutex/sem) | Fastest |
 | **Unix / TCP Socket** | Local or Network | Bidirectional | Protocol-managed | Medium |
+
+## Remote Procedure Calls (RPC)
+
+**RPC** abstracts network IPC to look like a local function call. A client-side **stub** marshals (serializes) arguments into bytes, sends them over a socket, and a server-side **stub** unmarshals them, invokes the real function, and returns the result. Frameworks like **gRPC** and **JSON-RPC** power modern distributed systems.
+
+In practice, then, shared memory is fastest while message passing is safer and network-ready, pipes connect the stdout of one process to the stdin of another, and sockets enable both local and networked IPC.
 
 ## Hands-On Practice
 

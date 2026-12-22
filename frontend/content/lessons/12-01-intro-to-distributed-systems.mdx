@@ -1,0 +1,85 @@
+---
+title: "12.1 Introduction to Distributed Systems"
+slug: "intro-to-distributed-systems"
+module: "network-and-distributed-systems"
+order: 1
+duration: "14 min"
+level: "Intermediate"
+description: "Goals, transparencies, architectural models, and the special problems distribution introduces."
+---
+
+A **distributed system** is a collection of independent computers that communicate over a network and present themselves to their users as one coherent system. That illusion is the whole project: once a single logical service is spread across many machines, every assumption a local operating system leans on — a shared clock, shared memory, a component that never vanishes — has to be rebuilt on a wire that can delay, reorder, or swallow whatever crosses it.
+
+## Goals
+
+Four goals shape nearly every distributed design.
+
+- **Resource sharing.** A printer, a GPU cluster, a terabyte of storage, or an expensive software license should be usable by anyone authorized for it, no matter which machine they sit at.
+- **Transparency.** Users and, as far as possible, programmers should not have to know that a service lives on twenty machines rather than one.
+- **Reliability.** No single machine should be able to take the whole system down. In a large installation components fail continuously, so the system has to keep serving while broken parts are replaced.
+- **Scalability.** When load grows, capacity should grow with it by adding machines rather than by rewriting the software.
+
+These goals push against each other in predictable ways. Replication buys reliability and local access but weakens transparency, because copies can disagree; and a design that hides everything about placement makes it harder to see where the load actually lands. Distributed design is largely the art of choosing which of these compromises suits the workload.
+
+## Forms of Transparency
+
+Transparency is not a single feature but at least six, each hiding a different fact about distribution:
+
+| Transparency | What it hides | Everyday case |
+| --- | --- | --- |
+| **Access** | Differences between local and remote resources | `open()` treats a local file and a network share the same way |
+| **Location** | Where a resource physically lives | A URL never reveals which data centre answers |
+| **Migration** | Movement of a resource over time | A virtual machine is live-migrated to new hardware |
+| **Replication** | The existence of several copies | A CDN serves one object from many edge caches |
+| **Concurrency** | Simultaneous use by other clients | Two users edit different records in one shared table |
+| **Failure** | The crash or repair of individual parts | A disk node dies and the storage pool keeps answering reads |
+
+No production system delivers all six. Web browsers grant location transparency and then deliberately puncture it with cookies and geo-restrictions the moment it becomes inconvenient, which is a fair reminder that transparency is a design choice rather than a property you get for nothing.
+
+## Architectural Models
+
+The **client–server** model divides labour explicitly: a server offers a service at a well-known address, and clients send it requests and wait for replies. The shape makes policy, state, and load measurement easy to place in one visible spot, and it makes that spot a bottleneck and a single point of failure at the same time.
+
+A refinement, the **three-tier** architecture, splits an application into presentation (the browser or desktop client), application logic (the server that runs the business rules), and data (the database). Each tier can be scaled or replaced independently, which is why most web applications have settled into this form.
+
+In a **peer-to-peer** system every node acts as client and server at once, so there is no central machine to overload or attack, and work spreads across whoever is currently connected, as in BitTorrent. Discovery, security, and consistent behaviour all get harder when membership changes every second, and that is the price paid for removing the centre.
+
+A **cluster** gathers machines in one data centre behind a fast, low-latency link and presents them as a single resource pool, with a balancer or failover manager deciding where each request goes. **Cloud** computing makes that pool rentable and elastic: capacity appears and disappears with demand, billed by usage. **Edge** computing moves in the opposite direction, pushing computation next to sensors and phones so that latency and bandwidth cost stay low — a self-driving car cannot stream every camera frame to a distant region and wait for an answer.
+
+Many current systems are shaped as **service-oriented** architectures and, more commonly, **microservices**: an application is broken into small services that each own a slice of the data and talk over the network using HTTP calls or messages. Independent development and scaling return, but a call that used to be a cheap in-process jump is now a network hop carrying every failure mode described in this lesson.
+
+## Why Distribution Is Hard
+
+Three structural facts explain most of the difficulty.
+
+- **Independent failure.** Any component can fail at any moment, and — worse — nothing lets you reliably tell a crashed machine from one that is merely slow or cut off from you.
+- **No global clock.** There is no shared notion of "now". Clocks drift, synchronization is approximate, and the order of two events on different machines stays undefined until something forces an order.
+- **Network partitions.** Links drop, reorder, and duplicate packets, and whole stretches of network can become unreachable for minutes while both sides keep running.
+
+Engineers have catalogued the mistakes that flow from ignoring these facts as the **fallacies of distributed computing**:
+
+- the network is reliable
+- latency is zero
+- bandwidth is infinite
+- the network is secure
+- topology does not change
+- there is one administrator
+- transport is free
+- all machines are alike
+
+Each assumption holds quietly on one machine and fails quietly across two. Software built on any of them behaves in the lab and misbehaves in production sooner or later, which is why the rest of this module concentrates on naming, ordering, and failure rather than on the happy path of message delivery.
+
+## Hands-On Practice
+
+**Lab: measure the two properties that break local assumptions — name resolution and round-trip time.**
+
+```bash
+# Naming: a human-readable name becomes an address
+nslookup example.com
+
+# Latency and loss: why a timeout is not proof of failure
+ping -c 5 1.1.1.1
+```
+
+**Quick Check:** A server stops answering your requests. Why can your client not conclude that the server has crashed?
+- **Answer:** With no shared clock and a network that may simply be delaying packets, silence is only a timeout, not a diagnosis — which is exactly why heartbeats, failure detectors, and consensus protocols exist.

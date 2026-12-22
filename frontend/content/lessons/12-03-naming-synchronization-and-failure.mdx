@@ -1,0 +1,73 @@
+---
+title: "12.3 Naming, Synchronization, and Failure Handling"
+slug: "naming-synchronization-and-failure"
+module: "network-and-distributed-systems"
+order: 3
+duration: "15 min"
+level: "Advanced"
+description: "Directory services, logical clocks, consensus, distributed deadlock, and fault tolerance."
+---
+
+Three problems dominate once processes on separate machines begin cooperating: they must find one another, agree on the order of events, and keep working when a machine disappears. This lesson takes them in that order, because each one is a prerequisite for the next — you cannot order messages you cannot address, and you cannot recover from failures you have not agreed to detect.
+
+## Naming and Directories
+
+A name that outlives an address is the first requirement. The **DNS** is the largest example of the pattern: a hierarchical tree of labels delegated from the root downward, resolved by recursive resolvers whose answers are cached according to per-record TTLs, translating human names into addresses and much else besides. Because entries expire, a service can move machines and clients converge on the new address without any reconfiguration.
+
+**LDAP** organizes a different kind of name — users, groups, policies — in a directory tree that applications query for logins, address lookups, and authorization data. Modern deployments add a third kind: machines and services appear and vanish far too quickly for hand-maintained lists, so **service discovery** replaces static configuration. A registry such as etcd, Consul, or ZooKeeper (or DNS-based discovery) lets each instance register itself, lets health checks mark instances up or down, and lets clients watch for changes instead of polling.
+
+## Logical Clocks and Causality
+
+With no shared clock, event order has to come from message exchange itself. **Lamport's logical clocks** capture this with a single rule: each process keeps a counter, increments it on every local event, stamps outgoing messages with its current value, and on receipt sets its own counter to the maximum of its own and the received value plus one. The result is a numbering in which "a happened before b" implies a smaller timestamp for a — but not the converse, so two equal numbers tell you nothing about real simultaneity.
+
+**Vector clocks** close that gap. Each process carries a vector with one entry per participant, increments its own entry on local events, and merges entries element-wise (taking the maximum) on receipt. A receiver can now distinguish "this event causally preceded mine" from "these two events are concurrent and neither caused the other", which is exactly the distinction replicated data stores need when they resolve conflicting edits.
+
+| Clock | State kept | Ordering power |
+| --- | --- | --- |
+| **Lamport** | One integer counter per process | Causality implies a smaller number, but a smaller number does not prove causality |
+| **Vector** | One counter per participant | Full causal order; genuinely concurrent events are identified as such |
+
+## The Two-Generals Problem
+
+Two allied generals must agree on an attack time. Their messengers cross a valley held by the enemy, so any message may be lost, and every acknowledgment must itself be acknowledged — a chain that never terminates, because at every step somebody has to be the last to believe, and the last message may be the one that is lost. The problem has no solution, and it is not merely a puzzle: it establishes that agreement over an unreliable channel cannot be guaranteed, and that shadow hangs over every consensus protocol that follows.
+
+## Consensus and Leader Election
+
+**Consensus** asks a set of processes to agree on a single value even while some of them crash. **Paxos** answers with overlapping quorums: a proposer broadcasts a numbered proposal, a majority of acceptors promise not to accept any lower number and accept the highest they have seen, and because any two majorities intersect, at most one value can ever be chosen. **Raft** targets the same guarantee through an easier decomposition — leader election, log replication, safety — where a candidate wins a term by collecting votes from a majority, and the leader's entries are committed only once replicated to a majority.
+
+Both designs lean on **leader election**, and the reason is structural: a single writer with a majority's trust is the cheapest way to impose a total order on a set of replicas, and total order is what makes copies agree. Elections also handle the case the two-generals problem leaves open — a leader that stops hearing from a majority steps down, and the survivors pick a new one.
+
+## Distributed Deadlock Detection
+
+A deadlock is a cycle in a wait-for graph, but no single machine in a distributed system possesses the whole graph: waits cross network boundaries, and a cycle can close over links that no one node observes. Centralized detection exports edges to one coordinator, which is simple to reason about and a single point of failure. Distributed schemes avoid that dependency: **edge chasing** sends a probe along the waiting edges, and a probe that returns to its origin proves a cycle exists; path pushing instead ships whole path segments to a coordinator that reassembles them. Prevention remains an option too — timestamp-ordered schemes such as wait-die and wound-wait age every request so that a cycle can never form in the first place.
+
+## Failure Detection and Heartbeats
+
+A **failure detector** is the primitive that turns silence into information: nodes emit heartbeats on a timer, and a peer that misses several consecutive rounds marks the sender as suspect rather than dead. In an asynchronous network this is the best anyone can achieve, because a partitioned machine is indistinguishable from a crashed one, so detectors are specified to become accurate eventually and protocols are written to tolerate a wrong verdict for a while. Suspicion then spreads gossip-style until the cluster roughly agrees on who is missing — which is enough to trigger failover, provided the protocol never treats "suspect" as proof.
+
+## Replication, Consistency, and CAP
+
+Copies are how availability and speed are bought, and copies are what make agreement hard. The **CAP** intuition states that during a network partition a system must choose between consistent answers and continued availability; in practice the choice is a dial rather than a switch, trading round trips to a majority against the staleness clients will tolerate. A linearizable read costs latency, an eventually consistent one costs freshness, and mature systems let the application choose per operation — a bank balance and a "likes" counter do not deserve the same guarantee.
+
+## Fault Tolerance: Retries, Checkpoints, Recovery
+
+Layered on top of all of this sit the ordinary disciplines of surviving trouble: retry transient faults with backoff, fail permanently failed components over to replicas, and keep durable state close to where it is needed. **Checkpointing** periodically writes a job's state to stable storage so that recovery restarts from the last good snapshot and replays a log of later operations instead of recomputing everything from the beginning. Coordinated updates across several machines add their own ceremony: two-phase commit makes a decision atomic across participants, at the cost of blocking if the coordinator dies — the price of certainty one layer below consensus.
+
+## Hands-On Practice
+
+**Lab: observe naming, clock state, and the reachability signal every detector starts from.**
+
+```bash
+# Naming: watch DNS return an answer
+dig +short example.com
+
+# Physical clocks: why wall-clock time alone cannot order events
+timedatectl            # Linux
+w32tm /query /status   # Windows
+
+# Heartbeat-style reachability
+ping -c 3 1.1.1.1
+```
+
+**Quick Check:** If Lamport clocks are enough to number events, why does anyone bother with vector clocks?
+- **Answer:** Lamport's rule makes causality imply increasing numbers, but increasing numbers do not prove causality; a vector records every participant's progress, so a receiver can tell a genuinely concurrent pair from a true before-and-after pair — which is what conflict handling in replicated stores needs.

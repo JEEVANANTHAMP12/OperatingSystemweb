@@ -8,49 +8,28 @@ level: "Beginner"
 description: "CPU utilization, throughput, turnaround time, waiting time, and response time."
 ---
 
-## Teacher's Brief (Start Here)
+The criteria used to judge a CPU scheduler are CPU utilization, throughput, turnaround time, waiting time, and response time, and this lesson defines each of them, gives the formulas that relate them, and shows why an average on its own can hide a poor user experience. The metrics pull in different directions, so a scheduler is never simply good or bad; it is good at one thing at the expense of another.
 
-> Measuring a scheduler is like grading a restaurant: **utilization** = is the chef busy? **throughput** = orders finished per hour, **turnaround** = total wait from ordering to eating, **waiting** = time sitting hungry in line, and **response** = how fast they bring your water.
+## The Five Metrics
 
-## Core Metrics
+**CPU utilization** is the percentage of time the CPU is doing useful work, and for most systems the goal is simply to keep it as high as possible. **Throughput** is the number of processes completed per unit of time, which on a batch system means completions per second; here too, higher is better. **Turnaround time** is the total time from submission to completion, the sum of everything a process does while sitting in the system, so lower is better. **Waiting time** is the portion of that total spent idle in the ready queue rather than executing. **Response time** is the interval from the submission of a request until the first response appears, and this is the metric an interactive user actually feels: a shell that echoes a keystroke at once feels fast even with modest throughput.
 
-- **CPU Utilization**: Percentage of time the CPU is doing useful work (aim for high).
-- **Throughput**: Number of processes completed per unit time (aim for high).
-- **Turnaround Time**: Total time from submission to completion (aim for low).
-- **Waiting Time**: Total time spent waiting in the ready queue (aim for low).
-- **Response Time**: Time from request submission until the first response appears (crucial for interactive apps).
+The relationships follow directly from the definitions. For any process `P_i` with arrival time `AT_i`, total CPU burst `BT_i`, first execution time `ST_i`, and completion time `CT_i`:
 
-## Complete Mathematical Relationships
+- **Turnaround time:** `TAT_i = CT_i - AT_i` — the total time in the system, waiting plus running.
+- **Waiting time:** `WT_i = TAT_i - BT_i` — the time spent idle in the ready queue.
+- **Response time:** `RT_i = ST_i - AT_i` — the latency until the first CPU execution.
+- **Throughput:** `N / (max(CT) - min(AT))` — processes finished per second.
 
-For any process `P_i` with arrival time `AT_i`, total CPU burst `BT_i`, first execution time `ST_i`, and completion time `CT_i`:
+Notice what happens under non-preemptive scheduling: once a process starts it never stops until it completes, so `CT_i = ST_i + BT_i`, which makes waiting time and response time identical.
 
-- **Turnaround Time:** `TAT_i = CT_i - AT_i` (total time in the system, waiting + running)
-- **Waiting Time:** `WT_i = TAT_i - BT_i` (time spent idle in the ready queue)
-- **Response Time:** `RT_i = ST_i - AT_i` (latency until first CPU execution)
-- **Throughput:** `N / (max(CT) - min(AT))` (processes finished per second)
+## Averages and Fairness
 
-## Fairness, Predictability & Variance
+Averages alone can hide terrible user experiences. Two schedules might share the exact same average response time of `20 ms`, yet one responds in `20 ms` every time while the other responds in `1 ms` nine times and `191 ms` once. Nothing in the mean distinguishes them, but a person at a keyboard certainly would. In interactive and real-time systems engineers therefore optimize **tail latency** — the `p95` and `p99` response times — and **proportional fairness**, rather than the mean alone.
 
-Averages alone can hide terrible user experiences. Two schedules might share the exact same average response time (`20 ms`), yet one responds in `20 ms` every time while the other responds in `1 ms` nine times and `191 ms` once! In interactive and real-time systems, engineers optimize **tail latency** (`p95`, `p99` response times) and **proportional fairness**—not just averages.
+## The Throughput and Response Time Trade-off
 
-## Key Takeaways
-
-- Maximize CPU utilization and throughput.
-- Minimize turnaround time, waiting time, and response time.
-- Interactive systems prioritize low response time.
-
-
-## Official Study Notes & Professor's Deep Dive
-
-> **Formal Perspective (Optimization Formulas):**
-> - **Turnaround Time (TAT)** `= Completion Time - Arrival Time`
-> - **Waiting Time (WT)** `= TAT - Burst Time`
-> - **Response Time (RT)** `= First CPU Start Time - Arrival Time`
-> - **Note:** For non-preemptive scheduling, `WT == RT` because once a process starts, it never stops until completion.
-
-### Throughput vs. Response Time Trade-off
-- Short **time quanta** lower response time (great for interactive UI) but increase context-switch overhead, slightly reducing throughput.
-- Long **time quanta** maximize throughput (great for batch jobs) but feel laggy to users.
+Short time quanta lower response time, which is what an interactive interface wants, but they increase context-switch overhead and so slightly reduce throughput. Long time quanta maximize throughput, which suits batch jobs, but they feel laggy to a user. The summary is simple: maximize CPU utilization and throughput, minimize turnaround, waiting, and response time, and then decide which of those you are willing to give up. Interactive systems prioritize low response time; batch systems prioritize utilization and throughput.
 
 ## Hands-On Practice
 

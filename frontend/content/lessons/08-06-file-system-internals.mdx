@@ -1,0 +1,82 @@
+---
+title: "8.6 File-System Internals"
+slug: "file-system-internals"
+module: "file-systems"
+order: 6
+duration: "14 min"
+level: "Advanced"
+description: "Remote and networked file systems, consistency checks, log-structured designs, and modern file systems."
+---
+
+A file system becomes really interesting once you look past the directory tree and into the machinery that keeps it correct when disks lie, networks stall, and power fails at the worst possible moment.
+
+## Network File Systems: NFS
+
+The oldest widely deployed network file system is Sun's **NFS**, first released in 1984 and now at version 4.2. Its core idea is deceptively simple: a client machine sends file operations to a server as remote procedure calls, and the server executes them on its local file system.
+
+Everything the client does — reading a directory, opening a file, writing a block — becomes an RPC. The client kernel caches file data and attributes locally so that repeated reads do not cross the network, and it sends writes back either synchronously (`sync` mount option) or asynchronously in the background (`async`).
+
+NFS's most distinctive design choice is that it is **stateless** from the server's point of view. The server keeps no record of which clients have which files open. Instead, each RPC carries everything the server needs: a file handle (not a path), the offset, the length, and a **file handle verifier** — a value the server generates when it opens the file and validates on every subsequent call. If the server reboots, its verifier changes, and clients instantly know their cached state is stale rather than silently writing to the wrong file.
+
+The trade-off of statelessness is exactly the problem it creates on the client side. Two clients can hold the same file open and each see only its own writes, because the server never tells either one that the other exists. Administrators mitigate this with `close-to-open` consistency: a client revalidates attributes when it closes and reopens a file, which is enough for most build tools and editors but surprises anyone who expects POSIX `mmap` semantics across machines. A harder failure is the classic "NFS hang": if a server becomes unreachable, a process blocked on `read()` stays blocked until the mount times out, and the whole machine can feel frozen.
+
+## Samba and Windows File Sharing
+
+Windows never adopted NFS; it built **SMB** (Server Message Block), now served by **SMB 3.x**, which adds encryption, multichannel, and lease-based caching. On Linux and macOS the interoperable implementation is **Samba**, a free reimplementation of the SMB protocol that lets a Unix machine appear as a file server in a Windows workgroup or Active Directory domain.
+
+Samba exposes the awkward parts of Windows semantics to Unix: case-insensitive lookups (Unix file systems are case-sensitive by default), mandatory byte-range locks that POSIX advisory locks do not map onto cleanly, and ACLs with Windows-style inheritance. Getting a Samba share to feel native to both worlds means negotiating these differences on every mount.
+
+## Block-Level Networking: iSCSI, SAN, and NAS
+
+NFS and SMB move *files*. An alternative is to move *blocks* and let the remote side look like a local disk. **iSCSI** carries SCSI commands over TCP/IP, so a server can attach a LUN from a storage array and format it with ext4 or NTFS as though the array were a directly attached drive.
+
+The distinction worth remembering:
+
+- **NAS** (Network Attached Storage) speaks a file protocol — NFS, SMB — and runs its own file system. You mount a share.
+- **SAN** (Storage Area Network) speaks a block protocol — Fibre Channel or iSCSI — over a separate network. You get a raw device and run your own file system on it.
+
+A SAN gives you block-level control (snapshots at the device, clustering multiple hosts onto one volume) but no shared file system unless you add one; two hosts formatting the same iSCSI target will destroy each other's data.
+
+## Crash Consistency and fsck
+
+Every file system must survive the same scenario: power fails halfway through writing an update. Suppose you append a block to a file. The crash may occur after allocating the block but before linking it (lost block, space leak), or after linking it but before updating the free bitmap (two files claiming one block), or after updating the bitmap but before writing the data (a directory entry pointing at garbage).
+
+Unix-classical recovery is the **fsck** pass run at boot. It cross-checks the superblock, free maps, inode lists, and directories, repairs orphaned inodes, merges duplicate blocks, and occasionally gives up and quarantines a file. fsck works, but it scales with the size of the filesystem — a multi-terabyte volume can take hours — and it recovers *structure*, not *content*. Your half-written database file is structurally valid and still ruined.
+
+## Journaling Recap versus Log-Structured Designs
+
+Journaling file systems such as ext3, ext4, and NTFS avoid long fsck runs by writing intent to a **journal** before touching the real metadata. If the crash happens, the kernel replays or rolls back the journal in seconds. `data=metadata` mode (ext4's default) journals only structural updates; `data=journal` journals file data too, at the cost of a second write of every byte.
+
+A **log-structured file system** takes the idea further. LFS never overwrites in place; it appends all updates — data and metadata alike — to a sequential log, which turns random write patterns into sequential ones and makes recovery a matter of reading the log forward. The design trade-offs show up in cleaning: the log eventually fills with live and dead segments, and a background cleaner must copy live data aside to reclaim space, a cost that arrives later rather than never.
+
+## Copy-on-Write Designs: ZFS and APFS
+
+Modern designs avoid the in-place overwrite problem entirely by never mutating a block that is already on disk. **ZFS** and Apple's **APFS** are **copy-on-write** file systems: writing a new version of a block allocates a fresh location and updates the pointers to it, leaving the old block intact until space is reclaimed. A crash therefore always leaves the previous consistent version reachable.
+
+ZFS adds end-to-end checksums on every block, stored in the parent rather than on the block itself, so bit rot is detected when data is read and repaired from parity instead of being handed silently to the application. APFS shares the copy-on-write approach but is tuned for Apple's flash storage, with space sharing between volumes and fast clone operations.
+
+## Case Studies: ext4 and btrfs
+
+**ext4** is the conservative choice: extents instead of block lists, delayed allocation, a journal, and optional online defragmentation. It has been the default root file system on most Linux distributions for over a decade, and its design goal is predictability rather than novelty.
+
+**btrfs** is Linux's answer to ZFS — copy-on-write, checksums, snapshots, and built-in RAID — but its RAID 5/6 implementation has historically been considered unsafe for production, which is why many deployments use btrfs only for snapshots and single-disk configurations. The gap between the two tells you something about file-system design: the hard part is rarely the happy path, it is every way the unhappy path can surprise you years later.
+
+## Hands-On Practice
+
+**Lab: Inspect journaling behavior and check an existing array.**
+
+```bash
+# See which file system your root volume uses and whether it journals data
+mount | grep ' / '
+tune2fs -l /dev/sda1 | grep -i features
+
+# Read the fsck journal for the last boot (Linux)
+journalctl -k | grep -i fsck
+
+# If you use ZFS, watch a checksum-scrub run
+zpool status
+zpool scrub tank
+```
+
+**Quick Check:** A power cut happens right after ext4 allocates a data block but before it updates the directory entry. What does `fsck` find, and what does journaling change about it?
+- **Answer:** fsck finds an allocated block that no directory entry references — an orphaned block, which it frees. With journaling, the metadata update never committed, so the journal replay leaves the file system in the pre-append state without a full scan.

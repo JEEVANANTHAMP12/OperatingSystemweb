@@ -8,45 +8,32 @@ level: "Beginner"
 description: "CIA triad, program/system threats, authentication, firewalls, and cryptography."
 ---
 
-## Teacher's Brief (Start Here)
+Computer security is the set of controls that keeps a system's data and services safe from attack, judged against three goals: confidentiality, integrity, and availability. Protection locks the doors *inside* the house; security defends against burglars outside. Formally, **protection** is an internal mechanism controlling access of programs, processes, or users to resources defined by a computer system, while **security** defends the system against external and internal attacks.
 
-> **Protection** locks the doors *inside* your house; **Security** defends against burglars trying to break in from *outside*. Every security control protects at least one pillar of **CIA**: keeping secrets (**C**), stopping tampering (**I**), and staying online (**A**).
+## The CIA Triad
 
-## CIA Triad
+The **CIA triad** names what a security control preserves. **Confidentiality** means keeping data secret, so intercepted traffic or a stolen disk reveals nothing useful. **Integrity** means preventing unauthorized modification, so a transaction amount or configuration file cannot be altered behind your back. **Availability** means keeping systems reliable and accessible so authorized users reach their data when needed. Every control protects at least one pillar.
 
-- **Confidentiality**: Keep data secret.
-- **Integrity**: Prevent unauthorized modification.
-- **Availability**: Keep systems reliable and accessible.
+## Threats and Defenses
 
-## Threats & Defenses
+An operating system faces two broad families of threats: malware, notably trojans, viruses, and worms, and network attacks that probe unpatched services and weak credentials. Defenses are strong **authentication** that proves who you are, **firewalls** that decide which traffic may pass, and **cryptography** that protects data at rest and in transit.
 
-Defend against malware (trojans, viruses, worms) and network attacks using strong **authentication**, **firewalls**, and **cryptography**.
+## Memory and Kernel Exploit Mitigations
 
-## Memory & Kernel Exploit Mitigations
-
-Modern operating systems layer multiple hardware and software defenses (**defense in depth**) so a single bug in C/C++ code is far harder to exploit:
+Modern operating systems layer hardware and software defenses, a strategy called **defense in depth**, so a single bug in C/C++ code is far harder to exploit:
 
 1. **NX / DEP (No-Execute Bit):** Marks stack and heap pages non-executable so injected bytes cannot run as shellcode.
-2. **ASLR (Address Space Layout Randomization):** Randomizes base addresses of the stack, heap, libraries, and executable on every launch—breaking hardcoded return addresses.
+2. **ASLR (Address Space Layout Randomization):** Randomizes base addresses of the stack, heap, libraries, and executable on every launch, breaking hardcoded return addresses.
 3. **Stack Canaries:** Places a secret random word before each function's return address; a buffer overflow corrupts the canary and aborts the process before `ret`.
-4. **SMEP / SMAP & `seccomp`:** Hardware prevents Ring 0 from executing/dereferencing user-space memory directly, while `seccomp-bpf` restricts which system calls a sandboxed process (like a browser tab or container) is allowed to invoke.
+4. **SMEP / SMAP & `seccomp`:** Hardware prevents Ring 0 from executing or dereferencing user-space memory directly, while `seccomp-bpf` restricts which system calls a sandboxed process (like a browser tab or container) is allowed to invoke.
 
-## Password Storage & Hashing
+## Password Storage and Hashing
 
-OSs **never** store plaintext passwords. Instead, they store a per-user random **salt** alongside a slow, memory-hard cryptographic hash (**Argon2id**, **scrypt**, or **bcrypt**), neutralizing rainbow-table and GPU brute-force attacks.
+Operating systems **never** store plaintext passwords. Instead they keep a per-user random **salt** alongside a slow, memory-hard cryptographic hash (**Argon2id**, **scrypt**, or **bcrypt**), neutralizing rainbow-table attacks and GPU brute-force searches.
 
-## Key Takeaways
+## Least Privilege and the Access Matrix
 
-- OS security relies on Confidentiality, Integrity, and Availability (CIA).
-
-
-## Official Study Notes & Exam Reference
-
-> **Textbook Reference:** **Protection** is an internal mechanism controlling access of programs, processes, or users to resources defined by a computer system; **Security** defends the system against external and internal attacks.
-
-### Access Control & Security Principles
-- **Principle of Least Privilege:** Every program and user should operate using the minimum set of privileges necessary to complete the job.
-- **Access Matrix:** Rows represent **Domains** (users/processes), columns represent **Objects** (files/devices), and cells hold **Access Rights** (`read`, `write`, `execute`). Implemented in practice via **ACLs** (per-object) or **Capability Lists** (per-domain).
+Two ideas from protection carry into security practice. The **Principle of Least Privilege** says every program and user should operate with the minimum privileges necessary to complete the job, so a compromised account inherits little authority. The **Access Matrix** makes this precise: rows are domains (users and processes), columns are objects (files and devices), and cells hold rights such as `read`, `write`, and `execute`, implemented in practice through per-object ACLs or per-domain capability lists.
 
 ## Hands-On Practice
 

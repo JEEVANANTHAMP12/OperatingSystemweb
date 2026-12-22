@@ -8,43 +8,32 @@ level: "Beginner"
 description: "Goals of protection, protection domains, access matrix, and ACLs."
 ---
 
-## Teacher's Brief (Start Here)
+Protection is the set of OS mechanisms deciding which programs may touch which resources, organized around one rule: give every program only the keys it needs. A hotel keycard opens a guest's room and the gym, never the manager's office. Formally, **protection** is an internal mechanism controlling access of programs, processes, or users to resources defined by a computer system, while **security** defends the system against external and internal attacks.
 
-> **Protection** is like hotel keycards: a guest's card only opens *their* room and the gym—never the manager's office or another guest's room. Giving each program only the keys it actually needs is the **Principle of Least Privilege**.
+## Protection Domains and Least Privilege
 
-## Protection & Domains
+A program should only access resources it is authorized to use, which is the **Principle of Least Privilege**: every program and user should operate using the minimum set of privileges necessary to complete the job. An editor that opens only the files you hand it cannot damage the rest of your home directory even when buggy, so least privilege limits the blast radius of a compromise rather than preventing bugs.
 
-Ensures programs only access resources they are authorized to use, following the **Principle of Least Privilege**.
+A **protection domain** is the set of objects a subject may access together with the rights it holds over them, ranging from a user account down to a single running process.
 
-## Access Matrix & ACLs
+## The Access Matrix
 
-An **Access Matrix** maps domains (rows) × objects (columns) to permissions. **ACLs** store permitted users/roles per object.
+The classic description is the **Access Matrix**: rows represent **domains** (users or processes), columns represent **objects** (files, devices, memory regions), and cells hold the **access rights** over each object, typically combinations of `read`, `write`, and `execute`. Access-control lists express one column, storing permitted users and roles on the object itself.
 
 ## ACLs vs. Capability Lists (Two Implementations of the Access Matrix)
 
-Storing a huge sparse Access Matrix directly wastes memory, so OSs slice it either by **column** or by **row**:
+The matrix is almost always sparse, so operating systems slice it by column or by row instead of storing it whole:
 
-| Approach | Slice of Matrix | Stored With | Revocation Ease | Example |
+| Approach | Slice of Matrix | Stored With | Revocation Ease | Typical Use |
 | --- | --- | --- | --- | --- |
 | **ACL (Access Control List)** | Column | The **object** (file) | **Easy** (edit one file's list) | Unix `rwx`, POSIX ACLs, NTFS ACLs |
 | **Capability List** | Row | The **domain** (process) | Harder (must track unforgeable tokens) | File descriptors (`fd`), `seL4`, Linux capabilities (`CAP_NET_BIND_SERVICE`) |
 
-## Confused Deputy Problem
+An ACL travels with the object, which is why `chmod` and NTFS ACLs feel natural. A capability list travels with the domain instead: the process holds unforgeable tokens such as an open file descriptor or a Linux capability, and revocation means tracking down every copy.
 
-A **confused deputy** happens when a privileged program (e.g., a `setuid` binary or backend service) is tricked by an unprivileged caller into misusing its own high privileges on the caller's behalf. Capability-based security and strict input/authorization checks prevent this class of bug.
+## The Confused Deputy Problem
 
-## Key Takeaways
-
-- Least privilege limits the blast radius of bugs or compromises.
-
-
-## Official Study Notes & Exam Reference
-
-> **Textbook Reference:** **Protection** is an internal mechanism controlling access of programs, processes, or users to resources defined by a computer system; **Security** defends the system against external and internal attacks.
-
-### Access Control & Security Principles
-- **Principle of Least Privilege:** Every program and user should operate using the minimum set of privileges necessary to complete the job.
-- **Access Matrix:** Rows represent **Domains** (users/processes), columns represent **Objects** (files/devices), and cells hold **Access Rights** (`read`, `write`, `execute`). Implemented in practice via **ACLs** (per-object) or **Capability Lists** (per-domain).
+A **confused deputy** arises when a privileged program — a `setuid` binary or a backend service — is tricked by an unprivileged caller into misusing its own privileges on the caller's behalf. Capability-based security and strict input and authorization checks prevent this class of bug.
 
 ## Hands-On Practice
 
@@ -60,7 +49,7 @@ rm secret.txt
 ```
 
 **Quick Check:** Why is `chmod 777` a serious security mistake on a shared server?
-- **Answer:** It gives *every* local user full read, write, and execute rights—violating the **Principle of Least Privilege**.
+- **Answer:** It gives *every* local user full read, write, and execute rights — violating the **Principle of Least Privilege**.
 
 ## Video Walkthrough
 

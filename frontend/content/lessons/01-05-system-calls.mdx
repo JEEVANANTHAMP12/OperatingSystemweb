@@ -8,15 +8,11 @@ level: "Intermediate"
 description: "How user programs request kernel services using system calls like fork, exec, open, read, and write."
 ---
 
-## Teacher's Brief (Start Here)
-
-> A **system call** is like a bank teller window. You (a user program) are not allowed to walk straight into the vault (hardware). You slip a request form (system call number + arguments) through the glass, the teller (kernel) checks your permission, does the work safely, and hands back the result.
-
-## What are System Calls?
-
-A **system call** is the controlled gateway through which a user-space program asks the kernel to perform a privileged operation (like reading a file or creating a process).
+A **system call** is the controlled gateway through which a user-space program asks the kernel to perform a privileged operation, such as reading a file or creating a process. The arrangement is like a bank teller window. You (a user program) are not allowed to walk straight into the vault (hardware); instead you slip a request form (system call number plus arguments) through the glass, the teller (the kernel) checks your permission, does the work safely, and hands back the result.
 
 ## Types of System Calls
+
+System calls fall into five familiar categories:
 
 1. **Process Control**: `fork()`, `exec()`, `exit()`, `wait()`
 2. **File Management**: `open()`, `read()`, `write()`, `close()`
@@ -24,11 +20,21 @@ A **system call** is the controlled gateway through which a user-space program a
 4. **Information Maintenance**: `getpid()`, `time()`, `sleep()`
 5. **Communication**: `pipe()`, `socket()`, `send()`, `recv()`
 
-## System Call Implementation
+Every file, network, and operation on a process ultimately arrives at the kernel through one of these entry points.
 
-User programs rarely invoke raw trap instructions directly. Instead, they call a standard C library wrapper (like `glibc`), which places the system call number in a CPU register and triggers a software interrupt/syscall instruction to switch from **User Mode** to **Kernel Mode**.
+## How a System Call Is Implemented
 
-## Linux Examples
+User programs rarely invoke raw trap instructions directly. Instead they call a standard C library wrapper (like `glibc`), which places the system call number in a CPU register and triggers a software interrupt or syscall instruction to switch from **User Mode** to **Kernel Mode**.
+
+On x86-64 Linux the sequence is precise: invoking a syscall executes the `syscall` instruction with the syscall number in `rax` and arguments in `rdi, rsi, rdx, r10, r8, r9`. The CPU switches privilege ring from Ring 3 to Ring 0, saves the user `rip`/`rflags`, validates pointers (preventing user code from forging kernel addresses), dispatches through `sys_call_table[rax]`, and returns via `sysret` with the result, or a negative `-errno` on failure.
+
+The kernel can be handed its parameters in three ways:
+
+1. **CPU registers** — fastest, used when the argument count fits in registers (the Linux standard).
+2. **Parameter block in memory** — a register holds a pointer to a struct (used by older or variable-length calls).
+3. **Stack** — arguments pushed by the user program and popped by the OS.
+
+## A Typical Sequence in C
 
 ```c
 int fd = open("notes.txt", O_RDONLY);
@@ -38,7 +44,9 @@ write(STDOUT_FILENO, buf, n);
 close(fd);
 ```
 
-## Complete Error-Handling Pattern (POSIX `errno`)
+Notice that these four calls are ordinary C functions, yet each one crosses into the kernel and back.
+
+## Handling Errors with `errno`
 
 Unlike higher-level languages with exceptions, POSIX system calls signal failure by returning **`-1`** (or `MAP_FAILED` / `NULL`) and storing a specific error code in the thread-local variable **`errno`**:
 
@@ -68,33 +76,17 @@ int main(void) {
 }
 ```
 
-## Partial Reads & Writes (Why Loops Matter)
+## Partial Reads and Writes
 
-`read()` and `write()` are allowed to transfer **fewer bytes than requested**—especially on pipes, sockets, and interrupted calls. A textbook-correct copy helper always loops until all bytes are written or EOF (`0`) is reached.
+`read()` and `write()` are allowed to transfer **fewer bytes than requested**, especially on pipes, sockets, and interrupted calls. A textbook-correct copy helper always loops until all bytes are written or EOF (`0`) is reached.
 
-## System Call Performance & `vDSO`
+## System Call Performance and `vDSO`
 
-Because crossing from Ring 3 to Ring 0 saves/restores registers and can trigger cache/branch-predictor overhead (mitigated further against Spectre/Meltdown), calling `gettimeofday()` or `getpid()` millions of times per second would be slow. Linux optimizes read-only calls like `clock_gettime()` using **`vDSO` (virtual Dynamic Shared Object)**—mapping a tiny kernel-maintained read-only page straight into every process's user address space so it runs at pure user-space speed with **zero trap overhead**.
+Because crossing from Ring 3 to Ring 0 saves and restores registers and can trigger cache and branch-predictor overhead (mitigated further against Spectre/Meltdown), calling `gettimeofday()` or `getpid()` millions of times per second would be slow. Linux optimizes read-only calls like `clock_gettime()` using **`vDSO` (virtual Dynamic Shared Object)**, mapping a tiny kernel-maintained read-only page straight into every process's user address space so it runs at pure user-space speed with **zero trap overhead**.
 
-## Key Takeaways
+## Library Calls Versus System Calls
 
-- System calls safely transition the CPU from User Mode to Kernel Mode.
-- Standard libraries (libc) wrap raw system calls for developer convenience.
-- Every file, network, and process operation ultimately uses system calls.
-
-
-## Official Study Notes & Professor's Deep Dive
-
-> **Formal Perspective (Trap Flow):** On x86-64 Linux, invoking a syscall executes the `syscall` instruction with the syscall number in `rax` and arguments in `rdi, rsi, rdx, r10, r8, r9`. The CPU switches privilege ring from **Ring 3 → Ring 0**, saves the user `rip`/`rflags`, validates pointers (preventing user code from forging kernel addresses), dispatches through `sys_call_table[rax]`, and returns via `sysret` with the result (or negative `-errno`).
-
-### Three Ways to Pass Parameters to the Kernel
-1. **CPU Registers** — fastest, used when argument count fits in registers (Linux standard).
-2. **Parameter Block in Memory** — register holds a pointer to a struct (used by older/variable-length calls).
-3. **Stack** — arguments pushed by user program and popped by the OS.
-
-### Library Call vs. System Call
-- `printf()` is a **C library function** that buffers output in user space.
-- It only invokes the **`write()` system call** when the buffer fills, hits `\n` (on a terminal), or flushes.
+The two layers are easy to confuse. `printf()` is a **C library function** that buffers output in user space; it only invokes the **`write()` system call** when the buffer fills, hits `\n` (on a terminal), or is flushed. The library call is the convenience, the system call is the actual request to the kernel.
 
 ## Hands-On Practice
 

@@ -176,7 +176,7 @@ function downloadCertificatePng(cert: CertificateViewData) {
   ctx.font = "600 24px Nunito, system-ui, sans-serif";
   ctx.fillText(
     isMaster
-      ? "has successfully completed all 10 modules, 39 lessons, and hands-on labs in"
+      ? "has successfully completed all 13 modules, 53 lessons, and hands-on labs in"
       : "has successfully completed all lessons and hands-on practice in",
     width / 2,
     522,
@@ -200,7 +200,7 @@ function downloadCertificatePng(cert: CertificateViewData) {
     ctx.fillStyle = "rgba(245,196,81,0.8)";
     ctx.font = "700 18px 'JetBrains Mono', ui-monospace, monospace";
     ctx.fillText(
-      "FULL CURRICULUM COMPLETE · 10 / 10 MODULES · 39 LESSONS",
+      "FULL CURRICULUM COMPLETE · 13 / 13 MODULES · 53 LESSONS",
       width / 2,
       642,
     );
@@ -481,8 +481,8 @@ export function CertificateShowcaseModal({
 
               <p className="mt-5 max-w-[560px] text-[13px] font-semibold leading-relaxed text-white/70 sm:text-[15px]">
                 {isMaster
-                  ? "has successfully completed all 10 modules, 39 lessons, and hands-on systems engineering practice across the entire OSLearn curriculum."
-                  : "has successfully completed all lessons, professor deep dives, and hands-on practice requirements for"}
+                  ? "has successfully completed all 13 modules, 53 lessons, and hands-on systems engineering practice across the entire OSLearn curriculum."
+                  : "has successfully completed all lessons and hands-on practice requirements for"}
               </p>
 
               <h4
@@ -505,7 +505,7 @@ export function CertificateShowcaseModal({
                 >
                   <ShieldCheck className="size-3.5" />
                   {isMaster
-                    ? "10 / 10 Modules · 39 Lessons"
+                    ? "13 / 13 Modules · 53 Lessons"
                     : certificate.lessonsCount
                       ? `${certificate.lessonsCount} / ${certificate.lessonsCount} Lessons · 100%`
                       : "100% Module Mastery"}

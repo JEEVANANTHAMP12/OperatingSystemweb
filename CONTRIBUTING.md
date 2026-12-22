@@ -99,7 +99,7 @@ npm run dev
 ├── frontend/
 │   ├── content/
 │   │   ├── lessons/            # 39 bundled MDX lessons (discovered at build time)
-│   │   └── curriculum.json     # Canonical 10 modules + interactive challenges
+│   │   └── curriculum.json     # Canonical 13 modules + interactive challenges
 │   ├── public/videos/          # Local lesson walkthrough MP4/poster/VTT assets
 │   ├── components/
 │   │   ├── ui/                 # @base-ui/react + shadcn primitives (Button, Sheet, Card, Input...)

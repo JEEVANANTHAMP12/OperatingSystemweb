@@ -8,46 +8,39 @@ level: "Advanced"
 description: "Resource Allocation Graph, Safety Algorithm, and Resource Request Algorithm."
 ---
 
-## Teacher's Brief (Start Here)
+The **Banker's Algorithm** avoids deadlock by approving a resource request only when the system can still name a safe sequence in which every process finishes, which is exactly how a careful banker decides whether to lend the last dollar: the loan goes out only if at least one customer can finish and pay everything back.
 
-> Just like a careful **banker** won't lend their last dollar unless they know *at least one* customer can finish and pay everything back, the **Banker's Algorithm** only approves a resource request if a guaranteed "everyone finishes" order still exists.
+## Resource Allocation Graph
 
-## Resource Allocation Graph (RAG)
+A **resource allocation graph** is a directed graph of processes and resource types, with request edges for waiting and assignment edges for holdings. If each resource type has only one instance, a cycle in this graph means deadlock; with multiple instances it is only a warning, and the safety analysis settles the question.
 
-A directed graph of processes and resources. If each resource has 1 instance, a cycle means deadlock.
+## The Safety Idea
 
-## Safety & Resource Request Algorithms
+The **Banker's Algorithm** works by simulation. Before committing a request, it pretends to grant it and then asks whether some ordering of the remaining processes still lets all of them run to completion. If such an ordering exists the state is **safe** and the request proceeds; if not, the request is refused and the process waits. Three vectors describe each process at any moment: `Allocation` (what it holds), `Max` (what it declared it will ever need), and `Need = Max - Allocation` (what it still may ask for).
 
-The **Banker's Algorithm** simulates granting a request and checks if there is still a **safe sequence** of processes that can all finish without deadlocking.
+## The Resource-Request Algorithm
 
-## Resource-Request Algorithm (4 Steps)
+When process `P_i` submits a new request vector `Request_i`, the algorithm runs four strict checks in order:
 
-When process `P_i` submits a new request vector `Request_i`, the Banker's Algorithm runs four strict checks:
-
-1. **Validate against claim:** If `Request_i <= Max_i - Allocation_i` (`Need_i`), continue; otherwise raise an error (process exceeded its declared maximum).
-2. **Check current availability:** If `Request_i <= Available`, continue; otherwise `P_i` **must wait** because enough resources are not free right now.
+1. **Validate against claim:** If `Request_i <= Max_i - Allocation_i` (`Need_i`), continue; otherwise raise an error, because the process has exceeded the maximum it declared.
+2. **Check current availability:** If `Request_i <= Available`, continue; otherwise `P_i` **must wait**, since enough resources are not free right now.
 3. **Pretend to allocate (tentative state):**
    - `Available = Available - Request_i`
    - `Allocation_i = Allocation_i + Request_i`
    - `Need_i = Need_i - Request_i`
-4. **Run the Safety Algorithm:** If the resulting state is **safe**, commit the allocation. If **unsafe**, **roll back** step 3 and force `P_i` to wait.
+4. **Run the Safety Algorithm:** If the resulting state is **safe**, commit the allocation. If **unsafe**, roll back step 3 and force `P_i` to wait.
 
-## Key Takeaways
+## The Safety Algorithm
 
-- Banker's Algorithm avoids deadlock by never entering an unsafe state.
+Define `Need[i] = Max[i] - Allocation[i]`, initialize `Work = Available` and `Finish[i] = false` for every process, then repeatedly find an index `i` such that `Finish[i] == false` and `Need[i] <= Work`, and pretend that `P_i` finishes by setting `Work += Allocation[i]` and `Finish[i] = true`. The state is **safe** if and only if every `Finish[i]` eventually becomes `true`. For `n` processes and `m` resource types the search costs `O(m * n^2)`.
 
+## Safe States and Unsafe States
 
-## Official Study Notes & Professor's Deep Dive
-
-> **Formal Perspective (Safety Algorithm):** Define `Need[i] = Max[i] - Allocation[i]`. Initialize `Work = Available`, `Finish[i] = false`. Repeatedly find an index `i` with `Finish[i] == false` and `Need[i] <= Work`; pretend `P_i` finishes (`Work += Allocation[i]`, `Finish[i] = true`). The state is **safe** iff every `Finish[i]` becomes `true`. Complexity: `O(m * n^2)` for `n` processes and `m` resource types.
-
-### Key Distinction
-- Every **safe state** is guaranteed **deadlock-free**.
-- An **unsafe state** is *not* immediately deadlocked—it just means the OS can no longer *guarantee* avoiding deadlock if processes claim their maximums.
+Every **safe state** is guaranteed to be deadlock-free. An **unsafe state**, on the other hand, is not immediately deadlocked; it means only that the operating system can no longer guarantee avoiding deadlock if processes go on to claim their maximums. The banker's discipline is therefore never to enter an unsafe state at all.
 
 ## Hands-On Practice
 
-**Worked Example:** Single resource type with `Available = 3`:
+**Worked Trace:** Single resource type with `Available = 3`:
 
 | Process | Allocation | Max | Need (`Max - Alloc`) |
 | --- | --- | --- | --- |
@@ -55,7 +48,8 @@ When process `P_i` submits a new request vector `Request_i`, the Banker's Algori
 | P1 | 2 | 4 | 2 |
 | P2 | 1 | 5 | 4 |
 
-**Find a safe sequence:**
+**Finding a safe sequence:**
+
 1. `Work = 3`. `P1` needs `2 <= 3` → run `P1` → `Work = 3 + 2 = 5`.
 2. `P0` needs `3 <= 5` → run `P0` → `Work = 5 + 1 = 6`.
 3. `P2` needs `4 <= 6` → run `P2` → `Work = 6 + 1 = 7`.

@@ -1,0 +1,85 @@
+---
+title: "2.5 Multicore Programming and Thread Libraries"
+slug: "multicore-and-thread-libraries"
+module: "processes-and-threads"
+order: 5
+duration: "14 min"
+level: "Intermediate"
+description: "Multicore challenges, parallelism vs concurrency, thread libraries, implicit threading models, and threading pitfalls."
+---
+
+Multicore processors turned a single scheduling problem into a coordination problem, and thread libraries — both the explicit ones programmers call directly and the implicit ones that schedule work for them — are how those extra cores get used.
+
+## Programming Challenges on Multicore
+
+Splitting one program across several cores is a design task before it is a coding task, and four difficulties recur:
+
+- **Design.** The program must be restructured so independent pieces exist to run at the same time; a sequential algorithm does not become parallel by being wrapped in a thread.
+- **Balancing.** Work must be divided so no core finishes early and idles while another still has a queue, which is rarely obvious when the input size varies.
+- **Dividing data.** The pieces must be split so threads do not contend over the same data, or worse, corrupt it through unsynchronized access.
+- **I/O binding.** A thread waiting on disk or network is not using its core, so programs that spend most of their time in I/O often gain little from more cores unless the waits themselves overlap.
+
+## Parallelism, Concurrency, and Amdahl's Law
+
+**Concurrency** means two tasks make progress over the same period; **parallelism** means they literally execute at the same instant on different cores. A single-core machine can be highly concurrent — the scheduler interleaves threads all day — while executing nothing in parallel. Multicore programming is the pursuit of parallelism, and concurrency is the tool that keeps the pieces coordinated.
+
+How much parallelism helps is bounded by **Amdahl's law**, which says the speedup from a parallel part of a program is limited by whatever must stay sequential. If a fraction *p* of the work can run in parallel on *n* cores and the rest is inherently serial, the best possible speedup is:
+
+```
+Speedup = 1 / ( (1 - p) + p / n )
+```
+
+With 90% of the work parallelizable and 8 cores, that is 1 / (0.1 + 0.1125) ≈ 4.7 times faster — far from the 8 times intuition suggests, because the untouched 10% still runs at its original speed. As *n* grows, the serial fraction dominates completely: the theoretical ceiling for that program is 10 times, no matter how many cores you buy. Optimizing the serial 10% often beats adding cores.
+
+## Multithreading Models
+
+Because user-level threads are not the same thing as kernel-scheduled threads, systems choose how the two levels map onto each other:
+
+| Model | User threads : kernel threads | Consequence |
+| --- | --- | --- |
+| **Many-to-one** | Many : 1 | One blocking syscall stalls the whole process (green threads, old JVMs) |
+| **One-to-one** | 1 : 1 | True parallelism, but each thread costs a kernel object (Linux, Windows) |
+| **Many-to-many** | Many : Fewer | Scales without a kernel thread per thread; needs scheduler cooperation |
+| **Two-level** | Many : 1 plus dedicated threads | Hybrid that allows a user thread to bind to a specific kernel thread |
+
+Linux, Windows, and modern JVMs all settle on one-to-one: the cost of a kernel task has fallen enough that per-user-thread kernel bookkeeping is acceptable, and it buys real preemption and parallelism.
+
+## Thread Libraries
+
+An **explicit thread library** exposes threads as callable API. **POSIX Pthreads** is the standard on Unix-like systems: threads are created with `pthread_create`, synchronized with mutexes and condition variables, and joined with `pthread_join`, with the program compiled with `-pthread`. On Windows the equivalent surface is `CreateThread` and the synchronization objects in the Win32 API, typically reached through `_beginthreadex` in C/C++ for correct run-time library setup. Java builds threads into the language with `java.lang.Thread` and `Runnable`; the JVM maps each Java thread onto a native operating-system thread, so Java inherits the host kernel's one-to-one model.
+
+## Implicit Threading
+
+Writing lock logic by hand does not scale, so much modern code delegates scheduling to a library that manages threads behind the scenes. Common models include **thread pools**, where a fixed set of worker threads consumes a queue of tasks so thread-creation cost is paid once; **fork-join**, where a task splits into subtasks that a runtime scatters across cores and then rejoins; **Apple's Grand Central Dispatch**, which schedules blocks of work onto a shared queue without the programmer naming threads; and **Intel's Threading Building Blocks**, which offers parallel algorithms such as `parallel_for` over ranges of work. The programmer states what can run in parallel; the library decides where and when.
+
+## Threading Issues
+
+Three interactions surprise people moving from single-threaded code. **Signals** are delivered to one specific thread in a process, and each thread keeps its own signal mask, so a program must decide whether a handler runs on any thread or only on one that is prepared for it. **Thread cancellation** comes in two flavors: deferred cancellation, where a target thread checks a flag at safe points, and asynchronous cancellation, where the thread is killed wherever it happens to be — a dangerous choice if it is holding a lock or mid-update. **`fork()` and `exec()`** interact oddly with threads: a `fork()` in a multithreaded process copies only the calling thread, so until it calls `exec()` the child may use only async-signal-safe functions, since locks held by threads that were not copied will never be released.
+
+## Hands-On Practice
+
+**Lab: Create two threads with Pthreads (`twothreads.c`).**
+
+```c
+#include <stdio.h>
+#include <pthread.h>
+
+void *hello(void *arg) {
+    printf("hello from thread %s\n", (char *)arg);
+    return NULL;
+}
+
+int main(void) {
+    pthread_t a, b;
+    pthread_create(&a, NULL, hello, "A");
+    pthread_create(&b, NULL, hello, "B");
+    pthread_join(a, NULL);
+    pthread_join(b, NULL);
+    return 0;
+}
+```
+
+Compile and run several times: `gcc twothreads.c -pthread -o twothreads && ./twothreads`
+
+**Quick Check:** With 95% of a program parallelizable, what is the speedup ceiling on an unlimited number of cores, and what does that suggest you should optimize first?
+- **Answer:** About 21 times (1 / 0.05), since the serial 5% never shrinks — improving the serial portion is worth more than adding cores.

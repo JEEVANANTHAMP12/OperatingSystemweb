@@ -66,7 +66,7 @@ describe("Boot without Supabase & rate-limit classification", () => {
       assert.equal(modulesRes.status, 200);
       assert.equal(modulesRes.headers.get("ratelimit-limit"), "300");
       const modules = (await modulesRes.json()) as unknown[];
-      assert.equal(modules.length, 10);
+      assert.equal(modules.length, 13);
 
       const adminRes = await fetch(`http://127.0.0.1:${port}/api/admin/overview`);
       assert.equal(adminRes.headers.get("ratelimit-limit"), "30");
@@ -74,7 +74,7 @@ describe("Boot without Supabase & rate-limit classification", () => {
       const lessonsRes = await fetch(`http://127.0.0.1:${port}/api/lessons`);
       assert.equal(lessonsRes.status, 200);
       const lessons = (await lessonsRes.json()) as unknown[];
-      assert.equal(lessons.length, 39);
+      assert.equal(lessons.length, 53);
     } finally {
       server.close();
     }

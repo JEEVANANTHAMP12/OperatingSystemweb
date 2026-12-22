@@ -1,0 +1,87 @@
+---
+title: "13.2 Windows 10"
+slug: "windows-10"
+module: "case-studies"
+order: 2
+duration: "16 min"
+level: "Advanced"
+description: "The Windows NT architecture: kernel mode layers, subsystems, the registry, NTFS, and security."
+---
+
+Windows 10 runs on the Windows NT architecture, a hybrid design in which a compact privileged core and a set of executive services operate in kernel mode while separate user-mode subsystems expose different programming interfaces above them. Reading that layering explains almost everything else about Windows — how drivers work, why the registry exists, and where its security model comes from.
+
+## From NT 3.1 to Windows 10
+
+NT began as a project led by Dave Cutler, who came from DEC where he had designed VMS, and the first release, NT 3.1, arrived in 1993 — a deliberately versioned nod to the DOS-based line it was meant to replace. The design goals were portability (it initially ran on MIPS, Alpha, PowerPC, and x86), multiprocessor support, and an object-based security model, with messaging borrowed from the Mach microkernel research. For years two lines coexisted: the DOS-based Windows 9x for consumers and NT for workstations, until they merged at Windows XP in 2001. Vista reworked internals and introduced the elevation prompts you still meet today, and the same core now underpins Windows 7, 8, 10 (2015), 11, Windows Server, and the Xbox system software — one codebase stretched from a phone-sized device to a data centre.
+
+## The Hybrid Kernel Design
+
+A strict microkernel keeps only threads, scheduling, and interrupts in kernel space and pushes drivers, filesystems, and networking into user processes, gaining isolation at the cost of a message crossing for every operation. NT started with Mach-like ambitions and then made a pragmatic compromise: performance-critical, must-be-privileged services — memory management, I/O, caching — were kept in kernel mode alongside a small real kernel, while protection and personality handling stayed in user mode. That compromise is why NT is called a **hybrid** kernel. Compared with Linux's monolith, the split is real but shallow: Windows pays less for the boundary in everyday calls and more in the size of what must be trusted.
+
+## Kernel-Mode Layers
+
+Kernel-mode code runs in three strata:
+
+- **HAL (Hardware Abstraction Layer).** Hides motherboard and chipset specifics — interrupt controllers, timers, bus geometry — so the rest of the kernel is written against one interface and can be ported across machines and architectures.
+- **The kernel proper.** Threads and scheduling (the dispatcher), interrupt and exception handling, multiprocessor synchronization, and the lowest levels of memory management such as page tables.
+- The **executive**, a set of services layered above it: the **Object Manager** (everything from files to processes is a named object living in a kernel namespace), the **I/O Manager** (which packages requests into IRP packets that travel down driver stacks, including filter drivers), the process and thread manager, the **memory manager** (virtual memory, paging, shared section objects), the **Security Reference Monitor** (which enforces access checks), plus the cache manager, Plug and Play, the power manager, and the configuration manager — the code that reads and writes the registry.
+
+A user request travels a consistent path: the Win32 API, a stub that marshals arguments, the system service dispatcher, the executive routine, the kernel, the HAL, and finally hardware.
+
+## User-Mode Subsystems
+
+Windows exposes its API through subsystems rather than directly. The Win32 subsystem is the primary one — it owns windowing, console handling, and graphics, and every other process is a client of it, talking over local procedure call ports in a Mach-inspired arrangement. Historically a POSIX subsystem offered Unix-like behavior through Interix; today **WSL** is the answer, in two shapes: WSL 1 translates Linux system calls into NT equivalents inside one process, while WSL 2 runs a genuine Linux kernel inside a lightweight virtual machine, which fixes fidelity at the cost of a small hypervisor layer. Subsystems let one kernel present several programming personalities without any of them touching kernel internals directly.
+
+## DLLs and the SxS Story
+
+Shared libraries on Windows are **DLLs**, loaded on demand with `LoadLibrary()` and resolved through an export table — the direct counterpart of a Linux `.so`. For years this produced **DLL hell**: installers copied their own copies of common libraries into `System32`, overwriting other versions, and an application would break because a file it depended on had been silently replaced by one it did not. The fix was **side-by-side (SxS)** assembly: multiple versions of a library coexist in `C:\Windows\WinSxS`, each application declares its exact dependency in a manifest, and the loader binds that application to its own version at load time. The approach mirrors what Linux does with library sonames, where `libfoo.so.6` and `libfoo.so.7` can be installed together and a program names the one it was built against.
+
+## The Registry
+
+The **registry** is a hierarchical configuration database that consolidates settings Unix systems scatter across text files under `/etc`. Its structure is a tree of keys holding typed values — strings, integers, binary blobs — divided into hives such as `HKLM` (machine-wide) and `HKCU` (per-user, backed by `NTUSER.DAT`), loaded at boot from files in `C:\Windows\System32\config`. It stores driver parameters, service configuration, file-extension associations, COM registration, and application preferences, and it is reached through the configuration manager in the executive. The trade-off against loose text files is real: a single binary store gives one access-controlled, transactional-ish place to look, but loses the ease of grepping, diffing, and versioning plain files — which is why Group Policy, `.reg` exports, and deployment tools exist around it.
+
+## NTFS
+
+**NTFS** has been the Windows filesystem since NT 3.1, and its organizing idea is the **Master File Table (MFT)**: every file has a fixed-size MFT record holding its attributes inline, and small files can store their data inside the record itself, so reading metadata and content is one operation. Directories are B+ trees of index entries, which keeps lookups logarithmic regardless of size. Around that core sit features that made NTFS an enterprise filesystem: **ACLs** stored in the file metadata itself, EFS per-file encryption with recovery agents, a **journal** (`$LogFile`) that records metadata changes so a crash is repaired by replay rather than by a full-disk scan, hard links, quotas, compression, and a change journal recording which files were touched and when.
+
+The most distinctive mechanism is **reparse points**: a marker on a file or directory that stores extra data and causes the I/O Manager to hand the path to a filter driver instead of completing it normally. Junctions, symbolic links, mount points, and the cloud placeholders that make OneDrive files look present while living in a network store are all built on reparse points — one mechanism, several file-system behaviors layered on top.
+
+## The Windows Security Model
+
+Identity in Windows is carried by an **access token** attached to each process: the user's **SID**, the SIDs of every group they belong to, granted privileges, and an integrity level. SIDs are structured strings such as `S-1-5-32-544`, so group membership can be evaluated without resolving names. When a process opens an object, the Security Reference Monitor compares the token against the object's DACL, and the result is cached in the handle so the check runs once per open rather than per read and write. Servers acting for a client attach an impersonation token, so authorization follows the caller rather than the service account.
+
+**User Account Control** addresses the old pattern of everybody running as administrator: an administrator's session uses a filtered, unprivileged token for daily work, and any operation requiring elevation triggers a consent prompt from a separate secure desktop. Combined with mandatory integrity control — which stops a medium-integrity process from writing to high-integrity objects — UAC keeps everyday browsing and document editing at minimum privilege even on accounts that own the machine.
+
+## Scheduling and Memory: Windows Compared with Linux
+
+| Area | Linux | Windows 10 |
+| --- | --- | --- |
+| **Kernel structure** | Monolithic with loadable modules | Hybrid: HAL, small kernel, executive |
+| **User interface to programs** | POSIX API, GNU userland | Win32 API plus subsystems (WSL for Linux binaries) |
+| **Scheduling** | Fair-share: CFS/EEVDF on vruntime | Priority classes over 32 levels, preemptive, with dynamic boosting |
+| **Resource limits** | cgroups | Job objects and Windows Resource Manager |
+| **Default filesystem** | ext4 | NTFS |
+| **Shared libraries** | ELF `.so` with sonames | DLLs with manifests and side-by-side assemblies |
+| **Configuration** | Text files under `/etc`, exposed through sysfs | Hierarchical registry plus policy tools |
+| **Permissions** | uid/gid, modes, POSIX ACLs | Tokens, SIDs, DACLs, UAC elevation |
+
+Windows scheduling is priority-driven rather than fair-share: processes belong to priority classes, threads run at one of 32 levels, the highest runnable thread always preempts lower ones, and priority is temporarily boosted on wake-up so that a thread waiting on I/O or keyboard input does not starve. Linux instead distributes CPU time proportionally by vruntime and confines group-level limits to cgroups. Memory management differs in the same spirit: Windows tracks a per-process **working set** and trims pages that have not been used recently, backed by a pagefile and shared section objects, while Linux leans on global reclaim across zones and exposes group limits through the memory controller of cgroup v2. Both implement demand paging and memory-mapped files; they disagree on who deserves to decide when memory gets taken back.
+
+## Hands-On Practice
+
+**Lab: read Windows' configuration database, filesystem metadata, and process list directly.**
+
+```powershell
+# The registry: version information written by the NT build
+reg query "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion" /v ProductName
+
+# NTFS: volume details and the change journal
+fsutil fsinfo volumeinfo C:
+fsutil usn queryjournal C:
+
+# Kernel-mode vs user-mode at a glance: the busiest processes
+Get-Process | Sort-Object CPU -Descending | Select-Object -First 5
+```
+
+**Quick Check:** Two applications on one machine need different versions of the same DLL. What lets both run, and what went wrong before that mechanism existed?
+- **Answer:** Side-by-side assemblies in `C:\Windows\WinSxS` let each application bind to its own version through a manifest; previously installers overwrote shared copies in `System32`, so upgrading one program broke another — the condition known as DLL hell.

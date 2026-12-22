@@ -8,73 +8,56 @@ level: "Intermediate"
 description: "Threads vs processes, user vs kernel threads, and multithreading models."
 ---
 
-## Teacher's Brief (Start Here)
+A **thread** is the smallest unit of CPU execution inside a process, and multiple threads in the same process share code, heap, and open files while each keeps its own **stack** and **registers**. If a process is a whole kitchen, threads are multiple chefs working inside that *same* kitchen: they share the stove and pantry (heap, code, open files) so teamwork is instant, but each chef keeps their own clipboard (stack and registers) so they do not lose track of their step.
 
-> If a **process** is a whole kitchen, **threads** are multiple chefs working inside that *same* kitchen. They share the stove and pantry (heap, code, open files) so teamwork is instant—but each chef keeps their own clipboard (stack and registers) so they don't lose track of their step.
+## Process or Thread?
 
-## What is a Thread?
+Processes are isolated and expensive to create and switch. Threads share memory, which makes creation and communication much faster, but requires synchronization to keep that shared state sane. The practical differences line up as follows:
 
-A **thread** is the smallest unit of CPU execution inside a process. Multiple threads in the same process share code, heap, and open files, but each has its own **stack** and **registers**.
+| Aspect | Process | Thread |
+| --- | --- | --- |
+| **Address Space** | Isolated virtual address space | Shares code, data, and open files with sibling threads |
+| **Context Switch Cost** | High (TLB flush, page table switch) | Low (only registers, PC, and stack pointer) |
+| **Communication** | Requires IPC (Pipes, Shared Memory, Sockets) | Direct via shared process memory (requires synchronization) |
 
-## Process vs Thread
+Thread state divides along the same boundary. Shared between sibling threads: text (code), data/BSS (globals), heap, open file descriptors, and signal handlers. Private to each thread: thread ID, program counter (PC), register set, call stack, and `errno`.
 
-- **Processes** are isolated and expensive to create/switch.
-- **Threads** share memory, making creation and communication much faster—but requiring synchronization.
+## User-Level and Kernel-Level Threads
 
-## User-Level vs Kernel-Level Threads
-
-- **User-level**: Managed by a user-space library; fast to switch, but if one blocks on I/O, the whole process blocks.
-- **Kernel-level**: Managed by the OS kernel; can run in parallel on multiple CPU cores.
+User-level threads are managed by a user-space library. They are fast to switch, but if one blocks on I/O, the whole process blocks. Kernel-level threads are managed by the OS kernel, so they can run in parallel on multiple CPU cores.
 
 ## Multithreading Models
+
+Three models map user threads onto kernel threads:
 
 - **Many-to-One**: Many user threads mapped to one kernel thread.
 - **One-to-One**: Each user thread maps to a kernel thread (used by Linux/Windows).
 - **Many-to-Many**: Multiplexes many user threads onto a pool of kernel threads.
 
-## Four Key Benefits of Multithreading
-
-1. **Responsiveness:** A UI app can run a slow network download or file export on a worker thread while the main thread keeps rendering clicks and animations smoothly.
-2. **Resource Sharing:** Threads share the process's code, heap, and open files automatically—no need to configure pipes or shared-memory segments.
-3. **Economy:** Creating a thread and switching between sibling threads is far cheaper than creating or switching full processes (same page table, no CR3 / TLB flush).
-4. **Scalability:** On a multicore CPU, a single-threaded process can only ever saturate 1 core; a multithreaded process can scale across all available cores simultaneously.
-
-## Multithreading Models Compared
-
-| Model | Mapping | True Multi-Core? | Blocking Syscall Impact | Example |
+| Model | Mapping | True Multi-Core? | Blocking Syscall Impact | Implementations |
 | --- | --- | --- | --- | --- |
 | **Many-to-One** | Many user → 1 kernel | No | **Blocks entire process** | Legacy green threads |
 | **One-to-One** | 1 user → 1 kernel | **Yes** | Only the calling thread blocks | Linux (NPTL), Windows, macOS |
 | **Many-to-Many** | Many user → pool of kernel | **Yes** | Scheduler reassigns another thread | Go goroutines (`M:N` runtime), Erlang |
 
-## Real-World Multithreading Pitfalls
+## Why Programs Multithread
 
-- **Data Races & Visibility Bugs:** Two threads modifying shared memory without synchronization corrupt state or observe stale CPU cache values.
-- **Signals in Multithreaded Programs:** Synchronous signals (like `SIGSEGV`) go to the faulting thread; asynchronous signals (like `SIGINT`) are delivered to *one* thread that hasn't blocked them.
-- **Thread-Local Storage (TLS):** Variables like `errno` must be private per thread (`__thread` / `_Thread_local`) so two failing syscalls don't overwrite each other's error code.
+Four benefits explain the popularity of the model:
 
-## Key Takeaways
+1. **Responsiveness:** A UI app can run a slow network download or file export on a worker thread while the main thread keeps rendering clicks and animations smoothly.
+2. **Resource Sharing:** Threads share the process's code, heap, and open files automatically — no need to configure pipes or shared-memory segments.
+3. **Economy:** Creating a thread and switching between sibling threads is far cheaper than creating or switching full processes (same page table, no CR3 / TLB flush).
+4. **Scalability:** On a multicore CPU, a single-threaded process can only ever saturate 1 core; a multithreaded process can scale across all available cores simultaneously.
 
-- Threads share heap and files but have private stacks and registers.
-- One-to-One threading enables true multi-core parallelism.
-- Threads are lighter and faster to switch than full processes.
+Scalability has a ceiling, though, described by **Amdahl's Law**: adding threads only speeds up the *parallelizable* fraction `P` of a program. With `N` CPU cores,
 
+`Speedup(N) = 1 / ((1 - P) + P / N)`
 
-## Official Study Notes & Professor's Deep Dive
+The law also clarifies a distinction worth keeping straight. Concurrency means multiple tasks making progress by interleaving, which is possible on a **single** CPU core; parallelism means multiple tasks executing at the exact same instant, which requires **multiple** CPU cores.
 
-> **Formal Perspective (Amdahl's Law):** Adding threads only speeds up the *parallelizable* fraction `P` of a program. With `N` CPU cores:
->
-> `Speedup(N) = 1 / ((1 - P) + P / N)`
+## Multithreading Pitfalls in Practice
 
-### Concurrency vs. Parallelism
-| Term | Definition | Requirement |
-| --- | --- | --- |
-| **Concurrency** | Multiple tasks making progress by interleaving | Possible on a **single** CPU core |
-| **Parallelism** | Multiple tasks executing at the exact same instant | Requires **multiple** CPU cores |
-
-### Shared vs. Private Thread State
-- **Shared:** Text (code), Data/BSS (globals), Heap, Open file descriptors, Signal handlers.
-- **Private:** Thread ID, Program Counter (PC), Register set, Call stack, `errno`.
+Sharing memory brings three familiar hazards. **Data races and visibility bugs** occur when two threads modify shared memory without synchronization, corrupting state or observing stale CPU cache values. **Signals in multithreaded programs** behave subtly: synchronous signals (like `SIGSEGV`) go to the faulting thread, while asynchronous signals (like `SIGINT`) are delivered to *one* thread that hasn't blocked them. **Thread-local storage (TLS)** solves a related problem for variables like `errno`, which must be private per thread (`__thread` / `_Thread_local`) so two failing syscalls don't overwrite each other's error code.
 
 ## Hands-On Practice
 

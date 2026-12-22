@@ -8,22 +8,31 @@ level: "Intermediate"
 description: "Fixed vs dynamic partitioning, First/Best/Worst Fit, and fragmentation."
 ---
 
-## Teacher's Brief (Start Here)
+Contiguous memory allocation gives every process a single unbroken block of RAM, and the price of that simplicity is external fragmentation. The picture is a street with no painted lines: cars park along it, and over time awkward little gaps appear. Plenty of total space remains, yet no single gap is big enough for a bus.
 
-> Think of **contiguous allocation** as parking cars along a single street with no painted lines. Over time, awkward tiny gaps appear between cars—plenty of total space, yet no single gap is big enough for a bus. That's **external fragmentation**.
+## Partitioning and Fit Strategies
 
-## Partitioning & Fit Strategies
+When a process arrives, the allocator must choose among the free holes:
 
 - **First Fit**: Allocate the first hole big enough.
 - **Best Fit**: Allocate the smallest hole big enough.
 - **Worst Fit**: Allocate the largest hole.
 
+The choice shows up directly in both speed and the size of the leftover hole.
+
+| Strategy | Speed | Leftover Hole Size | Compaction Needed? |
+| --- | --- | --- | --- |
+| **First Fit** | Fastest | Medium (often good in practice) | Yes |
+| **Best Fit** | Slow (scans all) | Tiny unusable slivers | Yes |
+| **Worst Fit** | Slow (scans all) | Largest remaining holes | Yes |
+
+First Fit is the fastest because it stops at the first hole that works, and in practice it leaves holes of a usable size rather than the slivers that Best Fit produces. Worst Fit deliberately leaves the largest remainder behind. Statistical analysis of First Fit, known as the **50-percent rule**, says that with `N` allocated blocks roughly `0.5 * N` blocks are lost to external fragmentation — something like one-third of memory may become unusable without compaction.
+
 ## Fragmentation
 
-- **Internal Fragmentation**: Wasted space *inside* an allocated block.
-- **External Fragmentation**: Free memory scattered in small holes that can't satisfy a large request.
+**Internal fragmentation** is wasted space inside an allocated block, while **external fragmentation** is free memory scattered in small holes that cannot satisfy a large request. Contiguous allocation mainly suffers from the second: the total free space may be ample, yet a large process still cannot be loaded unless some hole is big enough.
 
-## Buddy System Allocator (Linux Physical Frames)
+## The Buddy System Allocator (Linux Physical Frames)
 
 How does Linux allocate contiguous physical frames quickly without scanning huge free lists? With the **Buddy Allocator**:
 
@@ -31,26 +40,10 @@ How does Linux allocate contiguous physical frames quickly without scanning huge
 - When a request arrives for `20 KB`, it rounds up to `32 KB`, splitting larger blocks in half repeatedly until an exact power-of-two block is available.
 - When two adjacent "buddy" blocks are both freed, they **coalesce** back into a single larger block in `O(1)` using bit-flip address arithmetic (`buddy_addr = addr ^ block_size`).
 
-## Compaction & Memory Coalescing
+## Compaction and Memory Coalescing
 
 - **Coalescing:** Merging two *adjacent* free holes immediately upon `free()` to prevent artificial fragmentation.
 - **Compaction:** Shuffling all allocated processes to one end of RAM so scattered holes combine into one giant contiguous block. Expensive because it copies gigabytes of memory and requires execution-time relocation.
-
-## Key Takeaways
-
-- Contiguous allocation suffers from external fragmentation, which paging solves.
-
-
-## Official Study Notes & Professor's Deep Dive
-
-> **Formal Perspective (50-Percent Rule):** Under First Fit with `N` allocated blocks, statistical analysis shows approximately `0.5 * N` blocks are lost to external fragmentation—roughly one-third of memory may become unusable without compaction.
-
-### Strategy Trade-offs
-| Strategy | Speed | Leftover Hole Size | Compaction Needed? |
-| --- | --- | --- | --- |
-| **First Fit** | Fastest | Medium (often good in practice) | Yes |
-| **Best Fit** | Slow (scans all) | Tiny unusable slivers | Yes |
-| **Worst Fit** | Slow (scans all) | Largest remaining holes | Yes |
 
 ## Hands-On Practice
 
@@ -59,6 +52,8 @@ Place process requests `212 KB`, `417 KB`, `112 KB`, `426 KB` using **First Fit*
 
 - **First Fit:** `212→500 (288 left)`, `417→600 (183 left)`, `112→288 (176 left)`, `426→DOES NOT FIT!`
 - **Best Fit:** `212→300 (88 left)`, `417→500 (83 left)`, `112→200 (88 left)`, `426→600 (174 left)` — **all 4 fit!**
+
+Notice how First Fit spends the 600 KB hole on the 417 KB request and is then left with nothing large enough for the 426 KB one, while Best Fit matches each request to the tightest hole that will hold it. Either way external fragmentation remains, and that is what paging removes in the next lesson.
 
 **Quick Check:** Why does compaction require *execution-time* address binding?
 - **Answer:** Moving a running process in physical RAM would break hardcoded addresses unless the MMU dynamically relocates them via a base register or page table.

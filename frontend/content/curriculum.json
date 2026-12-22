@@ -69,6 +69,27 @@
       "title": "Module 10: Security & Protection",
       "description": "Protection domains, access matrices, ACLs, CIA triad, program/system threats, authentication, firewalls, and cryptography.",
       "order": 10
+    },
+    {
+      "id": "mod-11-virtual-machines",
+      "slug": "virtual-machines",
+      "title": "Module 11: Virtual Machines",
+      "description": "Hypervisors, type 1 vs type 2 virtualization, guest operating systems, paravirtualization, and OS-level virtualization with containers.",
+      "order": 11
+    },
+    {
+      "id": "mod-12-network-and-distributed-systems",
+      "slug": "network-and-distributed-systems",
+      "title": "Module 12: Network & Distributed Systems",
+      "description": "Distributed architectures, client-server and peer-to-peer models, RPC and message passing, naming, clock synchronization, consensus, and failure handling.",
+      "order": 12
+    },
+    {
+      "id": "mod-13-case-studies",
+      "slug": "case-studies",
+      "title": "Module 13: Case Studies",
+      "description": "Two real kernels end to end: the Linux system (kernel design, loadable modules, VFS, ext4, the CFS scheduler) and Windows 10 (NT architecture, subsystems, the registry, NTFS).",
+      "order": 13
     }
   ]
 }

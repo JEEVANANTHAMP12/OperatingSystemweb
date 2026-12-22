@@ -8,30 +8,25 @@ level: "Intermediate"
 description: "Race conditions, the critical section problem, and the 3 requirements for a valid solution."
 ---
 
-## Teacher's Brief (Start Here)
+A **race condition** occurs when multiple processes or threads access and manipulate shared data concurrently and the outcome depends on the particular order of execution, and this lesson develops that definition, states the three requirements every solution must satisfy, and presents Peterson's algorithm, a software solution that predates hardware atomics.
 
-> Imagine two people withdrawing \$50 from the **same \$100 bank account** at the exact same second. Both read `\$100`, both subtract `\$50`, and both write back `\$50`—the bank just lost `\$50`! That timing bug is a **race condition**.
+## How a Race Condition Arises
 
-## Race Condition
+Consider two people withdrawing \$50 from the same \$100 bank account at the same second. Both read \$100, both subtract \$50, and both write back \$50, so the bank has lost \$50 that nobody spent. Nothing in the arithmetic is wrong; what is wrong is the interleaving. Each withdrawal was correct alone, yet the pair was not. That timing bug is a race condition, and it appears wherever unsynchronized threads mutate shared state.
 
-A **race condition** occurs when multiple threads/processes access and modify shared data concurrently, and the final result depends on the exact timing of execution.
+## The Critical Section Problem
 
-## Critical Section Problem
+The **critical section** is the code segment in which a process accesses shared resources, and only one thread should execute in its critical section at a time. Each process also has an entry section through which it requests admission, an exit section through which it releases the resource, and a remainder section that touches nothing shared. Entry must therefore be coordinated so that three conditions hold.
 
-The **critical section** is the code segment where shared resources are accessed. Only one thread should execute in its critical section at a time.
+1. **Mutual exclusion.** At most one process can execute in its critical section at any time.
+2. **Progress.** If no process is in its critical section and some wish to enter, then only those processes not in their remainder section participate in deciding who enters next, and that decision cannot be postponed indefinitely.
+3. **Bounded waiting.** There is a bound on the number of times other processes can enter their critical sections after a process has made a request, so no thread waits forever and starvation is excluded.
 
-## Three Requirements
+Progress rules out a solution that blocks everybody: processes with no interest in the resource must not affect the decision.
 
-1. **Mutual Exclusion**: Only one thread in the critical section at a time.
-2. **Progress**: If no one is in the critical section, someone waiting must be able to enter.
-3. **Bounded Waiting**: No thread waits forever (prevents starvation).
+## Peterson's Algorithm
 
-## Peterson's Classic Software Solution (2 Processes)
-
-Before hardware atomics, **Peterson's Algorithm** proved that two processes (`P0` and `P1`) can solve the critical section problem in pure software using two shared variables:
-
-- `bool flag[2]` — indicates whether a process *wants* to enter its critical section.
-- `int turn` — indicates whose *turn* it is to enter if both want in simultaneously.
+Before hardware atomics existed, **Peterson's Algorithm** proved that two processes (`P0` and `P1`) can solve the critical section problem in pure software using two shared variables: `bool flag[2]`, which says whether a process *wants* to enter, and `int turn`, which says whose *turn* it is when both want in simultaneously.
 
 ```c
 // Process i (j = 1 - i)
@@ -44,35 +39,23 @@ while (flag[j] && turn == j) {
 flag[i] = false;       // I am done
 ```
 
-**Textbook Caveat:** On modern CPUs with out-of-order execution and store buffers, Peterson's algorithm can fail unless memory barriers (`atomic_thread_fence`) enforce ordering—which is why real OSs use hardware atomic instructions.
+Yielding is deliberate: each process announces its intent and offers the turn to the other, so if both arrive one wins. On modern CPUs, out-of-order execution and store buffers can reorder these accesses, and Peterson's algorithm fails unless memory barriers (`atomic_thread_fence`) enforce the ordering. That is why real operating systems rely on hardware atomics rather than software protocols of this kind.
 
-## Preemptive vs. Non-Preemptive Kernels
+## Preemptive and Non-Preemptive Kernels
 
-- **Non-preemptive kernel:** A thread executing in kernel mode cannot be preempted until it exits kernel mode, blocks, or yields. Naturally free of kernel-mode race conditions, but poor real-time latency.
-- **Preemptive kernel:** Threads can be preempted even while running inside kernel mode (Linux, Windows). Delivers much better responsiveness, *but* every shared kernel structure must be protected by locks or RCU.
+A **non-preemptive kernel** is one in which a thread executing in kernel mode cannot be preempted until it exits kernel mode, blocks, or yields. Such a kernel is naturally free of kernel-mode race conditions, because no other thread can run inside its critical structures, but it pays for that with poor real-time latency. A **preemptive kernel**, which is what Linux and Windows provide, allows threads to be preempted even inside kernel mode and so delivers much better responsiveness; the price is that every shared kernel structure must then be protected by locks or RCU.
 
-## Key Takeaways
+## Choosing a Synchronization Primitive
 
-- Race conditions happen when unsynchronized threads mutate shared state.
-- A valid critical section solution satisfies Mutual Exclusion, Progress, and Bounded Waiting.
+The solutions are packaged as library and language constructs, chosen mostly by ownership and granularity.
 
-
-## Official Study Notes & Exam Reference
-
-> **Textbook Reference:** A **race condition** occurs when multiple processes or threads access and manipulate shared data concurrently, and the outcome depends on the particular order of execution.
-
-### Critical Section Requirements
-Every valid solution to the Critical Section Problem must satisfy all three conditions:
-1. **Mutual Exclusion:** At most one process can execute in its critical section at any time.
-2. **Progress:** If no process is in its critical section and some wish to enter, only those not in their remainder section can participate in deciding who enters next.
-3. **Bounded Waiting:** There is a bound on the number of times other processes can enter their critical sections after a process has made a request.
-
-### Synchronization Primitives
 | Primitive | Mechanism | Best Used For |
 | --- | --- | --- |
 | **Mutex** | Binary lock with ownership | Protecting a single shared resource |
 | **Semaphore** | Integer counter with `wait()` / `signal()` | Signaling & controlling `N` identical resources |
 | **Monitor** | High-level language construct with condition variables | Clean, deadlock-resistant encapsulation |
+
+The mutex is the everyday choice, the semaphore handles signalling and pools of identical resources, and the monitor wraps both in the language so lock and data cannot drift apart; the next lesson builds each from the ground up.
 
 ## Hands-On Practice
 
