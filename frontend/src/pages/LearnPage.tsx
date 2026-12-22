@@ -204,10 +204,14 @@ function ModernSidebar({
           const modCompleted = mod.lessons.filter((l) =>
             completedIds.has(l.id),
           ).length;
-          const allDone =
-            mod.lessons.length > 0 && modCompleted === mod.lessons.length;
+          const modTotal = mod.lessons.length;
+          const modRatio = modTotal > 0 ? modCompleted / modTotal : 0;
+          const allDone = modTotal > 0 && modCompleted === modTotal;
           const isCurrentModule = mod.id === activeModuleId;
           const isExpanded = expandedId === mod.id;
+          const ringRadius = 13.5;
+          const ringCirc = 2 * Math.PI * ringRadius;
+          const ringOffset = ringCirc * (1 - modRatio);
 
           return (
             <div
@@ -226,16 +230,57 @@ function ModernSidebar({
                 className="flex w-full cursor-pointer items-center gap-3 rounded-[10px] px-2 py-2 text-left transition-colors hover:bg-[#f6f7f9]/80 dark:hover:bg-muted/60"
               >
                 {allDone ? (
-                  <span className="flex size-8 flex-none items-center justify-center rounded-full bg-[#58cc02] text-[#173a00]">
+                  <span
+                    title="100% complete"
+                    className="flex size-8 flex-none items-center justify-center rounded-full bg-[#58cc02] text-[#173a00]"
+                  >
                     <Check className="size-4 stroke-[3]" aria-hidden="true" />
                   </span>
-                ) : isCurrentModule ? (
-                  <span className="flex size-8 flex-none items-center justify-center rounded-full border-[3px] border-solid border-[#58cc02] bg-white font-['Nunito',system-ui,sans-serif] text-[13px] font-extrabold text-[#2b6b00] dark:bg-card dark:text-emerald-400">
-                    {mIdx + 1}
-                  </span>
                 ) : (
-                  <span className="flex size-8 flex-none items-center justify-center rounded-full bg-[#e5e7eb] font-['Nunito',system-ui,sans-serif] text-[13px] font-extrabold text-[#6b7280] dark:bg-muted dark:text-muted-foreground">
-                    {mIdx + 1}
+                  <span
+                    title={`${Math.round(modRatio * 100)}% complete (${modCompleted}/${modTotal})`}
+                    className="relative flex size-8 flex-none items-center justify-center rounded-full bg-white dark:bg-card"
+                  >
+                    <svg
+                      viewBox="0 0 32 32"
+                      className="size-8 -rotate-90"
+                      aria-hidden="true"
+                    >
+                      <circle
+                        cx="16"
+                        cy="16"
+                        r={ringRadius}
+                        fill="none"
+                        strokeWidth="3"
+                        className="stroke-[#e5e7eb] dark:stroke-muted"
+                      />
+                      {modRatio > 0 ? (
+                        <circle
+                          cx="16"
+                          cy="16"
+                          r={ringRadius}
+                          fill="none"
+                          stroke="#58cc02"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                          strokeDasharray={ringCirc}
+                          strokeDashoffset={ringOffset}
+                          className="transition-[stroke-dashoffset] duration-300"
+                        />
+                      ) : null}
+                    </svg>
+                    <span
+                      className={cn(
+                        "absolute font-['Nunito',system-ui,sans-serif] text-[12px] font-extrabold leading-none tabular-nums",
+                        modRatio > 0
+                          ? "text-[#2b6b00] dark:text-emerald-400"
+                          : isCurrentModule
+                            ? "text-[#1f2430] dark:text-foreground"
+                            : "text-[#6b7280] dark:text-muted-foreground",
+                      )}
+                    >
+                      {mIdx + 1}
+                    </span>
                   </span>
                 )}
 
@@ -275,11 +320,19 @@ function ModernSidebar({
                         )}
                       >
                         {done ? (
-                          <span className="flex size-6 flex-none items-center justify-center rounded-full bg-[#58cc02] text-[#173a00]">
-                            <Check className="size-3 stroke-[3]" aria-hidden="true" />
+                          <span
+                            title="Completed"
+                            className="flex size-6 flex-none items-center justify-center rounded-full bg-[#58cc02] text-[#123000]"
+                          >
+                            <Check className="size-3.5 stroke-[3]" aria-hidden="true" />
                           </span>
                         ) : isActive ? (
-                          <span className="flex size-6 flex-none rounded-full border-[3px] border-solid border-[#58cc02] bg-white dark:bg-card" />
+                          <span
+                            title="Currently reading (not completed yet)"
+                            className="flex size-6 flex-none items-center justify-center rounded-full border-2 border-solid border-[#d1d5db] bg-white dark:border-border dark:bg-card"
+                          >
+                            <span className="size-2 rounded-full bg-[#58cc02]" />
+                          </span>
                         ) : (
                           <span className="flex size-6 flex-none rounded-full border-2 border-solid border-[#d1d5db] bg-white dark:border-border dark:bg-card" />
                         )}
@@ -299,9 +352,11 @@ function ModernSidebar({
                         <span
                           className={cn(
                             "shrink-0 font-['Nunito',system-ui,sans-serif] text-[12px] font-bold tabular-nums",
-                            done || isActive
-                              ? "text-[#2b6b00] dark:text-emerald-400"
-                              : "text-[#6b7280] dark:text-muted-foreground",
+                            done
+                              ? "rounded-full bg-[#eefbe3] px-2 py-0.5 text-[#2b6b00] dark:bg-[#58cc02]/15 dark:text-[#74eb1f]"
+                              : isActive
+                                ? "text-[#1f2430] dark:text-foreground"
+                                : "text-[#6b7280] dark:text-muted-foreground",
                           )}
                         >
                           {done ? "Done" : item.duration}
@@ -1029,10 +1084,8 @@ export function LearnPage() {
                 <Link
                   to={`/learn/${next.slug}`}
                   className={cn(
-                    "inline-flex h-11 min-w-0 items-center gap-2 rounded-[12px] px-4 font-['Nunito',system-ui,sans-serif] text-[14px] font-extrabold transition-colors sm:px-5",
-                    isCompleted
-                      ? "bg-[#58cc02] text-[#173a00] hover:bg-[#61d800]"
-                      : "bg-[#e5e7eb] text-[#4b5263] hover:bg-[#d1d5db] dark:bg-muted dark:text-muted-foreground dark:hover:bg-muted/80",
+                    "inline-flex h-11 min-w-0 items-center gap-2 rounded-[12px] border-b-4 border-[#3c8c02] bg-[#58cc02] px-4 font-['Nunito',system-ui,sans-serif] text-[14px] font-extrabold text-[#123000] transition-all duration-150 hover:bg-[#65dc0d] active:translate-y-[1px] active:border-b-2 sm:px-5",
+                    isCompleted ? "shadow-sm" : "opacity-95",
                   )}
                 >
                   <span className="max-w-[160px] truncate sm:max-w-[260px]">
