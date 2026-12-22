@@ -55,6 +55,7 @@ import type {
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { calculateTotalXp } from "@/lib/xp";
+import { HandsOnPractice } from "@/src/components/learn/HandsOnPractice";
 import { LessonDiagram } from "@/src/components/learn/LessonDiagram";
 import { KeyTakeaways, LessonVideo } from "@/src/components/learn/LessonMedia";
 import { TakeNotes } from "@/src/components/learn/TakeNotes";
@@ -1031,7 +1032,7 @@ export function LearnPage() {
                     id="lesson-content"
                     className="scroll-mt-24 rounded-[16px] border border-solid border-[#e5e7eb] bg-white px-5 py-6 dark:border-border dark:bg-card sm:px-7 sm:py-7"
                   >
-                    <div className="lesson-prose prose prose-neutral max-w-none dark:prose-invert prose-headings:scroll-mt-24 prose-headings:font-['Nunito',system-ui,sans-serif] prose-headings:font-extrabold prose-headings:text-[#1f2430] dark:prose-headings:text-foreground prose-p:text-[#1f2430] dark:prose-p:text-foreground/90 prose-a:text-[#0e7ac0] dark:prose-a:text-sky-400 prose-code:rounded prose-code:bg-[#f6f7f9] prose-code:px-1.5 prose-code:py-0.5 prose-code:font-mono prose-code:text-[0.85em] prose-code:font-normal prose-code:before:content-none prose-code:after:content-none dark:prose-code:bg-muted prose-pre:bg-transparent prose-pre:p-0">
+                    <div className="lesson-prose prose prose-neutral max-w-none dark:prose-invert prose-headings:scroll-mt-24 prose-headings:font-['Nunito',system-ui,sans-serif] prose-headings:font-extrabold prose-headings:text-[#1f2430] dark:prose-headings:text-foreground prose-p:text-[#1f2430] dark:prose-p:text-foreground/90 prose-a:text-[#0e7ac0] dark:prose-a:text-sky-400 prose-code:rounded prose-code:bg-[#eef2f5] prose-code:px-1.5 prose-code:py-0.5 prose-code:font-mono prose-code:text-[0.85em] prose-code:font-semibold prose-code:text-[#1f2430] prose-code:before:content-none prose-code:after:content-none dark:prose-code:bg-muted dark:prose-code:text-emerald-300 prose-pre:m-0 prose-pre:bg-transparent prose-pre:p-0">
                       <ReactMarkdown
                         remarkPlugins={[remarkGfm]}
                         rehypePlugins={[rehypeSlug, rehypeCHighlight]}
@@ -1041,6 +1042,30 @@ export function LearnPage() {
                       </ReactMarkdown>
                     </div>
                   </section>
+
+                  {/* Interactive Hands-On Practice */}
+                  <HandsOnPractice
+                    lessonSlug={lesson.slug}
+                    accessToken={accessToken}
+                    onChallengeCompleted={() => {
+                      if (!accessToken) return;
+                      getDashboard(accessToken)
+                        .then((dash) => {
+                          const total = dash.stats.lessonsTotal;
+                          const done = dash.stats.lessonsCompleted;
+                          setServerSummary({
+                            lessonsCompleted: done,
+                            lessonsTotal: total,
+                            completionPct:
+                              total > 0 ? Math.round((done / total) * 100) : 0,
+                            xpEarned: dash.stats.xpEarned,
+                            streakDays: dash.stats.streakDays,
+                            challengesCompleted: dash.stats.challengesCompleted,
+                          });
+                        })
+                        .catch(() => {});
+                    }}
+                  />
 
                   {/* Notes */}
                   <TakeNotes

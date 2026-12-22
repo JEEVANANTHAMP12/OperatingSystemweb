@@ -4,14 +4,11 @@ import {
   KeyRound,
   Loader2,
   LogOut,
-  Moon,
-  Sun,
   User,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { UserAvatar } from "@/components/user-avatar";
-import { useTheme } from "@/components/theme-context";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,7 +18,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { cn } from "@/lib/utils";
 
 type AccountMenuProps = {
   fullName: string;
@@ -50,8 +46,6 @@ export function AccountMenu({
   onSignOut,
 }: AccountMenuProps) {
   const navigate = useNavigate();
-  const { resolvedTheme, setTheme } = useTheme();
-  const isDark = resolvedTheme === "dark";
   const profilePath = context === "admin" ? "/admin/profile" : "/profile";
 
   return (
@@ -146,30 +140,6 @@ export function AccountMenu({
             </span>
             <span className="flex-1">Change password</span>
             <ChevronRight className="size-3.5 text-muted-foreground/70 transition-transform duration-150 group-data-[highlighted]/dropdown-menu-item:translate-x-0.5 group-data-[highlighted]/dropdown-menu-item:text-foreground" />
-          </DropdownMenuItem>
-
-          <DropdownMenuItem
-            className="font-bold"
-            onClick={() => setTheme(isDark ? "light" : "dark")}
-          >
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground transition-colors group-data-[highlighted]/dropdown-menu-item:bg-card group-data-[highlighted]/dropdown-menu-item:text-primary">
-              {isDark ? <Sun className="size-3.5" /> : <Moon className="size-3.5" />}
-            </span>
-            <span className="flex-1">{isDark ? "Light mode" : "Dark mode"}</span>
-            <span
-              aria-hidden="true"
-              className={cn(
-                "relative h-[18px] w-8 shrink-0 rounded-full transition-colors duration-200",
-                isDark ? "bg-primary" : "bg-muted-foreground/30",
-              )}
-            >
-              <span
-                className={cn(
-                  "absolute top-0.5 size-3.5 rounded-full bg-white shadow-xs transition-all duration-200",
-                  isDark ? "left-4" : "left-0.5",
-                )}
-              />
-            </span>
           </DropdownMenuItem>
         </DropdownMenuGroup>
 

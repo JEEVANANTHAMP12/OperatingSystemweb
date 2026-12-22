@@ -1,3 +1,5 @@
+import { useRef, useState } from "react";
+import { Check, Copy, Terminal } from "lucide-react";
 import type { Components } from "react-markdown";
 import { Link } from "react-router-dom";
 
@@ -119,4 +121,63 @@ export const mdxComponents: Components = {
       <table {...props}>{children}</table>
     </div>
   ),
+  pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
 };
+
+function CodeBlock({ children }: { children?: React.ReactNode }) {
+  const preRef = useRef<HTMLPreElement | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const codeEl = children as { props?: { className?: string } } | undefined;
+  const className = codeEl?.props?.className ?? "";
+  const langMatch = /language-([a-z0-9]+)/i.exec(className);
+  const lang = langMatch ? langMatch[1].toUpperCase() : "TERMINAL";
+
+  async function handleCopy() {
+    const text = preRef.current?.textContent ?? "";
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      // Ignore clipboard failures in restricted contexts.
+    }
+  }
+
+  return (
+    <div className="not-prose my-5 overflow-hidden rounded-[14px] border border-[#1f2937] bg-[#0d1117] shadow-sm">
+      <div className="flex items-center justify-between gap-3 border-b border-[#1f2937] bg-[#161b22] px-3.5 py-2">
+        <div className="flex items-center gap-2">
+          <Terminal className="size-3.5 text-[#58cc02]" aria-hidden="true" />
+          <span className="font-mono text-[11px] font-bold tracking-[0.12em] text-[#94a3b8]">
+            {lang}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => void handleCopy()}
+          className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#30363d] bg-[#0d1117] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#cbd5e1] transition-colors hover:border-[#58cc02] hover:text-white"
+        >
+          {copied ? (
+            <>
+              <Check className="size-3 text-[#58cc02]" />
+              Copied
+            </>
+          ) : (
+            <>
+              <Copy className="size-3" />
+              Copy
+            </>
+          )}
+        </button>
+      </div>
+      <pre
+        ref={preRef}
+        className="overflow-x-auto p-4 font-mono text-[13px] leading-[1.6] text-[#e6edf3]"
+      >
+        {children}
+      </pre>
+    </div>
+  );
+}
