@@ -20,6 +20,19 @@ description: "CPU utilization, throughput, turnaround time, waiting time, and re
 - **Waiting Time**: Total time spent waiting in the ready queue (aim for low).
 - **Response Time**: Time from request submission until the first response appears (crucial for interactive apps).
 
+## Complete Mathematical Relationships
+
+For any process `P_i` with arrival time `AT_i`, total CPU burst `BT_i`, first execution time `ST_i`, and completion time `CT_i`:
+
+- **Turnaround Time:** `TAT_i = CT_i - AT_i` (total time in the system, waiting + running)
+- **Waiting Time:** `WT_i = TAT_i - BT_i` (time spent idle in the ready queue)
+- **Response Time:** `RT_i = ST_i - AT_i` (latency until first CPU execution)
+- **Throughput:** `N / (max(CT) - min(AT))` (processes finished per second)
+
+## Fairness, Predictability & Variance
+
+Averages alone can hide terrible user experiences. Two schedules might share the exact same average response time (`20 ms`), yet one responds in `20 ms` every time while the other responds in `1 ms` nine times and `191 ms` once! In interactive and real-time systems, engineers optimize **tail latency** (`p95`, `p99` response times) and **proportional fairness**—not just averages.
+
 ## Key Takeaways
 
 - Maximize CPU utilization and throughput.

@@ -36,6 +36,25 @@ The OS verifies user identities (authentication) and enforces permissions so one
 
 Users interact with the OS either through a **Command-Line Interface (CLI)** like Bash/PowerShell or a **Graphical User Interface (GUI)** with windows, icons, and menus.
 
+## Error Detection, Accounting & Resource Allocation
+
+Beyond the six headline duties above, every production OS silently performs three critical housekeeping services:
+
+- **Error Detection:** Constantly checks for CPU faults (illegal opcodes, divide-by-zero), memory parity/ECC errors, bus timeouts, deadlocks, and I/O errors (disk bad sectors, lost network packets). For each error, the OS decides whether to retry, terminate the offending process, or halt the system cleanly (**kernel panic** / **BSOD**) to prevent silent data corruption.
+- **Resource Allocation:** When many users or jobs run concurrently, the OS allocates CPU cycles (via scheduling algorithms), RAM frames (via page allocation), disk blocks, and I/O device access fairly and efficiently.
+- **Accounting & Telemetry:** Tracks how many CPU cycles, bytes of RAM, and disk/network I/O operations each user or process consumes—used for performance profiling (`/proc`, `top`, Task Manager), quotas (`cgroups`), and cloud billing.
+
+## How the Functions Interact (End-to-End Example)
+
+Trace what happens when you click **Save** in a text editor:
+
+1. **User Interface:** Window manager routes the mouse-click event to the editor process.
+2. **Process Management:** The scheduler wakes the editor thread from `Waiting` → `Ready` → `Running`.
+3. **System Call / Protection:** The editor calls `write(fd, buf, len)`. The kernel checks that `fd` belongs to the editor and that the file was opened with write permission.
+4. **Memory Management:** The kernel verifies that `buf` resides in valid user-space virtual memory belonging to the editor (preventing arbitrary kernel-memory reads).
+5. **File System Management:** The VFS translates the write into filesystem operations (`ext4` / `NTFS`), updating the inode size, allocating free 4 KB blocks, and appending metadata to the journal.
+6. **Device Management:** The block I/O layer schedules the write, sets up a **DMA** transfer to the NVMe controller, and puts the thread to sleep until the completion **interrupt** arrives.
+
 ## Key Takeaways
 
 - The OS coordinates CPU, RAM, storage, and I/O devices.

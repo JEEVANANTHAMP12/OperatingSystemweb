@@ -21,6 +21,22 @@ description: "Magnetic disks, SSDs, and disk attachment."
 
 Host-attached (SATA, NVMe) vs Network-attached (NAS, SAN).
 
+## RAID Levels (Redundancy & Performance)
+
+Servers combine multiple drives into a **RAID (Redundant Array of Independent Disks)** array for fault tolerance and throughput:
+
+| Level | Technique | Min Drives | Fault Tolerance | Read / Write Profile |
+| --- | --- | --- | --- | --- |
+| **RAID 0** | Striping | 2 | **None** (1 dead drive loses all data) | Fastest read & write |
+| **RAID 1** | Mirroring | 2 | 1 drive per mirror pair | Fast read, safe write |
+| **RAID 5** | Striping + distributed parity | 3 | Any 1 drive | Fast read, parity write penalty |
+| **RAID 6** | Striping + dual parity | 4 | Any 2 drives | Fast read, safer for large arrays |
+| **RAID 10** | Mirrored stripes (1 + 0) | 4 | 1 per mirror pair | High performance + strong safety |
+
+## NVMe vs. SATA
+
+Legacy **SATA** runs over a single command queue (`32` commands max), designed for spinning disks. **NVMe** connects flash storage directly to the **PCIe bus**, supporting up to **64,000 parallel queues** with `64,000` commands per queue—matching modern multicore CPUs.
+
 ## Key Takeaways
 
 - SSDs eliminate mechanical seek and rotational delays.

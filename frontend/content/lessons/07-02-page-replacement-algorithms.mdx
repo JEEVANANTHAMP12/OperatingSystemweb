@@ -19,6 +19,24 @@ description: "FIFO, Optimal, LRU, Clock/Second Chance, and counting-based algori
 - **LRU (Least Recently Used)**: Evicts the page unused for the longest time in the past.
 - **Clock / Second Chance**: Approximates LRU using a reference bit.
 
+## How the Clock (Second-Chance) Algorithm Works
+
+Pure **LRU** is too expensive to maintain on every single memory reference in hardware. Real kernels (Linux, BSD, Windows) approximate LRU using the **Clock Algorithm**:
+
+- Frames are arranged in a **circular list** with a moving **clock hand** pointer.
+- Every frame has a hardware **Reference (`R` / Accessed) bit** set to `1` by the CPU whenever read or written.
+- When a page fault requires eviction, inspect the frame under the hand:
+  - If **`R == 1`**: Give it a *second chance* — clear `R = 0`, advance the hand.
+  - If **`R == 0`**: **Evict this frame**, load the new page here with `R = 1`, advance the hand.
+
+## Enhanced Second-Chance (`(R, M)` Pairs)
+
+Using both the **Reference (`R`)** and **Modified / Dirty (`M`)** bits gives 4 eviction classes (lowest preferred first):
+1. `(0, 0)` — Neither recently used nor dirty (**best victim** — free eviction!).
+2. `(0, 1)` — Not recently used, but dirty (must write back to disk first).
+3. `(1, 0)` — Recently used, clean.
+4. `(1, 1)` — Recently used and dirty (**worst victim** — keep in RAM).
+
 ## Key Takeaways
 
 - LRU and Clock are widely used in real OS kernels.

@@ -20,6 +20,15 @@ Devices communicate via ports, buses, and controllers using polling or interrupt
 
 Lets a device controller transfer blocks directly to/from RAM without involving the CPU for every byte.
 
+## Modern Asynchronous I/O: Linux `io_uring`
+
+Classic POSIX I/O (`read`, `write`, `select`, `epoll`) still requires a system call per batch of operations. Linux **`io_uring`** (introduced in Linux 5.1) establishes two lock-free **ring buffers shared between user space and the kernel**:
+
+- **Submission Queue (SQ):** User space drops I/O requests (`read`, `write`, `send`, `openat`) into the ring.
+- **Completion Queue (CQ):** The kernel places completed results directly into the ring.
+
+Apps can submit and reap thousands of NVMe and network operations with drastically fewer context switches—powering high-throughput databases, proxies, and runtimes.
+
 ## Key Takeaways
 
 - DMA frees the CPU from byte-by-byte I/O transfers.

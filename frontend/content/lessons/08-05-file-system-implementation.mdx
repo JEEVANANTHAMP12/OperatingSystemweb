@@ -20,6 +20,20 @@ description: "Virtual File System (VFS), Linux inodes, and journaling file syste
 
 Writes metadata changes to a **journal** before applying them, enabling fast crash recovery.
 
+## Copy-on-Write (`COW`) Filesystems vs. Journaling
+
+While **`ext4`** and **`NTFS`** rely on a **write-ahead journal (WAL)** for crash consistency, next-generation filesystems like **ZFS**, **Btrfs**, and **APFS** use **Copy-on-Write (COW)** trees:
+
+- Never overwrite live data or metadata blocks in place—always write modifications to *new* free blocks and atomically swing the root tree pointer once everything is safely on disk.
+- Enables **instant zero-copy snapshots**, built-in end-to-end **checksums** (catching silent bit-rot), and atomic rollback.
+
+## The Linux VFS Object Model (4 Core Structs)
+
+1. **`super_block`:** Represents one mounted filesystem (block size, total inodes, mount flags).
+2. **`inode`:** Represents a specific file object (metadata + block pointers).
+3. **`dentry`:** Represents a directory entry linking a human filename to an inode (cached in RAM).
+4. **`file`:** Represents an *open* file handle belonging to a process (current offset + read/write flags).
+
 ## Key Takeaways
 
 - VFS decouples system calls from specific on-disk file system formats.

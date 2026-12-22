@@ -19,6 +19,10 @@ description: "FCFS, SSTF, SCAN, C-SCAN, LOOK, and C-LOOK."
 - **SCAN (Elevator)**: Sweeps back and forth across the disk.
 - **C-SCAN / LOOK / C-LOOK**: Variants that provide more uniform wait times.
 
+## Why SSDs Don't Need Elevator Scheduling
+
+Traditional disk scheduling (`SSTF`, `SCAN`, `C-SCAN`, `LOOK`) exists purely to minimize **mechanical arm movement** on spinning platters. Because SSDs have no moving parts and roughly uniform random-access latency across all logical block addresses, Linux defaults NVMe drives to the **`none` (noop)** or lightweight **`mq-deadline`** scheduler—focusing on low CPU overhead, fairness, and write-merging instead of seek distance.
+
 ## Key Takeaways
 
 - SCAN and LOOK minimize head movement while avoiding starvation.

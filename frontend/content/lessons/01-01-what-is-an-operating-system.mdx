@@ -30,12 +30,42 @@ Think of a computer as four layers:
 3. **System & Application Programs** (Browsers, compilers, editors)
 4. **Users** (People or other systems interacting with the apps)
 
+## Two Complementary Views of an Operating System
+
+In classic textbooks (*Silberschatz, Galvin & Gagne*; *Tanenbaum*), an operating system is defined from **two angles**:
+
+1. **Top-Down View (Extended / Virtual Machine):** To an application programmer, raw hardware is brutal—every disk, display, and network card speaks a different electrical protocol with timing quirks and error registers. The OS hides this mess behind clean, uniform abstractions: **processes** (instead of raw CPU multiplexing), **virtual address spaces** (instead of raw DRAM sticks), and **files** (instead of raw sectors and tracks).
+2. **Bottom-Up View (Resource Manager / Control Program):** To the hardware, multiple programs compete simultaneously for limited CPU cores, RAM frames, storage bandwidth, and I/O devices. The OS acts as an impartial **arbitrator** that allocates resources in *time* (scheduling) and *space* (memory/disk allocation), while acting as a **control program** that prevents bugs or malice from crashing the entire machine.
+
+## Computer System Organization & Boot Flow
+
+When you press the power button, the system progresses through a strict chain of trust before a single user app runs:
+
+1. **Firmware (BIOS / UEFI):** Stored in non-volatile ROM/flash on the motherboard. Runs Power-On Self-Test (**POST**), initializes memory controllers and PCIe buses, and locates a bootable storage device.
+2. **Bootloader (e.g., GRUB, Windows Boot Manager):** Loads the compressed OS **kernel image** and initial RAM disk (`initramfs`) from disk into physical RAM and transfers CPU control to the kernel entry point.
+3. **Kernel Initialization:** Sets up the **interrupt descriptor table (IDT)**, physical frame allocator, virtual memory page tables, scheduler, device drivers, and mounts the root filesystem (`/`).
+4. **First User-Space Process (`PID 1`):** Launches `init` / `systemd` (Linux), `launchd` (macOS), or `smss.exe` (Windows), which spawns login managers, shells, networking daemons, and user applications.
+
+## Kernel, User Mode, and the Interrupt-Driven Model
+
+Modern CPUs execute instructions in at least two hardware privilege levels controlled by a **mode bit** inside a privileged status register:
+
+- **User Mode (`Mode Bit = 1`, x86 Ring 3):** Normal applications execute here. Instructions that modify page tables, disable interrupts, halt the CPU, or talk directly to I/O ports trigger a hardware fault (general protection fault) if attempted in user mode.
+- **Kernel Mode (`Mode Bit = 0`, x86 Ring 0):** The OS kernel executes here with unrestricted access to physical memory and hardware devices.
+
+Modern operating systems are fundamentally **interrupt-driven**. If no process has work to do, no user app is asking for service, and no device signals an event, the OS simply executes an idle loop (`hlt` instruction) consuming minimal power. Execution wakes up only on:
+
+- **Hardware Interrupts (Asynchronous):** Raised by external devices (timer tick, keyboard press, NVMe transfer complete, network packet arrival).
+- **Traps / Exceptions (Synchronous):** Raised by the currently executing instruction—either **unintentional** (divide-by-zero, invalid memory access / page fault) or **intentional** (a **system call** requesting a kernel service).
+
 ## Real-World Examples
 
-- **Windows**: Dominant desktop OS with a rich GUI and broad hardware support.
-- **Linux**: Open-source Unix-like kernel powering most cloud servers, containers, and supercomputers.
-- **macOS**: Unix-based desktop OS built around the XNU hybrid kernel.
-- **Android**: Mobile OS built on top of a modified Linux kernel.
+| Operating System | Kernel Family | Primary Targets | Distinguishing Trait |
+| --- | --- | --- | --- |
+| **Linux** | Monolithic + LKM | Cloud servers, Android, embedded, supercomputers | Open-source POSIX-compliant kernel; dominates server infrastructure |
+| **Windows NT** | Hybrid | Desktops, enterprise workstations, gaming | Rich backward-compatible Win32 API and broad driver ecosystem |
+| **macOS / iOS** | Hybrid (XNU: Mach + BSD) | Apple desktops, phones, tablets | Tight hardware-software integration; POSIX/BSD userland |
+| **FreeRTOS / QNX** | Real-Time / Microkernel | Automotive, robotics, medical devices | Deterministic microsecond scheduling and minimal TCB |
 
 ## Key Takeaways
 

@@ -18,6 +18,15 @@ description: "Equal, proportional, global, and local frame allocation."
 - **Proportional**: Frames allocated based on process size.
 - **Global vs Local**: Global lets a process take frames from others; local restricts it to its own pool.
 
+## Minimum Number of Frames Requirement
+
+Every process has a hard **hardware minimum** number of frames it *must* hold to avoid an infinite page-fault loop. For example, if a single machine instruction copies memory across a page boundary and also spans two instruction pages itself, the process must hold enough frames for **every page touched by that single instruction** simultaneously before it can complete!
+
+## Priority Allocation & Reclaiming Memory
+
+- **Priority Allocation:** Allocates frames based on process priority (or a blend of size and priority) instead of size alone.
+- **Linux `kswapd` Watermarks:** Rather than waiting until free RAM hits `0`, Linux runs a background kernel thread (`kswapd`) that starts reclaiming clean/inactive pages as soon as free memory dips below the *low watermark*, stopping when it climbs back above the *high watermark*. If RAM still runs out completely, the **OOM Killer** terminates the highest-scoring memory hog.
+
 ## Key Takeaways
 
 - Global allocation offers higher throughput but can let one process affect others.

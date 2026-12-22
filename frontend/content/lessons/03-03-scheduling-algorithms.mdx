@@ -28,6 +28,30 @@ description: "FCFS, SJF, SRTF, Priority, Round Robin, Multilevel Queue, and MLFQ
 - **Multilevel Queue**: Separate queues for foreground (interactive) and background (batch) jobs.
 - **Multilevel Feedback Queue (MLFQ)**: Allows processes to move between queues based on their CPU behavior.
 
+## Exponential Averaging (How SJF Predicts Next CPU Burst)
+
+In real operating systems, the kernel **cannot know** a process's exact next CPU burst length in advance. Instead, SJF approximates it using **exponential averaging** of past bursts:
+
+`τ_(n+1) = α * t_n + (1 - α) * τ_n`
+
+- `t_n` = actual length of the `n`-th CPU burst
+- `τ_n` = predicted length of the `n`-th burst
+- `α ∈ [0, 1]` = smoothing weight (typically `α = 0.5`): `α = 1` trusts only the most recent burst; `α = 0` ignores history.
+
+## Choosing the Round Robin Time Quantum `q`
+
+The performance of Round Robin hinges on `q`:
+
+- **If `q` is too large:** RR degenerates into **FCFS**, destroying interactive responsiveness.
+- **If `q` is too small:** The CPU spends a huge fraction of its time executing **context switches** instead of useful instructions.
+- **Rule of thumb (*Silberschatz*):** `80%` of CPU bursts should be *shorter* than the time quantum (typical Linux slices: `1–10 ms`).
+
+## Real-World Scheduler: Linux CFS / EEVDF
+
+Modern Linux uses **fair-share scheduling** rather than fixed queues:
+- **CFS (Completely Fair Scheduler):** Tracks each task's **virtual runtime (`vruntime`)** in a red-black tree and always picks the task with the smallest `vruntime`—giving interactive threads instant priority automatically.
+- **EEVDF (Earliest Eligible Virtual Deadline First, Linux 6.6+):** Refines CFS with explicit **latency requests (virtual deadlines)** for even smoother audio, gaming, and UI responsiveness.
+
 ## Key Takeaways
 
 - FCFS is simple but can cause long waiting times.

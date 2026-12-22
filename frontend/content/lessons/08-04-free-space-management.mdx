@@ -18,6 +18,19 @@ description: "Bit vector, linked list, grouping, and counting."
 - **Linked List**: Links all free blocks together.
 - **Grouping & Counting**: Stores addresses or counts of contiguous free blocks.
 
+## Detailed Comparison of Free-Space Structures
+
+| Method | Lookup Speed | Contiguous Run Discovery | Memory / Disk Overhead |
+| --- | --- | --- | --- |
+| **Bit Vector (Bitmap)** | Fast (bit ops / SIMD) | **Excellent** (scan consecutive `1` bits) | `D / (8 * B)` bytes |
+| **Linked Free List** | `O(1)` for single block | Poor (blocks scattered) | Minimal (stored inside free blocks) |
+| **Grouping** | Fast (block of pointers) | Fair | Tiny |
+| **Counting / Extent Tree** | Fast (B-tree lookup) | **Excellent** | Very small when disk is mostly contiguous |
+
+## TRIM / Discard on SSDs
+
+Deleting a file on an SSD only updates the filesystem's free-space bitmap—the SSD controller has no idea those flash pages are now garbage! The OS periodically sends **`TRIM` (SATA) / `Deallocate` (NVMe)** commands (`fstrim`) so the SSD can proactively erase dead blocks during idle time and prevent write-amplification slowdowns.
+
 ## Key Takeaways
 
 - Bitmaps make finding contiguous free blocks fast.

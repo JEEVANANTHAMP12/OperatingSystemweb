@@ -21,6 +21,15 @@ A **deadlock** is a permanent standstill where a set of processes are each waiti
 - **Deadlock**: Nobody can proceed—ever.
 - **Starvation**: A process is ready to run but is repeatedly bypassed by higher-priority processes.
 
+## Where Deadlocks Actually Happen in Production
+
+Deadlocks are not just textbook puzzles—they show up across every layer of software engineering:
+
+- **Application Mutexes:** Two threads lock `userMutex` and `orderMutex` in opposite orders.
+- **Database Transactions:** Transaction 1 updates row `A` then row `B` while Transaction 2 updates row `B` then row `A` (detected by the DB engine, which aborts one transaction with a deadlock error).
+- **Pool Exhaustion:** Every worker thread in a fixed pool holds a DB connection while waiting for a nested task to finish on the *same* full pool.
+- **Interrupt Handlers:** Calling a blocking sleep-lock inside an interrupt context that cannot sleep.
+
 ## Key Takeaways
 
 - Deadlock is a circular wait with zero progress.

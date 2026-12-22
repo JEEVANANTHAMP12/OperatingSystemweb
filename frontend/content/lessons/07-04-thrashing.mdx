@@ -21,6 +21,21 @@ When processes don't have enough frames, they spend more time paging to/from dis
 - **Working Set Model**: Ensure each process has enough frames for its active working set.
 - **Page Fault Frequency (PFF)**: Adjust frame counts based on upper/lower page-fault thresholds.
 
+## Locality of Reference (Why Virtual Memory Works)
+
+Programs do not access memory randomly—they exhibit two strong patterns of **locality**:
+
+- **Temporal Locality:** If you accessed variable `x` or instruction `i` right now, you will likely access it again very soon (loops, counters, hot functions).
+- **Spatial Locality:** If you accessed address `A`, you will likely access `A + 1`, `A + 2`, ... right after (arrays, sequential instructions, struct fields).
+
+Thrashing happens the instant the sum of all active processes' working sets exceeds physical RAM—breaking the OS's ability to keep each process's locality neighborhood resident.
+
+## Practical Fix When a Server Thrashes
+
+1. Lower the **degree of multiprogramming** (cap worker processes/threads, e.g., PHP-FPM / Gunicorn pool size).
+2. Add physical RAM or tune **swappiness** (`vm.swappiness`).
+3. Use **`cgroups v2` (`memory.high` / `memory.max`)** to isolate noisy containers so one runaway job cannot push the entire host into swap storm.
+
 ## Key Takeaways
 
 - Thrashing collapses CPU utilization due to excessive paging.

@@ -20,6 +20,21 @@ Separates logical memory from physical RAM, allowing programs larger than physic
 
 Pages are loaded into RAM only when accessed. Accessing an unloaded page triggers a **page fault**, which the OS handles by loading the page from disk.
 
+## Step-by-Step Page Fault Handling (6 Stages)
+
+1. CPU references an address whose page table entry has **`Valid = 0`**, triggering a hardware **page-fault trap** to Ring 0.
+2. OS checks its internal VMA table:
+   - If the address is illegal (outside any mapped region) → deliver **`SIGSEGV` (Segmentation Fault)** and terminate the process.
+   - If valid but not yet in RAM → continue.
+3. OS finds a **free physical frame** (or runs a page-replacement algorithm to evict a victim frame, writing it back to disk if its **Dirty bit = 1**).
+4. OS schedules a disk/NVMe read into that frame and puts the faulting process to sleep (`Waiting`).
+5. When DMA completes, an interrupt wakes the OS; it updates the page table entry (`PFN`, `Valid = 1`) and flushes the stale TLB entry.
+6. OS restores the faulting process and **restarts the exact CPU instruction** that triggered the fault.
+
+## Memory-Mapped Files (`mmap`)
+
+Virtual memory also lets you map an entire file straight into your address space with `mmap()`. Reading/writing file bytes becomes ordinary pointer access—pages are demand-paged into RAM lazily and shared effortlessly across processes.
+
 ## Key Takeaways
 
 - Demand paging loads pages lazily on first access.

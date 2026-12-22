@@ -26,6 +26,31 @@ The **critical section** is the code segment where shared resources are accessed
 2. **Progress**: If no one is in the critical section, someone waiting must be able to enter.
 3. **Bounded Waiting**: No thread waits forever (prevents starvation).
 
+## Peterson's Classic Software Solution (2 Processes)
+
+Before hardware atomics, **Peterson's Algorithm** proved that two processes (`P0` and `P1`) can solve the critical section problem in pure software using two shared variables:
+
+- `bool flag[2]` — indicates whether a process *wants* to enter its critical section.
+- `int turn` — indicates whose *turn* it is to enter if both want in simultaneously.
+
+```c
+// Process i (j = 1 - i)
+flag[i] = true;        // I want to enter
+turn = j;              // Politely yield to the other process first
+while (flag[j] && turn == j) {
+    // Wait until j finishes or yields turn back
+}
+/* --- Critical Section --- */
+flag[i] = false;       // I am done
+```
+
+**Textbook Caveat:** On modern CPUs with out-of-order execution and store buffers, Peterson's algorithm can fail unless memory barriers (`atomic_thread_fence`) enforce ordering—which is why real OSs use hardware atomic instructions.
+
+## Preemptive vs. Non-Preemptive Kernels
+
+- **Non-preemptive kernel:** A thread executing in kernel mode cannot be preempted until it exits kernel mode, blocks, or yields. Naturally free of kernel-mode race conditions, but poor real-time latency.
+- **Preemptive kernel:** Threads can be preempted even while running inside kernel mode (Linux, Windows). Delivers much better responsiveness, *but* every shared kernel structure must be protected by locks or RCU.
+
 ## Key Takeaways
 
 - Race conditions happen when unsynchronized threads mutate shared state.

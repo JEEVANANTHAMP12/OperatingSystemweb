@@ -29,6 +29,35 @@ Endpoints for two-way communication, either locally (Unix domain sockets) or ove
 
 Asynchronous notifications sent to a process to report events like `SIGINT` (Ctrl+C) or `SIGKILL`.
 
+## Classic IPC Design Dimensions
+
+Textbook IPC systems (*Silberschatz*, Ch. 3) are characterized along three design axes:
+
+1. **Direct vs. Indirect Communication:**
+   - *Direct:* Processes name each other explicitly (`send(P, msg)` / `receive(Q, msg)`).
+   - *Indirect:* Messages flow through a **mailbox / message queue / port** (`send(A, msg)` / `receive(A, msg)`), decoupling producers and consumers.
+2. **Synchronous (Blocking) vs. Asynchronous (Non-Blocking):**
+   - *Blocking send:* Sender waits until the receiver accepts the message (**rendezvous** when both block).
+   - *Non-blocking send:* Sender drops the message in a buffer and continues immediately.
+3. **Buffering Capacity:**
+   - *Zero capacity:* No queue; sender must block until receiver is ready.
+   - *Bounded capacity:* Fixed-size buffer `N`; sender blocks only when full (e.g., Linux pipes default to `64 KB`).
+   - *Unbounded capacity:* Sender never blocks (risk of exhausting RAM under backpressure).
+
+## Real-World IPC Mechanisms in Linux
+
+| Mechanism | Typical Use Case | Persists After Exit? |
+| --- | --- | --- |
+| **Anonymous Pipe (`\|`)** | Shell pipelines (`cat log \| grep err`) | No |
+| **FIFO (`mkfifo`)** | Unrelated local processes streaming bytes | Filesystem node persists |
+| **POSIX Shared Memory (`shm_open` + `mmap`)** | Databases, browsers, zero-copy video frames | Until `shm_unlink()` |
+| **Unix Domain Socket (`AF_UNIX`)** | Docker daemon, PostgreSQL, Wayland | Socket path persists |
+| **TCP/UDP Socket (`AF_INET`)** | Microservices across machines | No |
+
+## Remote Procedure Calls (RPC)
+
+**RPC** abstracts network IPC to look like a local function call. A client-side **stub** marshals (serializes) arguments into bytes, sends them over a socket, and a server-side **stub** unmarshals them, invokes the real function, and returns the result. Frameworks like **gRPC** and **JSON-RPC** power modern distributed systems.
+
 ## Key Takeaways
 
 - Shared memory is fastest; message passing is safer and network-ready.

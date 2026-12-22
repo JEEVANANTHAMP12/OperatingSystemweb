@@ -21,6 +21,17 @@ For single-instance resources, the OS maintains a **wait-for graph** and checks 
 - **Process Termination**: Abort all deadlocked processes, or abort one at a time until the cycle breaks.
 - **Resource Preemption**: Temporarily take a resource away from one process and roll it back.
 
+## How Often Should Detection Run?
+
+Running cycle detection continuously wastes CPU; running it too rarely leaves users frozen with stalled throughput. Textbooks highlight two practical triggers:
+
+- **Periodic interval:** Run every `T` seconds (or when CPU utilization drops below a threshold while the ready/wait queue stays busy).
+- **On every resource wait:** Run immediately when a request blocks—precise, though higher overhead under heavy contention.
+
+## Checkpointing & Rollback Recovery
+
+Simply killing a process loses all its work. When aborting is unacceptable (e.g., databases or long scientific runs), systems use **checkpointing**—periodically saving consistent state snapshots so a preempted/deadlocked process can roll back to the latest safe checkpoint instead of restarting from scratch.
+
 ## Key Takeaways
 
 - Detection + recovery trades runtime overhead for higher resource utilization.

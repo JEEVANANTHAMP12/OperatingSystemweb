@@ -23,6 +23,19 @@ description: "Fixed vs dynamic partitioning, First/Best/Worst Fit, and fragmenta
 - **Internal Fragmentation**: Wasted space *inside* an allocated block.
 - **External Fragmentation**: Free memory scattered in small holes that can't satisfy a large request.
 
+## Buddy System Allocator (Linux Physical Frames)
+
+How does Linux allocate contiguous physical frames quickly without scanning huge free lists? With the **Buddy Allocator**:
+
+- Memory is split into power-of-two blocks (`4 KB`, `8 KB`, `16 KB`, ..., `4 MB`).
+- When a request arrives for `20 KB`, it rounds up to `32 KB`, splitting larger blocks in half repeatedly until an exact power-of-two block is available.
+- When two adjacent "buddy" blocks are both freed, they **coalesce** back into a single larger block in `O(1)` using bit-flip address arithmetic (`buddy_addr = addr ^ block_size`).
+
+## Compaction & Memory Coalescing
+
+- **Coalescing:** Merging two *adjacent* free holes immediately upon `free()` to prevent artificial fragmentation.
+- **Compaction:** Shuffling all allocated processes to one end of RAM so scattered holes combine into one giant contiguous block. Expensive because it copies gigabytes of memory and requires execution-time relocation.
+
 ## Key Takeaways
 
 - Contiguous allocation suffers from external fragmentation, which paging solves.

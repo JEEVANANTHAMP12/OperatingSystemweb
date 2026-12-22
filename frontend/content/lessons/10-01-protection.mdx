@@ -20,6 +20,19 @@ Ensures programs only access resources they are authorized to use, following the
 
 An **Access Matrix** maps domains (rows) × objects (columns) to permissions. **ACLs** store permitted users/roles per object.
 
+## ACLs vs. Capability Lists (Two Implementations of the Access Matrix)
+
+Storing a huge sparse Access Matrix directly wastes memory, so OSs slice it either by **column** or by **row**:
+
+| Approach | Slice of Matrix | Stored With | Revocation Ease | Example |
+| --- | --- | --- | --- | --- |
+| **ACL (Access Control List)** | Column | The **object** (file) | **Easy** (edit one file's list) | Unix `rwx`, POSIX ACLs, NTFS ACLs |
+| **Capability List** | Row | The **domain** (process) | Harder (must track unforgeable tokens) | File descriptors (`fd`), `seL4`, Linux capabilities (`CAP_NET_BIND_SERVICE`) |
+
+## Confused Deputy Problem
+
+A **confused deputy** happens when a privileged program (e.g., a `setuid` binary or backend service) is tricked by an unprivileged caller into misusing its own high privileges on the caller's behalf. Capability-based security and strict input/authorization checks prevent this class of bug.
+
 ## Key Takeaways
 
 - Least privilege limits the blast radius of bugs or compromises.
