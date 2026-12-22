@@ -22,12 +22,14 @@ import {
   Minus,
   MonitorSmartphone,
   Pencil,
+  Play,
   PlusCircle,
   RefreshCw,
   Star,
   SunMoon,
   Users,
   X,
+  Zap,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -712,22 +714,35 @@ export function BlobCastLanding() {
 
       {/* Hero Section */}
       <section className="flex w-full flex-none flex-col items-center gap-8 px-4 pb-10 pt-6 sm:px-8 lg:gap-10 lg:px-10 lg:pb-14 lg:pt-8">
-        <div className="flex w-full max-w-[1200px] flex-col items-start gap-8 lg:flex-row lg:gap-12">
-          <div className="flex w-full flex-col items-start gap-6 lg:sticky lg:top-[104px] lg:w-auto lg:min-w-0 lg:flex-1 lg:self-start lg:pt-12">
-            <h1 className="w-full font-['Gabarito',system-ui,sans-serif] text-[42px] font-bold leading-[46px] tracking-[-0.02em] text-[#1f2a24] sm:text-[54px] sm:leading-[58px] lg:text-[64px] lg:leading-[68px]">
-              How operating systems work
+        <div className="flex w-full max-w-[1200px] flex-col items-start gap-8 lg:flex-row lg:items-center lg:gap-12">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+            className="flex w-full flex-col items-start gap-5 lg:w-auto lg:min-w-0 lg:flex-1 lg:pt-2"
+          >
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-solid border-[#d6e6d9] bg-white/90 px-3.5 py-1.5 font-['Figtree',system-ui,sans-serif] text-[13px] font-semibold text-[#1e7a47] shadow-xs">
+              <Zap className="size-3.5 text-[#2fa866]" aria-hidden="true" />
+              <span>Interactive Learning</span>
+            </span>
+
+            <h1 className="w-full font-['Gabarito',system-ui,sans-serif] text-[42px] font-bold leading-[1.06] tracking-[-0.025em] text-[#1f2a24] sm:text-[54px] lg:text-[62px]">
+              How operating{" "}
+              <span className="text-[#2fa866]">systems</span> work
             </h1>
-            <p className="w-full font-['Figtree',system-ui,sans-serif] text-[17px] leading-[27px] text-[#3d4a42] lg:text-[19px] lg:leading-[30px]">
+
+            <p className="w-full max-w-[460px] font-['Figtree',system-ui,sans-serif] text-[17px] leading-[27px] text-[#3d4a42] lg:text-[18.5px] lg:leading-[29px]">
               Short lessons you read at your own pace, each with a diagram of
               the system at work, a few lines of real C and a quick check at the
               end.
             </p>
+
             <div className="flex w-full flex-col items-stretch gap-3 pt-1 sm:w-auto sm:flex-row sm:items-center">
               <Link
                 to="/register"
                 className="flex h-12 flex-none items-center justify-center gap-2 rounded-full bg-[#2fa866] px-7 font-['Figtree',system-ui,sans-serif] text-[16px] font-bold leading-[20px] text-[#0b2414] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#35b871] hover:shadow-lg"
               >
-                <BookOpen className="size-[18px]" aria-hidden="true" />
+                <Play className="size-[17px] fill-current" aria-hidden="true" />
                 <span>Start reading</span>
               </Link>
               <Link
@@ -738,10 +753,35 @@ export function BlobCastLanding() {
                 <span>Save to library</span>
               </Link>
             </div>
-          </div>
+
+            {/* Big Animated Nano Banana Cat Reader Mascot */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 14 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ duration: 0.65, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
+              className="mt-2 flex w-full justify-center lg:justify-start"
+            >
+              <motion.img
+                src="/hero-cat-reader.jpg"
+                alt="OSLearn smiling black cat mascot reading an Operating Systems book"
+                animate={{ y: [0, -8, 0] }}
+                transition={{
+                  duration: 4.6,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }}
+                className="w-full max-w-[360px] rounded-[28px] object-contain mix-blend-multiply select-none lg:max-w-[430px]"
+              />
+            </motion.div>
+          </motion.div>
 
           {/* Interactive Lesson Preview Card */}
-          <div className="relative flex w-full flex-none flex-col items-start lg:mr-0 lg:w-[660px] xl:mr-[-24px] xl:w-[720px]">
+          <motion.div
+            initial={{ opacity: 0, y: 22 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+            className="relative flex w-full flex-none flex-col items-start lg:mr-0 lg:w-[620px] xl:mr-[-16px] xl:w-[660px]"
+          >
             <div className="flex w-full flex-col items-start rounded-[24px] border border-solid border-[#d6e6d9] bg-white shadow-[0px_30px_60px_-24px_rgba(31,42,36,0.28)] transition-all duration-500 hover:-translate-y-1">
               <div className="flex w-full flex-col items-start border-b border-solid border-[#e6efe8]">
                 <div className="flex w-full items-center gap-2.5 px-4 py-3.5 sm:gap-3 sm:px-5 lg:px-6">
@@ -915,7 +955,7 @@ export function BlobCastLanding() {
                 </div>
               </div>
             </div>
-          </div>
+          </motion.div>
         </div>
 
         {/* Metadata Strip */}
