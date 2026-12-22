@@ -1,16 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
 import {
   ArrowRight,
   Bookmark,
   BookOpen,
   Check,
   ChevronDown,
+  ChevronRight,
+  Code2,
   ExternalLink,
   FileText,
   GitFork,
+  Heart,
   Highlighter,
   History,
   Image,
+  Info,
   Languages,
   Mail,
   Menu,
@@ -1697,10 +1702,41 @@ export function BlobCastLanding() {
       </section>
 
       {/* Footer */}
-      <footer className="flex w-full flex-none flex-col items-center border-t border-solid border-[#d6e6d9] bg-white px-4 pb-8 pt-12 sm:px-8 lg:px-10 lg:pt-16">
-        <div className="flex w-full max-w-[1200px] flex-col items-start gap-10 lg:gap-12">
-          <div className="flex w-full flex-col items-start justify-between gap-10 lg:flex-row lg:gap-12">
-            <div className="flex max-w-[340px] flex-col items-start gap-4">
+      <footer className="relative flex w-full flex-none flex-col items-center overflow-hidden border-t border-solid border-[#d6e6d9] bg-white px-4 pb-10 pt-14 sm:px-8 lg:px-10 lg:pt-16">
+        {/* Soft pastel mint wave accents (top-left & bottom) */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 1440 120"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-x-0 top-0 h-16 w-full opacity-75"
+        >
+          <path
+            d="M0,0 L1440,0 L1440,34 C1220,76 1060,12 860,42 C640,76 420,16 190,54 C110,68 48,58 0,48 Z"
+            fill="#eef6ef"
+          />
+        </svg>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 1440 100"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-14 w-full opacity-90"
+        >
+          <path
+            d="M0,56 C220,18 430,86 690,58 C950,30 1190,82 1440,40 L1440,100 L0,100 Z"
+            fill="#eef6ef"
+          />
+        </svg>
+
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+          className="relative z-10 flex w-full max-w-[1200px] flex-col gap-10 lg:gap-12"
+        >
+          <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-8">
+            {/* Left Brand Column */}
+            <div className="flex max-w-[320px] flex-col items-start gap-4 lg:col-span-4">
               <BrandLogo size="lg" tone="light" />
               <p className="w-full font-['Figtree',system-ui,sans-serif] text-[15px] leading-[24px] text-[#3d4a42]">
                 Short, friendly lessons on how operating systems work. Read at
@@ -1711,126 +1747,180 @@ export function BlobCastLanding() {
                 href={GITHUB_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-2 rounded-full border-2 border-solid border-[#d6e6d9] bg-[#eef6ef] px-4 py-2 font-['Figtree',system-ui,sans-serif] text-[14px] font-bold text-[#1f2a24] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2fa866]"
+                className="group inline-flex items-center gap-2 rounded-full border-2 border-solid border-[#d6e6d9] bg-[#eef6ef] px-4 py-2 font-['Figtree',system-ui,sans-serif] text-[14px] font-bold text-[#1f2a24] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2fa866] hover:bg-[#e3f4e9] hover:shadow-sm"
               >
                 <GithubIcon className="size-4" />
                 <span>Star us on GitHub</span>
+                <ArrowRight
+                  className="size-3.5 text-[#1e7a47] transition-transform duration-200 group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
               </a>
             </div>
 
-            <div className="flex w-full flex-wrap items-start gap-x-12 gap-y-8 lg:w-auto lg:gap-16">
+            {/* Center Nano Banana Mascot Illustration */}
+            <div className="flex justify-center lg:col-span-3">
+              <motion.img
+                src="/footer-mascot.jpg"
+                alt="OSLearn smiling cat mascot coding on a laptop"
+                loading="lazy"
+                animate={{ y: [0, -6, 0] }}
+                transition={{
+                  duration: 4.2,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }}
+                className="w-full max-w-[185px] rounded-[20px] object-contain mix-blend-multiply select-none"
+              />
+            </div>
+
+            {/* Right 3 Navigation Columns */}
+            <div className="grid grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-3 lg:col-span-5">
+              {/* Read */}
               <div className="flex flex-col items-start gap-3">
-                <span className="font-['Gabarito',system-ui,sans-serif] text-[15px] font-bold leading-[20px] text-[#1f2a24]">
-                  Read
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="flex size-7 items-center justify-center rounded-lg bg-[#eef6ef] text-[#1e7a47]">
+                    <BookOpen className="size-4" aria-hidden="true" />
+                  </span>
+                  <span className="font-['Gabarito',system-ui,sans-serif] text-[15.5px] font-bold leading-[20px] text-[#1f2a24]">
+                    Read
+                  </span>
+                </div>
                 <button
                   type="button"
                   onClick={() => scrollToId("curriculum")}
-                  className="cursor-pointer font-['Figtree',system-ui,sans-serif] text-[15px] text-[#3d4a42] hover:text-[#1d7a47]"
+                  className="group inline-flex cursor-pointer items-center gap-1 font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
                 >
-                  Browse topics
+                  <span>Browse topics</span>
+                  <ChevronRight className="size-3.5 opacity-60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
                 </button>
                 <Link
                   to="/login"
-                  className="font-['Figtree',system-ui,sans-serif] text-[15px] text-[#3d4a42] hover:text-[#1d7a47]"
+                  className="group inline-flex items-center gap-1 font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
                 >
-                  My library
+                  <span>My library</span>
+                  <ChevronRight className="size-3.5 opacity-60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
                 </Link>
                 <button
                   type="button"
                   onClick={() => scrollToId("features")}
-                  className="cursor-pointer font-['Figtree',system-ui,sans-serif] text-[15px] text-[#3d4a42] hover:text-[#1d7a47]"
+                  className="group inline-flex cursor-pointer items-center gap-1 font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
                 >
-                  How reading works
+                  <span>How reading works</span>
+                  <ChevronRight className="size-3.5 opacity-60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   onClick={() => scrollToId("curriculum")}
-                  className="cursor-pointer font-['Figtree',system-ui,sans-serif] text-[15px] text-[#3d4a42] hover:text-[#1d7a47]"
+                  className="group inline-flex cursor-pointer items-center gap-1 font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
                 >
-                  What&apos;s inside
+                  <span>What&apos;s inside</span>
+                  <ChevronRight className="size-3.5 opacity-60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
                 </button>
               </div>
 
+              {/* Open source */}
               <div className="flex flex-col items-start gap-3">
-                <span className="font-['Gabarito',system-ui,sans-serif] text-[15px] font-bold leading-[20px] text-[#1f2a24]">
-                  Open source
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="flex size-7 items-center justify-center rounded-lg bg-[#eef6ef] text-[#1e7a47]">
+                    <Code2 className="size-4" aria-hidden="true" />
+                  </span>
+                  <span className="font-['Gabarito',system-ui,sans-serif] text-[15.5px] font-bold leading-[20px] text-[#1f2a24]">
+                    Open source
+                  </span>
+                </div>
                 <a
                   href={GITHUB_URL}
                   target="_blank"
                   rel="noreferrer"
-                  className="font-['Figtree',system-ui,sans-serif] text-[15px] text-[#3d4a42] hover:text-[#1d7a47]"
+                  className="group inline-flex items-center gap-1 font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
                 >
-                  GitHub repository
+                  <span>GitHub repository</span>
+                  <ChevronRight className="size-3.5 opacity-60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
                 </a>
                 <Link
                   to="/contributing"
-                  className="font-['Figtree',system-ui,sans-serif] text-[15px] text-[#3d4a42] hover:text-[#1d7a47]"
+                  className="group inline-flex items-center gap-1 font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
                 >
-                  Contributing guide
+                  <span>Contributing guide</span>
+                  <ChevronRight className="size-3.5 opacity-60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
                 </Link>
                 <a
                   href={`${GITHUB_URL}/issues`}
                   target="_blank"
                   rel="noreferrer"
-                  className="font-['Figtree',system-ui,sans-serif] text-[15px] text-[#3d4a42] hover:text-[#1d7a47]"
+                  className="group inline-flex items-center gap-1 font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
                 >
-                  Good first issues
+                  <span>Good first issues</span>
+                  <ChevronRight className="size-3.5 opacity-60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
                 </a>
                 <a
                   href={`${GITHUB_URL}/blob/main/CODE_OF_CONDUCT.md`}
                   target="_blank"
                   rel="noreferrer"
-                  className="font-['Figtree',system-ui,sans-serif] text-[15px] text-[#3d4a42] hover:text-[#1d7a47]"
+                  className="group inline-flex items-center gap-1 font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
                 >
-                  Code of conduct
+                  <span>Code of conduct</span>
+                  <ChevronRight className="size-3.5 opacity-60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
                 </a>
               </div>
 
+              {/* OSLearn */}
               <div className="flex flex-col items-start gap-3">
-                <span className="font-['Gabarito',system-ui,sans-serif] text-[15px] font-bold leading-[20px] text-[#1f2a24]">
-                  OSLearn
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="flex size-7 items-center justify-center rounded-lg bg-[#eef6ef] text-[#1e7a47]">
+                    <Info className="size-4" aria-hidden="true" />
+                  </span>
+                  <span className="font-['Gabarito',system-ui,sans-serif] text-[15.5px] font-bold leading-[20px] text-[#1f2a24]">
+                    OSLearn
+                  </span>
+                </div>
                 <button
                   type="button"
                   onClick={() => scrollToId("features")}
-                  className="cursor-pointer font-['Figtree',system-ui,sans-serif] text-[15px] text-[#3d4a42] hover:text-[#1d7a47]"
+                  className="group inline-flex cursor-pointer items-center gap-1 font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
                 >
-                  About us
+                  <span>About us</span>
+                  <ChevronRight className="size-3.5 opacity-60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   onClick={() => scrollToId("faq")}
-                  className="cursor-pointer font-['Figtree',system-ui,sans-serif] text-[15px] text-[#3d4a42] hover:text-[#1d7a47]"
+                  className="group inline-flex cursor-pointer items-center gap-1 font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
                 >
-                  Help center
+                  <span>Help center</span>
+                  <ChevronRight className="size-3.5 opacity-60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
                 </button>
                 <a
                   href={`${GITHUB_URL}/issues`}
                   target="_blank"
                   rel="noreferrer"
-                  className="font-['Figtree',system-ui,sans-serif] text-[15px] text-[#3d4a42] hover:text-[#1d7a47]"
+                  className="group inline-flex items-center gap-1 font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
                 >
-                  Contact
+                  <span>Contact</span>
+                  <ChevronRight className="size-3.5 opacity-60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
                 </a>
                 <Link
                   to="/register"
-                  className="font-['Figtree',system-ui,sans-serif] text-[15px] text-[#3d4a42] hover:text-[#1d7a47]"
+                  className="group inline-flex items-center gap-1 font-['Figtree',system-ui,sans-serif] text-[14.5px] text-[#3d4a42] transition-colors hover:text-[#1e7a47]"
                 >
-                  Get started
+                  <span>Get started</span>
+                  <ChevronRight className="size-3.5 opacity-60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
                 </Link>
               </div>
             </div>
           </div>
 
-          <div className="flex w-full flex-col items-start justify-between gap-3 border-t border-solid border-[#e6efe8] pt-6 sm:flex-row sm:items-center">
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 font-['Figtree',system-ui,sans-serif] text-[14px] text-[#5b6b61]">
+          {/* Bottom Bar */}
+          <div className="flex w-full flex-col items-start justify-between gap-3 border-t border-solid border-[#d6e6d9]/80 pt-6 sm:flex-row sm:items-center">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 font-['Figtree',system-ui,sans-serif] text-[14px] text-[#5b6b62]">
               <span>© 2026 OSLearn</span>
-              <Link to="/privacy" className="hover:text-[#1f2a24]">
+              <span aria-hidden="true" className="h-3.5 w-px bg-[#d6e6d9]" />
+              <Link to="/privacy" className="transition-colors hover:text-[#1f2a24]">
                 Privacy
               </Link>
-              <Link to="/cookies" className="hover:text-[#1f2a24]">
+              <span aria-hidden="true" className="h-3.5 w-px bg-[#d6e6d9]" />
+              <Link to="/cookies" className="transition-colors hover:text-[#1f2a24]">
                 Cookies
               </Link>
             </div>
@@ -1846,12 +1936,20 @@ export function BlobCastLanding() {
                 <ellipse cx="46.9" cy="9.4" rx="1.1" ry="1.1" fill="#1f2a24" />
                 <ellipse cx="51.1" cy="9.4" rx="1.1" ry="1.1" fill="#1f2a24" />
               </svg>
-              <span className="font-['Figtree',system-ui,sans-serif] text-[14px] text-[#5b6b61]">
+              <span className="font-['Figtree',system-ui,sans-serif] text-[14px] text-[#5b6b62]">
                 Made for anyone who has ever got lost in a page table.
               </span>
+              <motion.span
+                aria-hidden="true"
+                animate={{ scale: [1, 1.18, 1] }}
+                transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+                className="inline-flex text-[#2fa866]"
+              >
+                <Heart className="size-4" />
+              </motion.span>
             </div>
           </div>
-        </div>
+        </motion.div>
       </footer>
     </div>
   );

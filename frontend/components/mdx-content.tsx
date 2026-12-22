@@ -124,6 +124,7 @@ export const mdxComponents: Components = {
   pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 function CodeBlock({ children }: { children?: React.ReactNode }) {
   const preRef = useRef<HTMLPreElement | null>(null);
   const [copied, setCopied] = useState(false);
