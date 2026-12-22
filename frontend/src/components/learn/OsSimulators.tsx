@@ -1,0 +1,647 @@
+import { useMemo, useState } from "react";
+import { Cpu, HardDrive, Layers, RotateCcw } from "lucide-react";
+
+import { cn } from "@/lib/utils";
+
+/* -------------------------------------------------------------------------- */
+/* 1. CPU Scheduling Simulator (FCFS / SJF / Round Robin)                     */
+/* -------------------------------------------------------------------------- */
+
+type ProcInput = { id: string; arrival: number; burst: number; color: string };
+type GanttSlot = { id: string; start: number; end: number; color: string };
+
+const DEFAULT_PROCS: ProcInput[] = [
+  { id: "P1", arrival: 0, burst: 5, color: "#58cc02" },
+  { id: "P2", arrival: 1, burst: 3, color: "#38bdf8" },
+  { id: "P3", arrival: 2, burst: 6, color: "#f59e0b" },
+  { id: "P4", arrival: 3, burst: 2, color: "#a78bfa" },
+];
+
+function runCpuSchedule(
+  procs: ProcInput[],
+  algo: "FCFS" | "SJF" | "RR",
+  quantum: number,
+) {
+  const slots: GanttSlot[] = [];
+  const remaining = new Map(procs.map((p) => [p.id, p.burst]));
+  const firstStart = new Map<string, number>();
+  const completion = new Map<string, number>();
+  const sorted = [...procs].sort((a, b) => a.arrival - b.arrival);
+
+  if (algo === "FCFS") {
+    let t = 0;
+    for (const p of sorted) {
+      if (t < p.arrival) t = p.arrival;
+      firstStart.set(p.id, t);
+      slots.push({ id: p.id, start: t, end: t + p.burst, color: p.color });
+      t += p.burst;
+      completion.set(p.id, t);
+    }
+  } else if (algo === "SJF") {
+    const done = new Set<string>();
+    let t = 0;
+    while (done.size < sorted.length) {
+      const ready = sorted.filter((p) => !done.has(p.id) && p.arrival <= t);
+      if (ready.length === 0) {
+        t = sorted.find((p) => !done.has(p.id))!.arrival;
+        continue;
+      }
+      ready.sort((a, b) => a.burst - b.burst || a.arrival - b.arrival);
+      const next = ready[0];
+      firstStart.set(next.id, t);
+      slots.push({ id: next.id, start: t, end: t + next.burst, color: next.color });
+      t += next.burst;
+      completion.set(next.id, t);
+      done.add(next.id);
+    }
+  } else {
+    const q = Math.max(1, quantum);
+    let t = 0;
+    let idx = 0;
+    const queue: ProcInput[] = [];
+    while (idx < sorted.length && sorted[idx].arrival <= t) {
+      queue.push(sorted[idx++]);
+    }
+    while (queue.length > 0 || idx < sorted.length) {
+      if (queue.length === 0) {
+        t = sorted[idx].arrival;
+        while (idx < sorted.length && sorted[idx].arrival <= t) {
+          queue.push(sorted[idx++]);
+        }
+      }
+      const p = queue.shift()!;
+      if (!firstStart.has(p.id)) firstStart.set(p.id, t);
+      const rem = remaining.get(p.id) ?? 0;
+      const slice = Math.min(rem, q);
+      slots.push({ id: p.id, start: t, end: t + slice, color: p.color });
+      t += slice;
+      remaining.set(p.id, rem - slice);
+      while (idx < sorted.length && sorted[idx].arrival <= t) {
+        queue.push(sorted[idx++]);
+      }
+      if (rem - slice > 0) queue.push(p);
+      else completion.set(p.id, t);
+    }
+  }
+
+  const totalTime = slots.length > 0 ? slots[slots.length - 1].end : 1;
+  const rows = procs.map((p) => {
+    const ct = completion.get(p.id) ?? 0;
+    const tat = ct - p.arrival;
+    const wt = tat - p.burst;
+    const rt = (firstStart.get(p.id) ?? p.arrival) - p.arrival;
+    return { ...p, ct, tat, wt, rt };
+  });
+
+  const avgTat = rows.reduce((s, r) => s + r.tat, 0) / rows.length;
+  const avgWt = rows.reduce((s, r) => s + r.wt, 0) / rows.length;
+  const avgRt = rows.reduce((s, r) => s + r.rt, 0) / rows.length;
+
+  return { slots, totalTime, rows, avgTat, avgWt, avgRt };
+}
+
+export function CpuSchedulerSim() {
+  const [algo, setAlgo] = useState<"FCFS" | "SJF" | "RR">("RR");
+  const [quantum, setQuantum] = useState(2);
+
+  const result = useMemo(
+    () => runCpuSchedule(DEFAULT_PROCS, algo, quantum),
+    [algo, quantum],
+  );
+
+  return (
+    <section className="rounded-[16px] border border-[#e5e7eb] bg-white p-5 dark:border-border dark:bg-card sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="flex items-center gap-1.5 font-mono text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#3c8c02] dark:text-[#74eb1f]">
+            <Cpu className="size-3.5" />
+            Interactive Simulator
+          </p>
+          <h3 className="mt-0.5 text-[18px] font-extrabold text-[#1f2430] dark:text-foreground">
+            CPU Scheduling Gantt Chart
+          </h3>
+        </div>
+        <div className="flex items-center gap-1.5 rounded-xl bg-[#f1f5f9] p-1 dark:bg-muted">
+          {(["FCFS", "SJF", "RR"] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => setAlgo(mode)}
+              className={cn(
+                "cursor-pointer rounded-lg px-3 py-1.5 text-[12px] font-extrabold transition-colors",
+                algo === mode
+                  ? "bg-[#58cc02] text-[#123000]"
+                  : "text-[#4b5263] hover:text-[#1f2430] dark:text-muted-foreground dark:hover:text-foreground",
+              )}
+            >
+              {mode === "RR" ? "Round Robin" : mode}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {algo === "RR" ? (
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-[#f6f7f9] px-4 py-2.5 dark:bg-secondary/50">
+          <label
+            htmlFor="rr-quantum"
+            className="text-[13px] font-extrabold text-[#1f2430] dark:text-foreground"
+          >
+            Time quantum `q`:{" "}
+            <span className="font-mono text-[#3c8c02] dark:text-[#74eb1f]">
+              {quantum} ms
+            </span>
+          </label>
+          <input
+            id="rr-quantum"
+            type="range"
+            min={1}
+            max={6}
+            value={quantum}
+            onChange={(e) => setQuantum(Number(e.target.value))}
+            className="h-2 flex-1 max-w-[220px] accent-[#58cc02]"
+          />
+        </div>
+      ) : null}
+
+      {/* Gantt Chart */}
+      <div className="mt-5 overflow-x-auto">
+        <div className="min-w-[480px]">
+          <div className="flex h-12 w-full overflow-hidden rounded-xl border border-[#e5e7eb] dark:border-border">
+            {result.slots.map((slot, i) => {
+              const widthPct = ((slot.end - slot.start) / result.totalTime) * 100;
+              return (
+                <div
+                  key={`${slot.id}-${slot.start}-${i}`}
+                  style={{ width: `${widthPct}%`, backgroundColor: slot.color }}
+                  title={`${slot.id}: ${slot.start} → ${slot.end} ms`}
+                  className="flex flex-col items-center justify-center border-r border-black/15 text-[#0f172a] last:border-r-0"
+                >
+                  <span className="font-mono text-[12px] font-extrabold leading-none">
+                    {slot.id}
+                  </span>
+                  <span className="mt-0.5 font-mono text-[9.5px] font-bold opacity-80">
+                    {slot.end - slot.start}ms
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-1.5 flex w-full justify-between font-mono text-[11px] font-semibold text-muted-foreground">
+            <span>0 ms</span>
+            <span>{Math.round(result.totalTime / 2)} ms</span>
+            <span>{result.totalTime} ms</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Metrics summary */}
+      <div className="mt-4 grid grid-cols-3 gap-2.5">
+        {[
+          { label: "Avg Turnaround", value: `${result.avgTat.toFixed(2)} ms` },
+          { label: "Avg Waiting", value: `${result.avgWt.toFixed(2)} ms` },
+          { label: "Avg Response", value: `${result.avgRt.toFixed(2)} ms` },
+        ].map((m) => (
+          <div
+            key={m.label}
+            className="rounded-xl border border-[#e5e7eb] bg-[#f8fafc] p-3 text-center dark:border-border dark:bg-secondary/40"
+          >
+            <p className="text-[11px] font-bold text-muted-foreground">{m.label}</p>
+            <p className="mt-0.5 font-mono text-[15px] font-extrabold text-[#1f2430] tabular-nums dark:text-foreground">
+              {m.value}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      {/* Per-process table */}
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full text-left text-[12.5px]">
+          <thead>
+            <tr className="border-b border-[#e5e7eb] font-mono text-[11px] text-muted-foreground dark:border-border">
+              <th className="py-2 pr-3">Process</th>
+              <th className="py-2 pr-3">Arrival</th>
+              <th className="py-2 pr-3">Burst</th>
+              <th className="py-2 pr-3">CT</th>
+              <th className="py-2 pr-3">TAT</th>
+              <th className="py-2 pr-3">WT</th>
+              <th className="py-2">RT</th>
+            </tr>
+          </thead>
+          <tbody className="font-mono font-semibold tabular-nums">
+            {result.rows.map((r) => (
+              <tr
+                key={r.id}
+                className="border-b border-[#e5e7eb]/60 last:border-b-0 dark:border-border/60"
+              >
+                <td className="py-2 pr-3">
+                  <span className="inline-flex items-center gap-1.5 font-extrabold">
+                    <span
+                      className="size-2.5 rounded-full"
+                      style={{ backgroundColor: r.color }}
+                    />
+                    {r.id}
+                  </span>
+                </td>
+                <td className="py-2 pr-3">{r.arrival}</td>
+                <td className="py-2 pr-3">{r.burst}</td>
+                <td className="py-2 pr-3">{r.ct}</td>
+                <td className="py-2 pr-3">{r.tat}</td>
+                <td className="py-2 pr-3">{r.wt}</td>
+                <td className="py-2">{r.rt}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 2. Page Replacement Visualizer (FIFO / LRU / Optimal)                      */
+/* -------------------------------------------------------------------------- */
+
+function simulatePaging(
+  refs: number[],
+  capacity: number,
+  algo: "FIFO" | "LRU" | "OPT",
+) {
+  const frames: number[] = [];
+  const lastUsed = new Map<number, number>();
+  let fifoIdx = 0;
+  let faults = 0;
+  let hits = 0;
+
+  const steps = refs.map((page, i) => {
+    const isHit = frames.includes(page);
+    if (isHit) {
+      hits++;
+    } else {
+      faults++;
+      if (frames.length < capacity) {
+        frames.push(page);
+      } else if (algo === "FIFO") {
+        frames[fifoIdx] = page;
+        fifoIdx = (fifoIdx + 1) % capacity;
+      } else if (algo === "LRU") {
+        let victimIdx = 0;
+        let oldest = Infinity;
+        for (let f = 0; f < frames.length; f++) {
+          const usedAt = lastUsed.get(frames[f]) ?? -1;
+          if (usedAt < oldest) {
+            oldest = usedAt;
+            victimIdx = f;
+          }
+        }
+        frames[victimIdx] = page;
+      } else {
+        let victimIdx = 0;
+        let farthest = -1;
+        for (let f = 0; f < frames.length; f++) {
+          const nextUse = refs.slice(i + 1).indexOf(frames[f]);
+          if (nextUse === -1) {
+            victimIdx = f;
+            break;
+          }
+          if (nextUse > farthest) {
+            farthest = nextUse;
+            victimIdx = f;
+          }
+        }
+        frames[victimIdx] = page;
+      }
+    }
+    lastUsed.set(page, i);
+    return {
+      page,
+      isHit,
+      snapshot: Array.from({ length: capacity }, (_, k) =>
+        k < frames.length ? frames[k] : null,
+      ),
+    };
+  });
+
+  return { steps, faults, hits };
+}
+
+export function PageReplacementSim() {
+  const [algo, setAlgo] = useState<"FIFO" | "LRU" | "OPT">("LRU");
+  const [frameCount, setFrameCount] = useState(3);
+  const [rawRefs, setRawRefs] = useState("1, 2, 3, 4, 1, 2, 5, 1, 2, 3");
+
+  const refs = useMemo(
+    () =>
+      rawRefs
+        .split(/[\s,]+/)
+        .map((s) => Number.parseInt(s, 10))
+        .filter((n) => Number.isFinite(n) && n >= 0)
+        .slice(0, 16),
+    [rawRefs],
+  );
+
+  const sim = useMemo(
+    () => simulatePaging(refs.length ? refs : [1, 2, 3], frameCount, algo),
+    [refs, frameCount, algo],
+  );
+
+  const total = sim.steps.length;
+  const hitRate = total > 0 ? Math.round((sim.hits / total) * 100) : 0;
+
+  return (
+    <section className="rounded-[16px] border border-[#e5e7eb] bg-white p-5 dark:border-border dark:bg-card sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="flex items-center gap-1.5 font-mono text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#3c8c02] dark:text-[#74eb1f]">
+            <Layers className="size-3.5" />
+            Interactive Simulator
+          </p>
+          <h3 className="mt-0.5 text-[18px] font-extrabold text-[#1f2430] dark:text-foreground">
+            Page Replacement Visualizer
+          </h3>
+        </div>
+        <div className="flex items-center gap-1.5 rounded-xl bg-[#f1f5f9] p-1 dark:bg-muted">
+          {(["FIFO", "LRU", "OPT"] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => setAlgo(mode)}
+              className={cn(
+                "cursor-pointer rounded-lg px-3 py-1.5 text-[12px] font-extrabold transition-colors",
+                algo === mode
+                  ? "bg-[#58cc02] text-[#123000]"
+                  : "text-[#4b5263] hover:text-[#1f2430] dark:text-muted-foreground dark:hover:text-foreground",
+              )}
+            >
+              {mode === "OPT" ? "Optimal" : mode}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <input
+          type="text"
+          value={rawRefs}
+          onChange={(e) => setRawRefs(e.target.value)}
+          aria-label="Page reference string"
+          className="h-10 min-w-[200px] flex-1 rounded-xl border border-[#e5e7eb] bg-[#f6f7f9] px-3 font-mono text-[13px] font-semibold outline-none focus:border-[#58cc02] dark:border-border dark:bg-secondary/50 dark:text-foreground"
+        />
+        <label className="flex items-center gap-2 text-[13px] font-bold">
+          <span>Frames:</span>
+          <select
+            value={frameCount}
+            onChange={(e) => setFrameCount(Number(e.target.value))}
+            className="h-10 rounded-xl border border-[#e5e7eb] bg-[#f6f7f9] px-2.5 font-mono text-[13px] font-extrabold dark:border-border dark:bg-secondary/50 dark:text-foreground"
+          >
+            {[2, 3, 4, 5].map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          onClick={() => setRawRefs("1, 2, 3, 4, 1, 2, 5, 1, 2, 3")}
+          aria-label="Reset reference string"
+          className="inline-flex size-10 cursor-pointer items-center justify-center rounded-xl border border-[#e5e7eb] bg-white text-muted-foreground hover:text-foreground dark:border-border dark:bg-secondary"
+        >
+          <RotateCcw className="size-4" />
+        </button>
+      </div>
+
+      <div className="mt-4 overflow-x-auto">
+        <div className="flex min-w-max gap-1.5 pb-1">
+          {sim.steps.map((st, idx) => (
+            <div
+              key={`${st.page}-${idx}`}
+              className="flex w-11 flex-col items-center gap-1"
+            >
+              <span className="font-mono text-[12px] font-extrabold text-[#1f2430] dark:text-foreground">
+                {st.page}
+              </span>
+              <div
+                className={cn(
+                  "flex w-full flex-col overflow-hidden rounded-lg border",
+                  st.isHit
+                    ? "border-emerald-400/60 bg-emerald-50/70 dark:bg-emerald-500/10"
+                    : "border-rose-400/60 bg-rose-50/70 dark:bg-rose-500/10",
+                )}
+              >
+                {st.snapshot.map((val, r) => (
+                  <span
+                    key={r}
+                    className="flex h-7 items-center justify-center border-b border-black/10 font-mono text-[11.5px] font-bold last:border-b-0 dark:border-white/10"
+                  >
+                    {val === null ? "–" : val}
+                  </span>
+                ))}
+              </div>
+              <span
+                className={cn(
+                  "font-mono text-[9.5px] font-extrabold uppercase",
+                  st.isHit
+                    ? "text-emerald-700 dark:text-emerald-400"
+                    : "text-rose-700 dark:text-rose-400",
+                )}
+              >
+                {st.isHit ? "HIT" : "FLT"}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-4 grid grid-cols-3 gap-2.5">
+        <div className="rounded-xl border border-[#e5e7eb] bg-[#f8fafc] p-3 text-center dark:border-border dark:bg-secondary/40">
+          <p className="text-[11px] font-bold text-muted-foreground">Page Faults</p>
+          <p className="mt-0.5 font-mono text-[15px] font-extrabold text-rose-600 dark:text-rose-400">
+            {sim.faults}
+          </p>
+        </div>
+        <div className="rounded-xl border border-[#e5e7eb] bg-[#f8fafc] p-3 text-center dark:border-border dark:bg-secondary/40">
+          <p className="text-[11px] font-bold text-muted-foreground">Page Hits</p>
+          <p className="mt-0.5 font-mono text-[15px] font-extrabold text-emerald-600 dark:text-emerald-400">
+            {sim.hits}
+          </p>
+        </div>
+        <div className="rounded-xl border border-[#e5e7eb] bg-[#f8fafc] p-3 text-center dark:border-border dark:bg-secondary/40">
+          <p className="text-[11px] font-bold text-muted-foreground">Hit Rate</p>
+          <p className="mt-0.5 font-mono text-[15px] font-extrabold text-[#1f2430] dark:text-foreground">
+            {hitRate}%
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 3. Disk Scheduling Visualizer (FCFS / SSTF / SCAN / LOOK)                  */
+/* -------------------------------------------------------------------------- */
+
+function simulateDisk(
+  requests: number[],
+  start: number,
+  algo: "FCFS" | "SSTF" | "SCAN" | "LOOK",
+) {
+  const order: number[] = [start];
+  if (algo === "FCFS") {
+    order.push(...requests);
+  } else if (algo === "SSTF") {
+    const left = [...requests];
+    let head = start;
+    while (left.length > 0) {
+      let best = 0;
+      for (let i = 1; i < left.length; i++) {
+        if (Math.abs(left[i] - head) < Math.abs(left[best] - head)) best = i;
+      }
+      head = left.splice(best, 1)[0];
+      order.push(head);
+    }
+  } else {
+    const up = requests.filter((r) => r >= start).sort((a, b) => a - b);
+    const down = requests.filter((r) => r < start).sort((a, b) => b - a);
+    order.push(...up);
+    if (algo === "SCAN" && down.length > 0) order.push(199);
+    order.push(...down);
+  }
+
+  let movement = 0;
+  for (let i = 1; i < order.length; i++) {
+    movement += Math.abs(order[i] - order[i - 1]);
+  }
+  return { order, movement };
+}
+
+const DISK_REQUESTS = [98, 183, 37, 122, 14, 124, 65, 67];
+
+export function DiskSchedulerSim() {
+  const [algo, setAlgo] = useState<"FCFS" | "SSTF" | "SCAN" | "LOOK">("SSTF");
+  const [head, setHead] = useState(53);
+
+  const sim = useMemo(
+    () => simulateDisk(DISK_REQUESTS, head, algo),
+    [head, algo],
+  );
+
+  const w = 520;
+  const h = 150;
+  const pts = sim.order.map((track, idx) => ({
+    x: 20 + (track / 199) * (w - 40),
+    y: 22 + (idx / Math.max(1, sim.order.length - 1)) * (h - 38),
+    track,
+  }));
+
+  return (
+    <section className="rounded-[16px] border border-[#e5e7eb] bg-white p-5 dark:border-border dark:bg-card sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="flex items-center gap-1.5 font-mono text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#3c8c02] dark:text-[#74eb1f]">
+            <HardDrive className="size-3.5" />
+            Interactive Simulator
+          </p>
+          <h3 className="mt-0.5 text-[18px] font-extrabold text-[#1f2430] dark:text-foreground">
+            Disk Arm Seek Visualizer
+          </h3>
+        </div>
+        <div className="flex flex-wrap items-center gap-1 rounded-xl bg-[#f1f5f9] p-1 dark:bg-muted">
+          {(["FCFS", "SSTF", "SCAN", "LOOK"] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => setAlgo(mode)}
+              className={cn(
+                "cursor-pointer rounded-lg px-2.5 py-1.5 text-[12px] font-extrabold transition-colors",
+                algo === mode
+                  ? "bg-[#58cc02] text-[#123000]"
+                  : "text-[#4b5263] hover:text-[#1f2430] dark:text-muted-foreground dark:hover:text-foreground",
+              )}
+            >
+              {mode}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#f6f7f9] px-4 py-2.5 dark:bg-secondary/50">
+        <label
+          htmlFor="disk-head"
+          className="flex items-center gap-2 text-[13px] font-extrabold"
+        >
+          Head start: <span className="font-mono text-[#3c8c02] dark:text-[#74eb1f]">{head}</span>
+        </label>
+        <input
+          id="disk-head"
+          type="range"
+          min={0}
+          max={199}
+          value={head}
+          onChange={(e) => setHead(Number(e.target.value))}
+          className="h-2 flex-1 max-w-[240px] accent-[#58cc02]"
+        />
+        <span className="rounded-full bg-[#eefbe3] px-3 py-1 font-mono text-[12px] font-extrabold text-[#2b6b00] dark:bg-[#58cc02]/15 dark:text-[#74eb1f]">
+          Total seek: {sim.movement} tracks
+        </span>
+      </div>
+
+      <div className="mt-4 overflow-x-auto rounded-xl border border-[#e5e7eb] bg-[#f8fafc] p-3 dark:border-border dark:bg-secondary/30">
+        <svg viewBox={`0 0 ${w} ${h}`} className="h-auto w-full min-w-[420px]">
+          <line x1={20} y1={14} x2={w - 20} y2={14} strokeWidth={1.5} className="stroke-slate-300 dark:stroke-slate-700" />
+          {[0, 50, 100, 150, 199].map((t) => (
+            <text
+              key={t}
+              x={20 + (t / 199) * (w - 40)}
+              y={10}
+              textAnchor="middle"
+              className="fill-slate-500 font-mono text-[9px] dark:fill-slate-400"
+            >
+              {t}
+            </text>
+          ))}
+          <polyline
+            fill="none"
+            stroke="#58cc02"
+            strokeWidth={2.5}
+            strokeLinejoin="round"
+            points={pts.map((p) => `${p.x},${p.y}`).join(" ")}
+          />
+          {pts.map((p, i) => (
+            <g key={`${p.track}-${i}`}>
+              <circle
+                cx={p.x}
+                cy={p.y}
+                r={i === 0 ? 5 : 3.5}
+                fill={i === 0 ? "#f59e0b" : "#58cc02"}
+              />
+              <text
+                x={p.x}
+                y={p.y + 13}
+                textAnchor="middle"
+                className="fill-slate-700 font-mono text-[8.5px] font-bold dark:fill-slate-300"
+              >
+                {p.track}
+              </text>
+            </g>
+          ))}
+        </svg>
+      </div>
+    </section>
+  );
+}
+
+export function LessonSimulator({ slug }: { slug: string }) {
+  if (slug === "scheduling-algorithms" || slug === "scheduling-criteria") {
+    return <CpuSchedulerSim />;
+  }
+  if (
+    slug === "page-replacement-algorithms" ||
+    slug === "intro-to-virtual-memory"
+  ) {
+    return <PageReplacementSim />;
+  }
+  if (slug === "disk-scheduling-algorithms" || slug === "disk-structure") {
+    return <DiskSchedulerSim />;
+  }
+  return null;
+}

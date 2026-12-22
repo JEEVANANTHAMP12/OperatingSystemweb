@@ -3,6 +3,7 @@ import {
   Check,
   Copy,
   Download,
+  ExternalLink,
   Printer,
   ShieldCheck,
   Sparkles,
@@ -588,6 +589,18 @@ export function CertificateShowcaseModal({
           </button>
 
           <div className="flex flex-wrap items-center gap-2">
+            {!isMaster ? (
+              <a
+                href={`/verify/${encodeURIComponent(certificate.certificateCode)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[12px] border border-white/20 bg-white/10 px-3.5 text-[13px] font-extrabold text-white transition-colors hover:bg-white/20"
+              >
+                <ExternalLink className="size-3.5" />
+                Verify
+              </a>
+            ) : null}
+
             <button
               type="button"
               onClick={() => window.print()}

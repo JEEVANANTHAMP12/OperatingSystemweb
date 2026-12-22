@@ -43,6 +43,7 @@ import {
   getLessonVideoId,
   withoutAsciiArt,
   withoutDiagramSection,
+  withoutHandsOnPractice,
   withoutVideoWalkthrough,
 } from "@/lib/lesson";
 import { rehypeCHighlight } from "@/lib/rehype-c-highlight";
@@ -55,7 +56,6 @@ import type {
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { calculateTotalXp } from "@/lib/xp";
-import { HandsOnPractice } from "@/src/components/learn/HandsOnPractice";
 import { LessonDiagram } from "@/src/components/learn/LessonDiagram";
 import { KeyTakeaways, LessonVideo } from "@/src/components/learn/LessonMedia";
 import { TakeNotes } from "@/src/components/learn/TakeNotes";
@@ -651,8 +651,10 @@ export function LearnPage() {
       ? withoutVideoWalkthrough(lesson.content)
       : lesson.content
     : "";
-  const readingContent = withoutAsciiArt(
-    diagramKey ? withoutDiagramSection(displayContent) : displayContent,
+  const readingContent = withoutHandsOnPractice(
+    withoutAsciiArt(
+      diagramKey ? withoutDiagramSection(displayContent) : displayContent,
+    ),
   );
   const takeaways = lesson
     ? getLessonTakeaways(readingContent, {
@@ -800,6 +802,12 @@ export function LearnPage() {
         </div>
 
         <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-2.5 md:ml-0">
+          <Link
+            to="/practice"
+            className="hidden h-9 items-center gap-1.5 rounded-[10px] border border-[#e5e7eb] bg-[#f6f7f9] px-3 text-[13px] font-extrabold text-[#1f2430] transition-colors hover:border-[#58cc02] hover:bg-[#eefbe3] hover:text-[#2b6b00] dark:border-border dark:bg-secondary/60 dark:text-foreground dark:hover:border-[#58cc02]/60 dark:hover:bg-[#58cc02]/15 dark:hover:text-[#74eb1f] sm:inline-flex"
+          >
+            Practice
+          </Link>
           <span
             title="Current streak"
             className="inline-flex items-center rounded-[12px] bg-[#fff4d6] px-3 py-1.5 font-['Nunito',system-ui,sans-serif] text-[15px] font-extrabold leading-[20px] text-[#8a5a00] tabular-nums dark:bg-amber-500/15 dark:text-amber-300"
@@ -1042,30 +1050,6 @@ export function LearnPage() {
                       </ReactMarkdown>
                     </div>
                   </section>
-
-                  {/* Interactive Hands-On Practice */}
-                  <HandsOnPractice
-                    lessonSlug={lesson.slug}
-                    accessToken={accessToken}
-                    onChallengeCompleted={() => {
-                      if (!accessToken) return;
-                      getDashboard(accessToken)
-                        .then((dash) => {
-                          const total = dash.stats.lessonsTotal;
-                          const done = dash.stats.lessonsCompleted;
-                          setServerSummary({
-                            lessonsCompleted: done,
-                            lessonsTotal: total,
-                            completionPct:
-                              total > 0 ? Math.round((done / total) * 100) : 0,
-                            xpEarned: dash.stats.xpEarned,
-                            streakDays: dash.stats.streakDays,
-                            challengesCompleted: dash.stats.challengesCompleted,
-                          });
-                        })
-                        .catch(() => {});
-                    }}
-                  />
 
                   {/* Notes */}
                   <TakeNotes

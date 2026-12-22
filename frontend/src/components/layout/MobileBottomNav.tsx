@@ -1,4 +1,4 @@
-import { BookOpen, User, type LucideIcon } from "lucide-react";
+import { BookOpen, FlaskConical, User, type LucideIcon } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 
 import { cn } from "@/lib/utils";
@@ -17,6 +17,12 @@ const DEFAULT_NAV_ITEMS: MobileNavItem[] = [
     icon: BookOpen,
     match: (pathname: string) =>
       pathname.startsWith("/learn") || pathname.startsWith("/challenge"),
+  },
+  {
+    to: "/practice",
+    label: "Practice",
+    icon: FlaskConical,
+    match: (pathname: string) => pathname.startsWith("/practice"),
   },
   {
     to: "/profile",
