@@ -1,7 +1,10 @@
 import { type Request, type Response } from "express";
 
 import type { CookieConsentInput } from "../schemas/privacy.schema";
-import type { CookieConsentService } from "../services/privacy.service";
+import type {
+  CookieConsentRecord,
+  CookieConsentService,
+} from "../services/privacy.service";
 import type { TokenVerifier } from "../services/token-verifier";
 
 export function privacyRoutes(
@@ -33,10 +36,22 @@ export function privacyRoutes(
           }
         }
 
-        const record = await cookieConsents.recordConsent(body, {
-          userId,
-          userEmail,
-        });
+        let record: CookieConsentRecord;
+        try {
+          record = await cookieConsents.recordConsent(body, {
+            userId,
+            userEmail,
+          });
+        } catch (error) {
+          res.locals.errorMessage =
+            error instanceof Error
+              ? error.message
+              : "Failed to persist cookie consent.";
+          res.status(503).json({
+            message: "Cookie consent could not be persisted.",
+          });
+          return;
+        }
 
         const cookieValue = encodeURIComponent(
           JSON.stringify({

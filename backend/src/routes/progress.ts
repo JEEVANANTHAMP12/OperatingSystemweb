@@ -5,6 +5,7 @@ import { ProgressService } from "../services/progress.service";
 import type { CertificationsService } from "../services/certifications.service";
 import type { BadgesService } from "../services/badges.service";
 import type { OnboardingEmailService } from "../services/email.service";
+import { ServiceRoleConfigurationError } from "../services/supabase.service";
 
 export function progressRoutes(
   progress: ProgressService,
@@ -88,6 +89,11 @@ export function progressRoutes(
           const message = error instanceof Error ? error.message : "";
           if (message === "Lesson not found.") {
             res.status(404).json({ message: "Lesson not found." });
+          } else if (error instanceof ServiceRoleConfigurationError) {
+            res.status(503).json({
+              message:
+                "Progress writes are unavailable until server-side database access is configured.",
+            });
           } else {
             res.locals.errorMessage = message || "Failed to update progress.";
             res.status(500).json({ message: "Failed to update progress." });

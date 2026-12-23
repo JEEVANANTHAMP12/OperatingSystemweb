@@ -21,6 +21,8 @@ import {
   verifyCertificateParamsSchema,
 } from "../schemas/challenges.schema";
 import { cookieConsentSchema } from "../schemas/privacy.schema";
+import { ServiceRoleConfigurationError } from "../services/supabase.service";
+import type { CookieConsentRecord } from "../services/privacy.service";
 import {
   lessonIdParamsSchema,
   setProgressSchema,
@@ -792,6 +794,15 @@ export function createWorkerApp(options?: {
         return c.json({ message: "Lesson not found." }, 404);
       }
       c.set("errorMessage", msg || "Failed to update progress.");
+      if (error instanceof ServiceRoleConfigurationError) {
+        return c.json(
+          {
+            message:
+              "Progress writes are unavailable until server-side database access is configured.",
+          },
+          503,
+        );
+      }
       return c.json({ message: "Failed to update progress." }, 500);
     }
   });
@@ -918,6 +929,15 @@ export function createWorkerApp(options?: {
         return c.json({ message: "Challenge not found." }, 404);
       }
       c.set("errorMessage", msg || "Failed to submit challenge attempt.");
+      if (error instanceof ServiceRoleConfigurationError) {
+        return c.json(
+          {
+            message:
+              "Challenge writes are unavailable until server-side database access is configured.",
+          },
+          503,
+        );
+      }
       return c.json({ message: "Failed to submit challenge attempt." }, 500);
     }
   });
@@ -1059,10 +1079,16 @@ export function createWorkerApp(options?: {
       }
     }
 
-    const record = await cookieConsents.recordConsent(validatedBody.data, {
-      userId,
-      userEmail,
-    });
+    let record: CookieConsentRecord;
+    try {
+      record = await cookieConsents.recordConsent(validatedBody.data, {
+        userId,
+        userEmail,
+      });
+    } catch (error) {
+      c.set("errorMessage", errorMessage(error, "Failed to persist cookie consent."));
+      return c.json({ message: "Cookie consent could not be persisted." }, 503);
+    }
 
     const url = new URL(c.req.url);
     const isSecure =
@@ -1285,21 +1311,23 @@ export function createWorkerApp(options?: {
 
       let sent = 0;
       let failed = 0;
+      let trackingFailed = 0;
       const errors: string[] = [];
 
       for (const target of targets) {
         try {
           if (body.mode === "pending_welcome") {
-            await onboardingEmails.sendWelcomeToUser({
+            const result = await onboardingEmails.sendWelcomeToUser({
               id: target.id,
               email: target.email!,
               fullName: target.fullName,
             });
+            if (!result.trackingSaved) trackingFailed += 1;
           } else if (
             body.mode === "pending_progress" ||
             body.mode === "all_progress"
           ) {
-            await onboardingEmails.sendProgressToUser({
+            const result = await onboardingEmails.sendProgressToUser({
               id: target.id,
               email: target.email!,
               fullName: target.fullName,
@@ -1308,6 +1336,7 @@ export function createWorkerApp(options?: {
               completedChallenges: target.completedChallenges,
               totalXp: target.totalXp,
             });
+            if (!result.trackingSaved) trackingFailed += 1;
           } else {
             await emailService.sendCustomEmail({
               to: target.email!,
@@ -1324,7 +1353,7 @@ export function createWorkerApp(options?: {
         }
       }
 
-      return c.json({ sent, failed, errors });
+      return c.json({ sent, failed, trackingFailed, errors });
     } catch (error) {
       const msg = errorMessage(error, "Failed to send emails.");
       c.set("errorMessage", msg);
@@ -1350,12 +1379,12 @@ export function createWorkerApp(options?: {
         return c.json({ message: "User email not found." }, 404);
       }
 
-      await onboardingEmails.sendWelcomeToUser({
+      const result = await onboardingEmails.sendWelcomeToUser({
         id: target.id,
         email: target.email,
         fullName: target.fullName,
       });
-      return c.json({ sent: true, to: target.email });
+      return c.json({ ...result, to: target.email });
     } catch (error) {
       const msg = errorMessage(error, "Failed to send welcome email.");
       c.set("errorMessage", msg);
@@ -1381,7 +1410,7 @@ export function createWorkerApp(options?: {
         return c.json({ message: "User email not found." }, 404);
       }
 
-      await onboardingEmails.sendProgressToUser({
+      const result = await onboardingEmails.sendProgressToUser({
         id: target.id,
         email: target.email,
         fullName: target.fullName,
@@ -1390,7 +1419,7 @@ export function createWorkerApp(options?: {
         completedChallenges: target.completedChallenges,
         totalXp: target.totalXp,
       });
-      return c.json({ sent: true, to: target.email });
+      return c.json({ ...result, to: target.email });
     } catch (error) {
       const msg = errorMessage(error, "Failed to send progress email.");
       c.set("errorMessage", msg);
@@ -1408,7 +1437,7 @@ export function createWorkerApp(options?: {
         "errorMessage",
         errorMessage(error, "Failed to load cookie consent records."),
       );
-      return c.json({ message: "Failed to load cookie consent records." }, 500);
+      return c.json({ message: "Failed to load cookie consent records." }, 503);
     }
   });
 

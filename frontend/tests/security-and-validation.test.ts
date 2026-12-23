@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import curriculumManifest from "../content/curriculum.json";
 import { getApiBaseUrl } from "../lib/api";
+import { hasCookieConsent } from "../lib/cookie-consent";
+import { getLocalCurriculumSummary } from "../lib/local-curriculum";
 import { checkPwnedPassword } from "../lib/pwned-password";
 import { safeRedirectPath } from "../lib/redirect";
 import { isHttpsUrl } from "../lib/url";
@@ -17,6 +19,22 @@ import {
 } from "../lib/xp";
 
 describe("Frontend security & validation", () => {
+  it("keeps optional cookie categories disabled until consent is saved", () => {
+    expect(hasCookieConsent("essential")).toBe(true);
+    expect(hasCookieConsent("preferences")).toBe(false);
+    expect(hasCookieConsent("analytics")).toBe(false);
+  });
+
+  it("derives displayed course totals from the complete local curriculum", () => {
+    const summary = getLocalCurriculumSummary();
+
+    expect(summary.moduleCount).toBe(13);
+    expect(summary.lessonCount).toBe(53);
+    expect(
+      summary.modules.reduce((total, module) => total + module.lessonCount, 0),
+    ).toBe(summary.lessonCount);
+  });
+
   it("sanitizes post-auth redirect paths against open redirects", () => {
     expect(safeRedirectPath("/learn/paging?tab=notes")).toBe(
       "/learn/paging?tab=notes",

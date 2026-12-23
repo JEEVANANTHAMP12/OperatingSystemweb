@@ -4,6 +4,7 @@ import { ChallengesService } from "../services/challenges.service";
 import { CertificationsService } from "../services/certifications.service";
 import { BadgesService } from "../services/badges.service";
 import type { OnboardingEmailService } from "../services/email.service";
+import { ServiceRoleConfigurationError } from "../services/supabase.service";
 
 export function challengeRoutes(
   challenges: ChallengesService,
@@ -71,6 +72,11 @@ export function challengeRoutes(
           const message = error instanceof Error ? error.message : "";
           if (message === "Challenge not found.") {
             res.status(404).json({ message: "Challenge not found." });
+          } else if (error instanceof ServiceRoleConfigurationError) {
+            res.status(503).json({
+              message:
+                "Challenge writes are unavailable until server-side database access is configured.",
+            });
           } else {
             res.status(500).json({ message: "Failed to load challenge." });
           }
@@ -136,6 +142,11 @@ export function challengeRoutes(
           const message = error instanceof Error ? error.message : "";
           if (message === "Challenge not found.") {
             res.status(404).json({ message: "Challenge not found." });
+          } else if (error instanceof ServiceRoleConfigurationError) {
+            res.status(503).json({
+              message:
+                "Challenge writes are unavailable until server-side database access is configured.",
+            });
           } else {
             res.locals.errorMessage =
               message || "Failed to submit challenge attempt.";

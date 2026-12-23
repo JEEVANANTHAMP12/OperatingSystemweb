@@ -15,6 +15,13 @@ export type SupabaseConfig = {
   supabaseServiceRoleKey?: string | null;
 };
 
+export class ServiceRoleConfigurationError extends Error {
+  constructor() {
+    super("Server-side Supabase writes require SUPABASE_SERVICE_ROLE_KEY.");
+    this.name = "ServiceRoleConfigurationError";
+  }
+}
+
 export class SupabaseService {
   private readonly publicClient: SupabaseClient | null;
   private readonly adminClient: SupabaseClient | null;
@@ -52,7 +59,7 @@ export class SupabaseService {
     }
     if (!this.adminClient && overrides.supabaseServiceRoleKey === undefined) {
       console.warn(
-        "Supabase admin access is not configured. Set SUPABASE_SERVICE_ROLE_KEY for curriculum mutations.",
+        "Supabase admin access is not configured. Set SUPABASE_SERVICE_ROLE_KEY for server-side writes.",
       );
     }
   }
@@ -76,9 +83,7 @@ export class SupabaseService {
 
   getAdminClient(): SupabaseClient {
     if (!this.adminClient) {
-      throw new Error(
-        "Supabase admin access is not configured. Set SUPABASE_SERVICE_ROLE_KEY.",
-      );
+      throw new ServiceRoleConfigurationError();
     }
     return this.adminClient;
   }

@@ -286,22 +286,24 @@ export function adminRoutes(
 
           let sent = 0;
           let failed = 0;
+          let trackingFailed = 0;
           const errors: string[] = [];
 
           for (const target of targets) {
             try {
               if (body.mode === "pending_welcome" && options.onboardingEmails) {
-                await options.onboardingEmails.sendWelcomeToUser({
+                const result = await options.onboardingEmails.sendWelcomeToUser({
                   id: target.id,
                   email: target.email!,
                   fullName: target.fullName,
                 });
+                if (!result.trackingSaved) trackingFailed += 1;
               } else if (
                 (body.mode === "pending_progress" ||
                   body.mode === "all_progress") &&
                 options.onboardingEmails
               ) {
-                await options.onboardingEmails.sendProgressToUser({
+                const result = await options.onboardingEmails.sendProgressToUser({
                   id: target.id,
                   email: target.email!,
                   fullName: target.fullName,
@@ -310,6 +312,7 @@ export function adminRoutes(
                   completedChallenges: target.completedChallenges,
                   totalXp: target.totalXp,
                 });
+                if (!result.trackingSaved) trackingFailed += 1;
               } else {
                 await options.emailService.sendCustomEmail({
                   to: target.email!,
@@ -326,7 +329,7 @@ export function adminRoutes(
             }
           }
 
-          res.json({ sent, failed, errors });
+          res.json({ sent, failed, trackingFailed, errors });
         } catch (error) {
           const msg = errorMessage(error, "Failed to send emails.");
           res.locals.errorMessage = msg;
@@ -358,13 +361,13 @@ export function adminRoutes(
             return;
           }
 
-          await options.onboardingEmails.sendWelcomeToUser({
+          const result = await options.onboardingEmails.sendWelcomeToUser({
             id: target.id,
             email: target.email,
             fullName: target.fullName,
           });
 
-          res.json({ sent: true, to: target.email });
+          res.json({ ...result, to: target.email });
         } catch (error) {
           const msg = errorMessage(error, "Failed to send welcome email.");
           res.locals.errorMessage = msg;
@@ -396,7 +399,7 @@ export function adminRoutes(
             return;
           }
 
-          await options.onboardingEmails.sendProgressToUser({
+          const result = await options.onboardingEmails.sendProgressToUser({
             id: target.id,
             email: target.email,
             fullName: target.fullName,
@@ -406,7 +409,7 @@ export function adminRoutes(
             totalXp: target.totalXp,
           });
 
-          res.json({ sent: true, to: target.email });
+          res.json({ ...result, to: target.email });
         } catch (error) {
           const msg = errorMessage(error, "Failed to send progress email.");
           res.locals.errorMessage = msg;
@@ -443,7 +446,7 @@ export function adminRoutes(
             "Failed to load cookie consent records.",
           );
           res
-            .status(500)
+            .status(503)
             .json({ message: "Failed to load cookie consent records." });
         }
       },

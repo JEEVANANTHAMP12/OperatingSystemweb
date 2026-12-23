@@ -91,6 +91,7 @@ export function classify(req: IncomingMessage, options: RateLimitOptions): Rule 
     path.startsWith("/api/auth/") ||
     path.startsWith("/api/presence/") ||
     path.startsWith("/api/admin/") ||
+    path.startsWith("/api/security/pwned-range/") ||
     path.startsWith("/api/certifications/verify/")
   ) {
     return { name: "auth", max: options.authMax };

@@ -44,10 +44,10 @@ export function CookiePolicyPage() {
     readCookieConsent(),
   );
   const [preferences, setPreferences] = useState(
-    () => readCookieConsent()?.preferences ?? true,
+    () => readCookieConsent()?.preferences ?? false,
   );
   const [analytics, setAnalytics] = useState(
-    () => readCookieConsent()?.analytics ?? true,
+    () => readCookieConsent()?.analytics ?? false,
   );
   const [saving, setSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);

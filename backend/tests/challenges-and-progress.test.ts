@@ -8,6 +8,8 @@ import { ChallengesService } from "../src/services/challenges.service";
 import { LessonsService } from "../src/services/lessons.service";
 import { ProgressService } from "../src/services/progress.service";
 import type { SupabaseService } from "../src/services/supabase.service";
+import { ServiceRoleConfigurationError } from "../src/services/supabase.service";
+import { INITIAL_CHALLENGES } from "../src/data/challenges.data";
 
 describe("Challenges & Progress hardening", () => {
   it("accumulates time_spent across repeat attempts without reverting completion", async () => {
@@ -70,6 +72,58 @@ describe("Challenges & Progress hardening", () => {
           true,
         ),
       /Lesson not found\./,
+    );
+  });
+
+  it("requires service-role access before writing database-backed challenge attempts", async () => {
+    const publicClient = {
+      from(table: string) {
+        if (table === "challenges") {
+          return {
+            select() {
+              return {
+                async order() {
+                  return {
+                    data: INITIAL_CHALLENGES.map(
+                      ({ solution: _solution, test_cases: _testCases, ...row }) =>
+                        row,
+                    ),
+                    error: null,
+                  };
+                },
+              };
+            },
+          };
+        }
+        return {
+          async select() {
+            return { data: [], error: null };
+          },
+        };
+      },
+    };
+    const supabase = {
+      isPublicConfigured: true,
+      isAdminConfigured: false,
+      getPublicClient: () => publicClient,
+      getAdminClient: () => {
+        throw new ServiceRoleConfigurationError();
+      },
+    } as unknown as SupabaseService;
+    const challenges = new ChallengesService(supabase);
+    const challenge = INITIAL_CHALLENGES[0];
+    assert.ok(challenge);
+
+    await assert.rejects(
+      () =>
+        challenges.submitAttempt({
+          userId: "user-1",
+          accessToken: "token-1",
+          challengeIdOrSlug: challenge.slug,
+          answer: challenge.solution ?? "",
+          timeSpent: 5,
+        }),
+      ServiceRoleConfigurationError,
     );
   });
 

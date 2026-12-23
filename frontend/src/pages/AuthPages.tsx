@@ -39,15 +39,17 @@ import {
 import { useAuth } from "@/lib/auth-context";
 import { safeRedirectPath } from "@/lib/redirect";
 import { cn } from "@/lib/utils";
+import { getLocalCurriculumSummary } from "@/lib/local-curriculum";
 
+const CURRICULUM = getLocalCurriculumSummary();
 const COURSE_HIGHLIGHTS = [
   {
     icon: BookOpen,
-    title: "13 modules",
+    title: `${CURRICULUM.moduleCount} modules`,
   },
   {
     icon: Terminal,
-    title: "53 lessons",
+    title: `${CURRICULUM.lessonCount} lessons`,
   },
   {
     icon: Award,
@@ -226,7 +228,7 @@ function MarketingAside({
             <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">A guided learning path</p>
             <p className="mt-1 text-sm font-semibold tracking-tight">From foundations to internals</p>
           </div>
-          <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] font-medium text-emerald-700 dark:text-emerald-300">10 MODULES</span>
+          <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] font-medium text-emerald-700 dark:text-emerald-300">{CURRICULUM.moduleCount} MODULES</span>
         </div>
 
         <div className="relative mt-5 space-y-2">

@@ -71,9 +71,7 @@ export class ProgressService {
       localLesson?.slug ?? lessonIdOrSlug.replace(/^lesson-/, ""),
     );
 
-    const writer = this.supabase.isAdminConfigured
-      ? this.supabase.getAdminClient()
-      : this.supabase.getUserClient(accessToken);
+    const writer = this.supabase.getAdminClient();
     const { data, error } = await writer
       .from("progress")
       .upsert(

@@ -39,18 +39,18 @@ export function CookieConsentBanner() {
     null,
   );
   const [preferences, setPreferences] = useState(
-    () => readCookieConsent()?.preferences ?? true,
+    () => readCookieConsent()?.preferences ?? false,
   );
   const [analytics, setAnalytics] = useState(
-    () => readCookieConsent()?.analytics ?? true,
+    () => readCookieConsent()?.analytics ?? false,
   );
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     const onOpen = () => {
       const current = readCookieConsent();
-      setPreferences(current?.preferences ?? true);
-      setAnalytics(current?.analytics ?? true);
+      setPreferences(current?.preferences ?? false);
+      setAnalytics(current?.analytics ?? false);
       setBannerOpen(false);
       setModalOpen(true);
     };

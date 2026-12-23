@@ -16,11 +16,16 @@ type ProfileRow = {
   progress_started_email_sent_at: string | null;
 };
 
-function createMockProfileSupabase(initial: ProfileRow): {
+function createMockProfileSupabase(
+  initial: ProfileRow,
+  options: { upsertError?: string } = {},
+): {
   supabase: SupabaseService;
   getProfile: () => ProfileRow;
+  upserts: Array<Record<string, unknown>>;
 } {
   const row: ProfileRow = { ...initial };
+  const upserts: Array<Record<string, unknown>> = [];
 
   const adminClient = {
     from(table: string) {
@@ -73,6 +78,14 @@ function createMockProfileSupabase(initial: ProfileRow): {
           };
           return builder;
         },
+        async upsert(values: Record<string, unknown>) {
+          upserts.push(values);
+          if (options.upsertError) {
+            return { error: { message: options.upsertError } };
+          }
+          Object.assign(row, values);
+          return { error: null };
+        },
       };
     },
   };
@@ -84,6 +97,7 @@ function createMockProfileSupabase(initial: ProfileRow): {
       getAdminClient: () => adminClient as never,
     } as unknown as SupabaseService,
     getProfile: () => ({ ...row }),
+    upserts,
   };
 }
 
@@ -210,5 +224,62 @@ describe("Onboarding welcome and start-progress emails", () => {
     assert.match(sent[0].subject, /Welcome to OS\.learn/);
     assert.equal(sent[1].subject, "You started your OS.learn progress!");
     assert.match(sent[1].text, /first challenge.*System Call Dispatcher/);
+  });
+
+  it("omits the nonexistent profile role column and reports whether email tracking was saved", async () => {
+    const sent: MailMessage[] = [];
+    const emailService = new EmailService({
+      appUrl: "https://operatingsystemlearn.vercel.app",
+      sender: async (message) => {
+        sent.push(message);
+      },
+    });
+    const { supabase, upserts } = createMockProfileSupabase({
+      id: sampleUser.id,
+      full_name: "Ada Lovelace",
+      welcome_email_sent_at: null,
+      progress_started_email_sent_at: null,
+    });
+    const onboarding = new OnboardingEmailService(supabase, emailService);
+
+    const welcome = await onboarding.sendWelcomeToUser({
+      id: sampleUser.id,
+      email: sampleUser.email!,
+      fullName: "Ada Lovelace",
+    });
+    assert.deepEqual(welcome, { sent: true, trackingSaved: true });
+
+    const progress = await onboarding.sendProgressToUser({
+      id: sampleUser.id,
+      email: sampleUser.email!,
+      fullName: "Ada Lovelace",
+      completedLessons: 1,
+      totalLessons: 10,
+      completedChallenges: 0,
+      totalXp: 10,
+    });
+    assert.deepEqual(progress, { sent: true, trackingSaved: true });
+    assert.equal(sent.length, 2);
+    assert.equal(upserts.length, 2);
+    assert.equal(upserts.some((record) => "role" in record), false);
+
+    const failing = createMockProfileSupabase(
+      {
+        id: sampleUser.id,
+        full_name: "Ada Lovelace",
+        welcome_email_sent_at: null,
+        progress_started_email_sent_at: null,
+      },
+      { upsertError: "database unavailable" },
+    );
+    const result = await new OnboardingEmailService(
+      failing.supabase,
+      emailService,
+    ).sendWelcomeToUser({
+      id: sampleUser.id,
+      email: sampleUser.email!,
+      fullName: "Ada Lovelace",
+    });
+    assert.deepEqual(result, { sent: true, trackingSaved: false });
   });
 });

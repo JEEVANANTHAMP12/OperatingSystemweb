@@ -7,6 +7,8 @@ import {
   createResendSender,
   EmailService,
 } from "../src/services/email.service";
+import { ServiceRoleConfigurationError } from "../src/services/supabase.service";
+import { INITIAL_CHALLENGES } from "../src/data/challenges.data";
 import { createWorkerApp } from "../src/worker/app";
 import {
   createWorkerServices,
@@ -211,11 +213,8 @@ describe("Cloudflare Worker Hono app", () => {
       },
       env,
     );
-    assert.equal(consentRes.status, 201);
-    const setCookieHeader = consentRes.headers.get("set-cookie") ?? "";
-    assert.match(setCookieHeader, /os_learn_cookie_consent=/);
-    assert.match(setCookieHeader, /Max-Age=31536000/);
-    assert.match(setCookieHeader, /Secure/);
+    assert.equal(consentRes.status, 503);
+    assert.equal(consentRes.headers.get("set-cookie"), null);
 
     const hugePayload = JSON.stringify({ padding: "a".repeat(260 * 1024) });
     const hugeRes = await app.request(
@@ -228,6 +227,49 @@ describe("Cloudflare Worker Hono app", () => {
       env,
     );
     assert.equal(hugeRes.status, 413);
+  });
+
+  it("returns 503 for progress and challenge writes when server-side database access is unavailable", async () => {
+    const { app, env, services } = makeTestApp();
+    services.progress.setCompleted = async () => {
+      throw new ServiceRoleConfigurationError();
+    };
+    services.challenges.submitAttempt = async () => {
+      throw new ServiceRoleConfigurationError();
+    };
+
+    const learnerToken = jwt.sign(
+      { sub: "user-1", email: "learner@example.com", app_metadata: { role: "learner" } },
+      JWT_SECRET,
+      { algorithm: "HS256", audience: "authenticated", issuer: `${SUPABASE_URL}/auth/v1` },
+    );
+    const headers = {
+      Authorization: `Bearer ${learnerToken}`,
+      "Content-Type": "application/json",
+    };
+    const progressRes = await app.request(
+      "https://os-learn-api.workers.dev/api/progress/lesson-process-concept",
+      {
+        method: "PUT",
+        headers,
+        body: JSON.stringify({ completed: true }),
+      },
+      env,
+    );
+    assert.equal(progressRes.status, 503);
+
+    const challenge = INITIAL_CHALLENGES[0];
+    assert.ok(challenge);
+    const challengeRes = await app.request(
+      `https://os-learn-api.workers.dev/api/challenges/${challenge.slug}/attempt`,
+      {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ answer: "answer", timeSpent: 5 }),
+      },
+      env,
+    );
+    assert.equal(challengeRes.status, 503);
   });
 
   it("supports optional graceful EmailService and Resend HTTP adapter", async () => {

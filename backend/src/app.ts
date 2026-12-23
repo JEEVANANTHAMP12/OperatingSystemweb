@@ -70,6 +70,8 @@ type RouteDef = {
   handler: express.RequestHandler;
 };
 
+const PWNED_PREFIX_RE = /^[0-9A-Fa-f]{5}$/;
+
 function mountRoutes(
   router: Router,
   basePath: string,
@@ -223,6 +225,47 @@ export function createApp(options: CreateAppOptions = {}): Application {
   // Health (public) — /health and /api/health
   mountRoutes(app, "", healthRoutes(supabase));
   mountRoutes(app, "/api", healthRoutes(supabase));
+
+  app.get("/api/security/pwned-range/:prefix", async (req, res) => {
+    const rawPrefix = req.params.prefix;
+    if (!PWNED_PREFIX_RE.test(rawPrefix)) {
+      res.status(400).json({ message: "Invalid hash prefix." });
+      return;
+    }
+
+    try {
+      const upstream = await fetch(
+        `https://api.pwnedpasswords.com/range/${rawPrefix.toUpperCase()}`,
+        {
+          headers: {
+            "Add-Padding": "true",
+            "User-Agent": "OS-Learn-Password-Check/1.0",
+          },
+          signal: AbortSignal.timeout(5_000),
+        },
+      );
+      if (!upstream.ok) {
+        console.warn(
+          "[PASSWORD_BREACH_CHECK] Upstream returned status",
+          upstream.status,
+        );
+        res.status(502).json({ message: "Password breach check unavailable." });
+        return;
+      }
+
+      res
+        .status(200)
+        .type("text/plain")
+        .set("Cache-Control", "public, max-age=86400")
+        .send(await upstream.text());
+    } catch (error) {
+      console.warn(
+        "[PASSWORD_BREACH_CHECK] Upstream request failed:",
+        error instanceof Error ? error.message : error,
+      );
+      res.status(503).json({ message: "Password breach check unavailable." });
+    }
+  });
 
   // Auth (protected) — /api/auth/me
   const authRouter = express.Router();

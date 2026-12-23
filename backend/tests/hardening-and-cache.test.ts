@@ -94,6 +94,22 @@ describe("Hardening, caching, and observability", () => {
     assert.deepEqual(classify(req, opts), { name: "auth", max: 30 });
   });
 
+  it("rate-limits the password-breach proxy in the stricter auth bucket", () => {
+    const opts: RateLimitOptions = {
+      enabled: true,
+      windowMs: 60_000,
+      globalMax: 300,
+      authMax: 30,
+      writeMax: 60,
+      healthMax: 120,
+    };
+    const req = {
+      url: "/api/security/pwned-range/5BAA6",
+      method: "GET",
+    } as IncomingMessage;
+    assert.deepEqual(classify(req, opts), { name: "auth", max: 30 });
+  });
+
   it("attaches X-Request-Id and rejects invalid cert codes with 400", async () => {
     const offlineSupabase = new SupabaseService({
       supabaseUrl: null,

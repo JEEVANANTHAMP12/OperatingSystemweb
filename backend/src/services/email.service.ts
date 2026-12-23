@@ -10,6 +10,11 @@ export type MailMessage = {
 
 export type MailSender = (message: MailMessage) => Promise<void>;
 
+export type TrackedEmailResult = {
+  sent: true;
+  trackingSaved: boolean;
+};
+
 export type SmtpConfig = {
   host: string | null;
   port: number;
@@ -619,14 +624,20 @@ export class OnboardingEmailService {
 
         if (!existingProfile) {
           const fallbackName = resolveDisplayName(null, user);
-          await admin.from("profiles").upsert(
+          const { error: upsertError } = await admin.from("profiles").upsert(
             {
               id: user.id,
               full_name: fallbackName,
-              role: "learner",
             },
             { onConflict: "id", ignoreDuplicates: true },
           );
+          if (upsertError) {
+            console.warn(
+              "[ONBOARDING_EMAIL] Failed to create profile for email tracking:",
+              upsertError.message,
+            );
+            return { sent: false };
+          }
 
           const retry = await admin
             .from("profiles")
@@ -727,7 +738,7 @@ export class OnboardingEmailService {
     id: string;
     email: string;
     fullName?: string | null;
-  }): Promise<{ sent: boolean }> {
+  }): Promise<TrackedEmailResult> {
     if (!this.emailService.isConfigured) {
       throw new Error("Email provider is not configured.");
     }
@@ -740,22 +751,29 @@ export class OnboardingEmailService {
       name,
     });
 
+    let trackingSaved = false;
     if (this.supabase.isAdminConfigured) {
-      await this.supabase
+      const { error } = await this.supabase
         .getAdminClient()
         .from("profiles")
         .upsert(
           {
             id: params.id,
             full_name: name,
-            role: "learner",
             welcome_email_sent_at: new Date().toISOString(),
           },
           { onConflict: "id" },
         );
+      trackingSaved = !error;
+      if (error) {
+        console.warn(
+          "[ADMIN_EMAIL] Welcome email sent, but profile tracking failed:",
+          error.message,
+        );
+      }
     }
 
-    return { sent: true };
+    return { sent: true, trackingSaved };
   }
 
   async sendProgressToUser(params: {
@@ -766,7 +784,7 @@ export class OnboardingEmailService {
     totalLessons: number;
     completedChallenges: number;
     totalXp: number;
-  }): Promise<{ sent: boolean }> {
+  }): Promise<TrackedEmailResult> {
     if (!this.emailService.isConfigured) {
       throw new Error("Email provider is not configured.");
     }
@@ -783,21 +801,28 @@ export class OnboardingEmailService {
       totalXp: params.totalXp,
     });
 
+    let trackingSaved = false;
     if (this.supabase.isAdminConfigured) {
-      await this.supabase
+      const { error } = await this.supabase
         .getAdminClient()
         .from("profiles")
         .upsert(
           {
             id: params.id,
             full_name: name,
-            role: "learner",
             progress_started_email_sent_at: new Date().toISOString(),
           },
           { onConflict: "id" },
         );
+      trackingSaved = !error;
+      if (error) {
+        console.warn(
+          "[ADMIN_EMAIL] Progress email sent, but profile tracking failed:",
+          error.message,
+        );
+      }
     }
 
-    return { sent: true };
+    return { sent: true, trackingSaved };
   }
 }

@@ -352,9 +352,7 @@ export class ChallengesService {
       throw new Error("A Supabase access token is required.");
     }
 
-    const client = this.supabase.isAdminConfigured
-      ? this.supabase.getAdminClient()
-      : this.supabase.getUserClient(dto.accessToken);
+    const client = this.supabase.getAdminClient();
 
     const fetchExisting = async (): Promise<UserChallengeProgressRecord | null> => {
       const { data, error } = await client

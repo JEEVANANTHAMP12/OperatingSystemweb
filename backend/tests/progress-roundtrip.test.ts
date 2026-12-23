@@ -3,11 +3,17 @@ import assert from "node:assert/strict";
 
 import { LessonsService } from "../src/services/lessons.service";
 import { ProgressService } from "../src/services/progress.service";
-import type { SupabaseService } from "../src/services/supabase.service";
+import {
+  ServiceRoleConfigurationError,
+  type SupabaseService,
+} from "../src/services/supabase.service";
 
 const LESSON_UUID = "11111111-1111-4111-8111-111111111111";
 
-function createMockSupabase(options: { missingLesson?: boolean } = {}): SupabaseService {
+function createMockSupabase(options: {
+  missingLesson?: boolean;
+  adminConfigured?: boolean;
+} = {}): SupabaseService {
   const progressRows: Array<Record<string, unknown>> = [];
 
   const mockClient = {
@@ -83,19 +89,23 @@ function createMockSupabase(options: { missingLesson?: boolean } = {}): Supabase
 
   return {
     isPublicConfigured: true,
-    isAdminConfigured: false,
+    isAdminConfigured: options.adminConfigured ?? false,
     getUserClient: () => mockClient,
     getPublicClient: () => mockClient,
     getAdminClient: () => {
-      throw new Error("Admin client should not be required");
+      if (options.adminConfigured) return mockClient;
+      throw new ServiceRoleConfigurationError();
     },
   } as unknown as SupabaseService;
 }
 
 describe("ProgressService local ID <-> DB UUID round-trip", () => {
-  it("resolves lesson-<slug> to DB UUID and maps back without service role key", async () => {
+  it("resolves lesson-<slug> to DB UUID and maps back with the service-role client", async () => {
     const lessons = new LessonsService();
-    const service = new ProgressService(createMockSupabase(), lessons);
+    const service = new ProgressService(
+      createMockSupabase({ adminConfigured: true }),
+      lessons,
+    );
 
     const writeResult = await service.setCompleted(
       "user-1",
@@ -111,6 +121,20 @@ describe("ProgressService local ID <-> DB UUID round-trip", () => {
     const listed = await service.list("user-1", "token-1");
     assert.equal(listed.length, 1);
     assert.equal(listed[0].lesson_id, "lesson-process-concept");
+  });
+
+  it("requires service-role access for progress writes", async () => {
+    const service = new ProgressService(createMockSupabase(), new LessonsService());
+    await assert.rejects(
+      () =>
+        service.setCompleted(
+          "user-1",
+          "token-1",
+          "lesson-process-concept",
+          true,
+        ),
+      ServiceRoleConfigurationError,
+    );
   });
 
   it("throws when the lesson is missing from the database", async () => {

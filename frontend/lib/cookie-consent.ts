@@ -128,7 +128,7 @@ export function readCookieConsent(): CookieConsentPreferences | null {
 export function hasCookieConsent(category: CookieCategory): boolean {
   if (category === "essential") return true;
   const saved = readCookieConsent();
-  if (!saved) return true;
+  if (!saved) return false;
   return Boolean(saved[category]);
 }
 

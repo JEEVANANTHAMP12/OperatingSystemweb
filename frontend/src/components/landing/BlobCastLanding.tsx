@@ -36,6 +36,7 @@ import { Link } from "react-router-dom";
 
 import { BrandLogo } from "@/components/brand-logo";
 import { hasCookieConsent } from "@/lib/cookie-consent";
+import { getLocalCurriculumSummary } from "@/lib/local-curriculum";
 import { cn } from "@/lib/utils";
 import { isHttpsUrl } from "@/lib/url";
 
@@ -304,65 +305,15 @@ async function fetchGitHubSnapshot(): Promise<Partial<ContributorSnapshot> | nul
 const HERO_BLOBS_URL =
   "https://res.cloudinary.com/subframe/image/upload/v1797759964/uploads/56319/vls5qzlvpvt8oye4obmu.png";
 
-const MODULES = [
-  {
-    number: 1,
-    title: "How programs run",
-    badge: "Start here",
-    description:
-      "We start at the bottom: what the CPU, memory and interrupts are doing from the moment you hit Enter until the first line of main() runs.",
-    progress: 50,
-    meta: "5 lessons · 3 h",
-  },
-  {
-    number: 2,
-    title: "The kernel and system calls",
-    description:
-      "Why your program isn't allowed to talk to the hardware directly, and what really happens when it asks the kernel for help.",
-    progress: 50,
-    meta: "5 lessons · 3 h",
-  },
-  {
-    number: 3,
-    title: "Process management",
-    description:
-      "How the OS juggles dozens of programs on a handful of cores, and how the scheduler decides who goes next.",
-    progress: 83.333,
-    meta: "7 lessons · 5 h",
-  },
-  {
-    number: 4,
-    title: "Threads and concurrency",
-    description:
-      "Threads let one program do several things at once. They also let it break in strange ways that only show up every hundredth run, and we'll look at why.",
-    progress: 66.667,
-    meta: "6 lessons · 4 h",
-  },
-  {
-    number: 5,
-    title: "Synchronization and deadlock",
-    description:
-      "Locks, semaphores and condition variables, the classic puzzles that make them click, and how to spot a deadlock before it bites you.",
-    progress: 83.333,
-    meta: "7 lessons · 5 h",
-  },
-  {
-    number: 6,
-    title: "Memory and virtual memory",
-    description:
-      "How every process gets to believe it has all the memory to itself, and what the OS does when the real memory runs out.",
-    progress: 100,
-    meta: "8 lessons · 6 h",
-  },
-  {
-    number: 7,
-    title: "File systems and storage",
-    description:
-      "What a file really is on disk, how a directory finds it, and how the system survives a power cut halfway through a write.",
-    progress: 66.667,
-    meta: "6 lessons · 4 h",
-  },
-];
+const CURRICULUM = getLocalCurriculumSummary();
+const MODULES = CURRICULUM.modules.map((module) => ({
+  ...module,
+  badge: module.number === 1 ? "Start here" : undefined,
+}));
+const MAX_MODULE_LESSONS = Math.max(
+  1,
+  ...MODULES.map((module) => module.lessonCount),
+);
 
 const FEATURE_TOGGLES = [
   {
@@ -925,7 +876,8 @@ export function BlobCastLanding() {
             About 30 hours of reading
           </span>
           <span className="border-solid border-[#c4dbc9] font-['Figtree',system-ui,sans-serif] text-[16px] font-medium leading-[22px] text-[#3d4a42] sm:border-l sm:px-6">
-            44 lessons, about 10 minutes each
+            {CURRICULUM.lessonCount} guided lessons across{" "}
+            {CURRICULUM.moduleCount} modules
           </span>
           <span className="border-solid border-[#c4dbc9] font-['Figtree',system-ui,sans-serif] text-[16px] font-medium leading-[22px] text-[#3d4a42] sm:border-l sm:px-6">
             Examples in plain C
@@ -1135,15 +1087,15 @@ export function BlobCastLanding() {
                 What&apos;s inside
               </h2>
               <p className="w-full font-['Figtree',system-ui,sans-serif] text-[16px] leading-[26px] text-[#3d4a42] lg:text-[18px] lg:leading-[29px]">
-                Seven modules and 44 lessons, in the order we&apos;d suggest
-                reading them. It starts with what happens when you run a program
-                and ends with how a file actually lands on disk.
+                Explore all {CURRICULUM.moduleCount} modules and{" "}
+                {CURRICULUM.lessonCount} lessons, from operating system
+                foundations through Linux and Windows case studies.
               </p>
             </div>
             <div className="flex flex-none items-center gap-2.5 rounded-full bg-white px-4 py-2">
               <div className="h-2.5 w-8 flex-none rounded-full bg-[#2fa866]" />
               <span className="font-['DM_Mono','JetBrains_Mono',monospace] text-[13px] font-medium leading-[18px] text-[#3d4a42]">
-                Reading time by module
+                Lessons by module
               </span>
             </div>
           </div>
@@ -1190,11 +1142,13 @@ export function BlobCastLanding() {
                   <div className="h-3 flex-1 overflow-hidden rounded-full bg-[#e6efe8]">
                     <div
                       className="h-3 rounded-full bg-[#2fa866]"
-                      style={{ width: `${mod.progress}%` }}
+                      style={{
+                        width: `${(mod.lessonCount / MAX_MODULE_LESSONS) * 100}%`,
+                      }}
                     />
                   </div>
                   <span className="w-[124px] flex-none text-right font-['DM_Mono','JetBrains_Mono',monospace] text-[13px] font-medium leading-[18px] text-[#3d4a42]">
-                    {mod.meta}
+                    {mod.lessonCount} lessons
                   </span>
                 </div>
               </div>

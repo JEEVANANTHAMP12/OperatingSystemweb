@@ -74,6 +74,36 @@ const parsedLessons: Array<LessonDetail & { module: ModuleRecord }> = Object.ent
   })
   .sort((a, b) => a.module.order - b.module.order || a.order - b.order);
 
+export function getLocalCurriculumSummary(): {
+  moduleCount: number;
+  lessonCount: number;
+  modules: Array<{
+    number: number;
+    title: string;
+    description: string;
+    lessonCount: number;
+  }>;
+} {
+  const lessonCounts = new Map<string, number>();
+  for (const lesson of parsedLessons) {
+    lessonCounts.set(
+      lesson.module_id,
+      (lessonCounts.get(lesson.module_id) ?? 0) + 1,
+    );
+  }
+
+  return {
+    moduleCount: MODULES_META.length,
+    lessonCount: parsedLessons.length,
+    modules: MODULES_META.map((module) => ({
+      number: module.order,
+      title: module.title.replace(/^Module\s+\d+:\s*/i, ""),
+      description: module.description,
+      lessonCount: lessonCounts.get(module.id) ?? 0,
+    })),
+  };
+}
+
 export function getLocalCurriculum(): {
   modules: ModuleWithLessons[];
   lessons: LessonSummary[];
