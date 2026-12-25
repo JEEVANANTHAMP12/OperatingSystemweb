@@ -155,7 +155,7 @@ export function AuthCallbackPage() {
           Completing sign-in...
         </div>
         <p className="mt-1.5 text-xs text-muted-foreground">
-          Verifying your session and redirecting you back to OS.learn.
+          Verifying your session and redirecting you back to OSLearn.
         </p>
       </div>
     </div>

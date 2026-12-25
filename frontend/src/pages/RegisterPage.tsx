@@ -43,8 +43,7 @@ import { getPasswordRules, registerSchema } from "@/lib/validation";
 
 type RegistrationStep = "details" | "verify" | "verified";
 
-const HERO_ILLUSTRATION_URL =
-  "https://res.cloudinary.com/subframe/image/upload/v1797502516/uploads/56319/spzxnqfu990z8j0ojumx.png";
+const HERO_ILLUSTRATION_URL = "/auth-queue-hero.webp";
 
 function getPasswordStrength(password: string) {
   const rules = getPasswordRules(password);
@@ -694,7 +693,7 @@ export function RegisterPage() {
                     <span className="flex grow flex-wrap items-center gap-x-1 gap-y-0.5 font-['Nunito'] text-[15px] font-semibold leading-[22px] text-[#4b5263]">
                       <span>I agree to the</span>
                       <Link
-                        to="/privacy"
+                        to="/terms"
                         className="font-extrabold text-[#0e7ac0] hover:underline"
                       >
                         Terms

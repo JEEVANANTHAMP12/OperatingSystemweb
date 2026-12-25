@@ -49,7 +49,7 @@ export function PrivacyPolicyPage() {
                 1. Information we collect
               </h2>
               <p>
-                When you create an account or use OS.learn, we collect only the
+                When you create an account or use OSLearn, we collect only the
                 information needed to run your learning workspace:
               </p>
               <ul className="list-disc space-y-1.5 pl-5">

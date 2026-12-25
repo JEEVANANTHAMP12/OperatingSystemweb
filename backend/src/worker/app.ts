@@ -388,6 +388,12 @@ export function createWorkerApp(options?: {
       "Permissions-Policy",
       "camera=(), microphone=(), geolocation=()",
     );
+    if (!c.res.headers.has("Content-Security-Policy")) {
+      c.res.headers.set(
+        "Content-Security-Policy",
+        "default-src 'none'; frame-ancestors 'none'",
+      );
+    }
     const p = c.req.path;
     const isPrivate =
       p.startsWith("/api/auth") ||
@@ -581,6 +587,196 @@ export function createWorkerApp(options?: {
   };
   app.get("/health", handleHealth);
   app.get("/api/health", handleHealth);
+
+  // Public cached GitHub repository snapshot (avoids browser CORS / rate limits).
+  const GITHUB_REPO = "JEEVANANTHAMP12/OperatingSystemweb";
+  const GITHUB_OWNER = "JEEVANANTHAMP12";
+  const GITHUB_CACHE_TTL_MS = 30 * 60 * 1000;
+  type GithubLatestCommit = {
+    sha: string;
+    message: string;
+    date: string;
+    url: string;
+  };
+  let githubStatsCache: {
+    expiresAt: number;
+    data: {
+      commits: number;
+      stars: number;
+      forks: number;
+      isPublic: boolean;
+      contributors: Array<{
+        login: string;
+        avatar_url: string;
+        html_url: string;
+        contributions: number;
+        role: string;
+        badge: string;
+      }>;
+      latestCommit: GithubLatestCommit | null;
+      cachedAt: string;
+      degraded: boolean;
+    };
+  } | null = null;
+
+  app.get("/api/stats/github", async (c) => {
+    const now = Date.now();
+    if (githubStatsCache && githubStatsCache.expiresAt > now) {
+      return c.json(githubStatsCache.data, 200, {
+        "Cache-Control": "public, max-age=900, stale-while-revalidate=3600",
+      });
+    }
+
+    const fallback: {
+      commits: number;
+      stars: number;
+      forks: number;
+      isPublic: boolean;
+      contributors: Array<{
+        login: string;
+        avatar_url: string;
+        html_url: string;
+        contributions: number;
+        role: string;
+        badge: string;
+      }>;
+      latestCommit: GithubLatestCommit | null;
+      cachedAt: string;
+      degraded: boolean;
+    } = {
+      commits: 105,
+      stars: 0,
+      forks: 0,
+      isPublic: true,
+      contributors: [
+        {
+          login: GITHUB_OWNER,
+          avatar_url: `https://github.com/${GITHUB_OWNER}.png?size=160`,
+          html_url: `https://github.com/${GITHUB_OWNER}`,
+          contributions: 1,
+          role: "Repository Owner",
+          badge: "Maintainer",
+        },
+      ],
+      latestCommit: null,
+      cachedAt: new Date(now).toISOString(),
+      degraded: true,
+    };
+
+    try {
+      const ghHeaders = {
+        Accept: "application/vnd.github+json",
+        "User-Agent": "OSLearn-API/1.0",
+      };
+      const [repoRes, commitsRes, contribRes] = await Promise.all([
+        fetch(`https://api.github.com/repos/${GITHUB_REPO}`, {
+          headers: ghHeaders,
+          signal: AbortSignal.timeout(5_000),
+        }),
+        fetch(`https://api.github.com/repos/${GITHUB_REPO}/commits?per_page=1`, {
+          headers: ghHeaders,
+          signal: AbortSignal.timeout(5_000),
+        }),
+        fetch(
+          `https://api.github.com/repos/${GITHUB_REPO}/contributors?per_page=100`,
+          {
+            headers: ghHeaders,
+            signal: AbortSignal.timeout(5_000),
+          },
+        ),
+      ]);
+
+      let commits = fallback.commits;
+      let latestCommit: typeof fallback.latestCommit = null;
+      if (commitsRes.ok) {
+        const link = commitsRes.headers.get("Link") ?? "";
+        const match = link.match(/[?&]page=(\d+)>;\s*rel="last"/i);
+        if (match) {
+          commits = Number.parseInt(match[1], 10);
+        }
+        const commitList = (await commitsRes.json()) as Array<{
+          sha?: string;
+          html_url?: string;
+          commit?: { message?: string; author?: { date?: string } };
+        }>;
+        const first = Array.isArray(commitList) ? commitList[0] : undefined;
+        if (first?.sha) {
+          latestCommit = {
+            sha: first.sha.slice(0, 7),
+            message: (first.commit?.message ?? "").split("\n")[0],
+            date: first.commit?.author?.date ?? "",
+            url: first.html_url ?? `https://github.com/${GITHUB_REPO}`,
+          };
+        }
+      }
+
+      let stars = fallback.stars;
+      let forks = fallback.forks;
+      let isPublic = fallback.isPublic;
+      if (repoRes.ok) {
+        const repo = (await repoRes.json()) as {
+          stargazers_count?: number;
+          forks_count?: number;
+          private?: boolean;
+        };
+        stars = repo.stargazers_count ?? stars;
+        forks = repo.forks_count ?? forks;
+        isPublic = !repo.private;
+      }
+
+      let contributors = fallback.contributors;
+      if (contribRes.ok) {
+        const list = (await contribRes.json()) as Array<{
+          login?: string;
+          avatar_url?: string;
+          html_url?: string;
+          contributions?: number;
+        }>;
+        if (Array.isArray(list) && list.length > 0) {
+          contributors = list.map((entry) => {
+            const login = entry.login ?? GITHUB_OWNER;
+            const isOwner = login.toLowerCase() === GITHUB_OWNER.toLowerCase();
+            const count = entry.contributions ?? 1;
+            return {
+              login,
+              avatar_url:
+                entry.avatar_url || `https://github.com/${login}.png?size=160`,
+              html_url: entry.html_url ?? `https://github.com/${login}`,
+              contributions: count,
+              role: isOwner
+                ? "Repository Owner"
+                : `${count} ${count === 1 ? "contribution" : "contributions"}`,
+              badge: isOwner ? "Maintainer" : "Contributor",
+            };
+          });
+        }
+      }
+
+      const anyOk = repoRes.ok || commitsRes.ok || contribRes.ok;
+      const payload = {
+        commits,
+        stars,
+        forks,
+        isPublic,
+        contributors,
+        latestCommit,
+        cachedAt: new Date(now).toISOString(),
+        degraded: !anyOk,
+      };
+      if (anyOk) {
+        githubStatsCache = { expiresAt: now + GITHUB_CACHE_TTL_MS, data: payload };
+      }
+      return c.json(payload, 200, {
+        "Cache-Control": anyOk
+          ? "public, max-age=900, stale-while-revalidate=3600"
+          : "public, max-age=60",
+      });
+    } catch {
+      return c.json(githubStatsCache?.data ?? fallback, 200, {
+        "Cache-Control": "public, max-age=60",
+      });
+    }
+  });
 
   // Public k-anonymity password breach range proxy (free HIBP replacement).
   // Only a 5-character SHA-1 prefix is accepted; raw passwords never leave the browser.

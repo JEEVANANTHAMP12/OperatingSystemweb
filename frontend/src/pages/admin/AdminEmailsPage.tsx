@@ -188,10 +188,10 @@ export function AdminEmailsPage() {
         mode === "all_progress";
 
       const effectiveSubject = isTemplateMode
-        ? subject.trim() || "OS.learn Update"
+        ? subject.trim() || "OSLearn Update"
         : subject.trim();
       const effectiveMessage = isTemplateMode
-        ? message.trim() || "OS.learn learning update"
+        ? message.trim() || "OSLearn learning update"
         : message.trim();
 
       const res = await sendAdminEmail(accessToken, {
@@ -549,7 +549,7 @@ export function AdminEmailsPage() {
               <div className="rounded-[12px] border border-solid border-[#eef0f3] bg-[#f6f7f9] p-4 text-[13.5px] font-semibold text-[#4b5263] dark:border-border dark:bg-muted/40 dark:text-muted-foreground">
                 {mode === "pending_welcome" ? (
                   <>
-                    Sends the standard OS.learn onboarding welcome email to all{" "}
+                    Sends the standard OSLearn onboarding welcome email to all{" "}
                     <strong className="font-extrabold text-[#1f2430] dark:text-foreground">
                       {summary?.welcomePendingCount ?? 0}
                     </strong>{" "}
@@ -585,7 +585,7 @@ export function AdminEmailsPage() {
                     id="email-subject"
                     required
                     maxLength={200}
-                    placeholder="New module unlocked on OS.learn"
+                    placeholder="New module unlocked on OSLearn"
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
                     className="h-10 w-full rounded-[10px] border border-solid border-[#e5e7eb] bg-[#f6f7f9] px-3 text-[14px] font-semibold text-[#1f2430] outline-none placeholder:text-[#6b7280] focus:border-[#58cc02] focus:bg-white dark:border-border dark:bg-muted dark:text-foreground"

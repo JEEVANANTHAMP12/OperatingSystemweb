@@ -16,7 +16,17 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://operatingsystemlearn.vercel.app/verify</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
     <loc>https://operatingsystemlearn.vercel.app/privacy</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://operatingsystemlearn.vercel.app/terms</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
@@ -51,6 +61,21 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://operatingsystemlearn.vercel.app/learn/kernel-data-structures</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://operatingsystemlearn.vercel.app/learn/virtualization-and-distributed-systems</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://operatingsystemlearn.vercel.app/learn/computing-environments-and-open-source</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://operatingsystemlearn.vercel.app/learn/process-concept</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -71,6 +96,11 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://operatingsystemlearn.vercel.app/learn/multicore-and-thread-libraries</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://operatingsystemlearn.vercel.app/learn/intro-to-cpu-scheduling</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -87,6 +117,11 @@
   </url>
   <url>
     <loc>https://operatingsystemlearn.vercel.app/learn/thread-scheduling</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://operatingsystemlearn.vercel.app/learn/multiprocessor-and-numa-scheduling</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -196,6 +231,11 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://operatingsystemlearn.vercel.app/learn/file-system-internals</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://operatingsystemlearn.vercel.app/learn/disk-structure</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -211,12 +251,52 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://operatingsystemlearn.vercel.app/learn/raid-and-storage-arrays</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://operatingsystemlearn.vercel.app/learn/protection</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://operatingsystemlearn.vercel.app/learn/security</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://operatingsystemlearn.vercel.app/learn/virtual-machines-and-hypervisors</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://operatingsystemlearn.vercel.app/learn/containers-and-os-level-virtualization</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://operatingsystemlearn.vercel.app/learn/intro-to-distributed-systems</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://operatingsystemlearn.vercel.app/learn/remote-communication-rpc</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://operatingsystemlearn.vercel.app/learn/naming-synchronization-and-failure</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://operatingsystemlearn.vercel.app/learn/the-linux-system</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://operatingsystemlearn.vercel.app/learn/windows-10</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

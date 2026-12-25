@@ -577,25 +577,20 @@ export function LearnPage() {
     previousSlugRef.current = activeSlug;
   }, [activeSlug]);
 
-  // Standalone Auth Guards
-  if (authLoading) {
-    return (
-      <div className="flex min-h-dvh items-center justify-center bg-[#f6f7f9] font-['Nunito',system-ui,sans-serif] text-[#4b5263]">
-        <Loader2 className="mr-2 size-4 animate-spin text-[#58cc02]" />
-        Loading your workspace...
-      </div>
-    );
-  }
+  useEffect(() => {
+    if (lesson?.title) {
+      document.title = `${lesson.title} — OSLearn`;
+    } else {
+      document.title = "Curriculum — OSLearn";
+    }
+  }, [lesson?.title]);
+
+  // Redirect admins to the console and handle explicit sign-out cleanly.
+  // Visitors who are not signed in can browse all lessons read-only.
   if (signingOut) {
     return <Navigate to="/login" replace />;
   }
-  if (!user) {
-    const callbackUrl = encodeURIComponent(
-      `${location.pathname}${location.search}${location.hash}`,
-    );
-    return <Navigate to={`/login?callbackUrl=${callbackUrl}`} replace />;
-  }
-  if (isAdmin) {
+  if (!authLoading && isAdmin) {
     return <Navigate to="/admin" replace />;
   }
   if (!slugIsValid) {
@@ -821,16 +816,33 @@ export function LearnPage() {
             {xp} XP
           </span>
           <ThemeToggle />
-          <AccountMenu
-            fullName={profile.fullName}
-            email={user.email}
-            avatarUrl={profile.avatarUrl}
-            initials={initials}
-            isAdmin={isAdmin}
-            context="learner"
-            signingOut={signingOut}
-            onSignOut={handleSignOut}
-          />
+          {user ? (
+            <AccountMenu
+              fullName={profile.fullName}
+              email={user.email}
+              avatarUrl={profile.avatarUrl}
+              initials={initials}
+              isAdmin={isAdmin}
+              context="learner"
+              signingOut={signingOut}
+              onSignOut={handleSignOut}
+            />
+          ) : (
+            <div className="flex items-center gap-2">
+              <Link
+                to={`/login?callbackUrl=${encodeURIComponent(`${location.pathname}${location.search}`)}`}
+                className="inline-flex h-9 items-center rounded-[10px] border border-[#e5e7eb] bg-white px-3 text-[13px] font-extrabold text-[#1f2430] transition-colors hover:border-[#58cc02] hover:bg-[#eefbe3] hover:text-[#2b6b00] dark:border-border dark:bg-card dark:text-foreground"
+              >
+                Log in
+              </Link>
+              <Link
+                to={`/register?callbackUrl=${encodeURIComponent(`${location.pathname}${location.search}`)}`}
+                className="hidden h-9 items-center rounded-[10px] bg-[#58cc02] px-3.5 text-[13px] font-extrabold text-[#173a00] transition-colors hover:bg-[#61d800] sm:inline-flex"
+              >
+                Sign up
+              </Link>
+            </div>
+          )}
         </div>
       </header>
 
@@ -965,7 +977,13 @@ export function LearnPage() {
                         ) : isCompleted ? (
                           <CheckCircle2 className="size-4" />
                         ) : null}
-                        <span>{isCompleted ? "Done ✓" : "Mark as done"}</span>
+                        <span>
+                          {!user
+                            ? "Sign in to save progress"
+                            : isCompleted
+                              ? "Done ✓"
+                              : "Mark as done"}
+                        </span>
                       </button>
                     </div>
 
@@ -1053,7 +1071,7 @@ export function LearnPage() {
 
                   {/* Notes */}
                   <TakeNotes
-                    storageKey={`os-learn-note:${user.id}:${lesson.id}`}
+                    storageKey={`os-learn-note:${user?.id ?? "guest"}:${lesson.id}`}
                   />
                 </>
               ) : null}

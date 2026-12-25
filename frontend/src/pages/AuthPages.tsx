@@ -569,7 +569,7 @@ const RESET_COPY: Record<
   },
   reset: {
     title: "Choose a new password",
-    description: "Set a strong password to secure your OS.learn account.",
+    description: "Set a strong password to secure your OSLearn account.",
   },
   done: {
     title: "Password updated",
@@ -605,7 +605,7 @@ function PasswordResetCard({
 
       <CardHeader className="space-y-1.5 px-6 pt-5 sm:px-8 sm:pt-6">
         <CardTitle className="text-2xl font-semibold tracking-tight sm:text-[1.75rem]">
-          <h2>{copy.title}</h2>
+          <h1>{copy.title}</h1>
         </CardTitle>
         <CardDescription className="text-sm text-muted-foreground">
           {copy.description}

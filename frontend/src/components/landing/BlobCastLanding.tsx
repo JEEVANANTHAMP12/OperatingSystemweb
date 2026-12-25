@@ -35,6 +35,7 @@ import {
 import { Link } from "react-router-dom";
 
 import { BrandLogo } from "@/components/brand-logo";
+import { apiFetch } from "@/lib/api";
 import { hasCookieConsent } from "@/lib/cookie-consent";
 import { getLocalCurriculumSummary } from "@/lib/local-curriculum";
 import { cn } from "@/lib/utils";
@@ -42,8 +43,6 @@ import { isHttpsUrl } from "@/lib/url";
 
 const GITHUB_REPO = "JEEVANANTHAMP12/OperatingSystemweb";
 const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
-const CONTRIBUTORS_API = `https://api.github.com/repos/${GITHUB_REPO}/contributors?per_page=100`;
-const REPO_API = `https://api.github.com/repos/${GITHUB_REPO}`;
 const CACHE_KEY = "os_learn_contributors_v2";
 const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
 const MIN_FOCUS_REFETCH_MS = 60 * 1000;
@@ -76,44 +75,6 @@ interface ContributorSnapshot {
   latestCommit?: LatestCommit | null;
   recentCommits?: LatestCommit[];
   fetchedAt: number;
-}
-
-function parseRecentCommits(raw: unknown): LatestCommit[] {
-  if (!Array.isArray(raw) || raw.length === 0) return [];
-  const results: LatestCommit[] = [];
-  for (const entry of raw.slice(0, 3)) {
-    const parsed = parseLatestCommit([entry]);
-    if (parsed) results.push(parsed);
-  }
-  return results;
-}
-
-function parseLatestCommit(raw: unknown): LatestCommit | null {
-  if (!Array.isArray(raw) || raw.length === 0) return null;
-  const item = raw[0] as {
-    sha?: unknown;
-    html_url?: unknown;
-    commit?: { message?: unknown; author?: { name?: unknown; date?: unknown } };
-    author?: { login?: unknown } | null;
-  };
-  if (typeof item.sha !== "string" || !item.sha) return null;
-  const rawMessage =
-    typeof item.commit?.message === "string" ? item.commit.message : "";
-  const firstLine = rawMessage.split("\n")[0]?.trim() || "Updated repository";
-  const author =
-    (typeof item.author?.login === "string" && item.author.login) ||
-    (typeof item.commit?.author?.name === "string" && item.commit.author.name) ||
-    "contributor";
-  const date =
-    typeof item.commit?.author?.date === "string"
-      ? item.commit.author.date
-      : "";
-  const url =
-    typeof item.html_url === "string" &&
-    isHttpsUrl(item.html_url, ["github.com", "www.github.com"])
-      ? item.html_url
-      : `${GITHUB_URL}/commits/main`;
-  return { sha: item.sha.slice(0, 7), message: firstLine, author, date, url };
 }
 
 const FALLBACK_CONTRIBUTORS: Contributor[] = [
@@ -244,53 +205,44 @@ async function fetchGitHubSnapshot(): Promise<Partial<ContributorSnapshot> | nul
 
   inflightSnapshotFetch = (async () => {
     try {
-      const headers = { Accept: "application/vnd.github+json" };
-      const [contributorsRes, repoRes, commitsRes] = await Promise.allSettled([
-        fetch(CONTRIBUTORS_API, { headers }),
-        fetch(REPO_API, { headers }),
-        fetch(`https://api.github.com/repos/${GITHUB_REPO}/commits?per_page=3`, {
-          headers,
-        }),
-      ]);
+      const data = await apiFetch<{
+        commits?: number;
+        stars?: number;
+        forks?: number;
+        contributors?: Array<{
+          login: string;
+          avatar_url: string;
+          html_url: string;
+          contributions: number;
+        }>;
+        latestCommit?: {
+          sha: string;
+          message: string;
+          date: string;
+          url: string;
+        } | null;
+      }>("/api/stats/github", { timeoutMs: 8000, retries: 0 });
 
-      let contributors: Contributor[] | undefined;
-      if (contributorsRes.status === "fulfilled" && contributorsRes.value.ok) {
-        const raw = (await contributorsRes.value.json()) as unknown;
-        const normalized = normalizeContributors(raw);
-        if (normalized.length > 0) {
-          contributors = normalized;
-        }
-      }
-
-      let repoStats: RepoStats | null | undefined;
-      if (repoRes.status === "fulfilled" && repoRes.value.ok) {
-        const rawRepo = (await repoRes.value.json()) as unknown;
-        const parsedStats = parseRepoStats(rawRepo);
-        if (parsedStats) {
-          repoStats = parsedStats;
-        }
-      }
-
-      let latestCommit: LatestCommit | null | undefined;
-      let recentCommits: LatestCommit[] | undefined;
-      if (commitsRes.status === "fulfilled" && commitsRes.value.ok) {
-        const rawCommits = (await commitsRes.value.json()) as unknown;
-        const parsedList = parseRecentCommits(rawCommits);
-        if (parsedList.length > 0) {
-          recentCommits = parsedList;
-          latestCommit = parsedList[0];
-        }
-      }
-
-      if (!contributors && !repoStats && !latestCommit) {
-        return null;
-      }
+      const contributors = normalizeContributors(data.contributors);
+      const repoStats: RepoStats = {
+        stargazers_count: data.stars ?? 0,
+        forks_count: data.forks ?? 0,
+        open_issues_count: 0,
+      };
+      const latestCommit: LatestCommit | null = data.latestCommit?.sha
+        ? {
+            sha: data.latestCommit.sha,
+            message: data.latestCommit.message,
+            author: "contributor",
+            date: data.latestCommit.date,
+            url: data.latestCommit.url,
+          }
+        : null;
 
       return {
-        ...(contributors ? { contributors } : {}),
-        ...(repoStats ? { repoStats } : {}),
-        ...(latestCommit ? { latestCommit } : {}),
-        ...(recentCommits ? { recentCommits } : {}),
+        ...(contributors.length > 0 ? { contributors } : {}),
+        repoStats,
+        ...(latestCommit ? { latestCommit, recentCommits: [latestCommit] } : {}),
         fetchedAt: Date.now(),
       };
     } catch {
@@ -302,8 +254,7 @@ async function fetchGitHubSnapshot(): Promise<Partial<ContributorSnapshot> | nul
 
   return inflightSnapshotFetch;
 }
-const HERO_BLOBS_URL =
-  "https://res.cloudinary.com/subframe/image/upload/v1797759964/uploads/56319/vls5qzlvpvt8oye4obmu.png";
+const HERO_BLOBS_URL = "/hero-blobs.webp";
 
 const CURRICULUM = getLocalCurriculumSummary();
 const MODULES = CURRICULUM.modules.map((module) => ({
@@ -674,7 +625,7 @@ export function BlobCastLanding() {
               className="mt-1 flex w-full justify-center lg:justify-start"
             >
               <motion.img
-                src="/hero-cat-reader.jpg"
+                src="/hero-cat-reader.webp"
                 alt="OSLearn smiling black cat mascot reading an Operating Systems book"
                 animate={{ y: [0, -6, 0] }}
                 transition={{
@@ -1277,7 +1228,7 @@ export function BlobCastLanding() {
 
               <div className="flex items-center justify-center lg:col-span-6 lg:justify-end">
                 <img
-                  src="/contribute-hero.jpg"
+                  src="/contribute-hero.webp"
                   alt="OSLearn open-source mascot cat coding on a laptop"
                   loading="lazy"
                   className="w-full max-w-[380px] rounded-[24px] object-contain mix-blend-multiply select-none lg:max-w-[410px]"
@@ -1724,7 +1675,7 @@ export function BlobCastLanding() {
             {/* Center Nano Banana Mascot Illustration */}
             <div className="flex justify-center lg:col-span-2">
               <motion.img
-                src="/footer-mascot.jpg"
+                src="/footer-mascot.webp"
                 alt="OSLearn smiling cat mascot coding on a laptop"
                 loading="lazy"
                 animate={{ y: [0, -6, 0] }}

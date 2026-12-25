@@ -32,8 +32,7 @@ import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { loginSchema } from "@/lib/validation";
 
-const HERO_ILLUSTRATION_URL =
-  "https://res.cloudinary.com/subframe/image/upload/v1797502516/uploads/56319/spzxnqfu990z8j0ojumx.png";
+const HERO_ILLUSTRATION_URL = "/auth-queue-hero.webp";
 
 function BrandMark() {
   return (

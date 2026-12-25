@@ -23,6 +23,7 @@ import {
 import { Link } from "react-router-dom";
 
 import { BrandLogo } from "@/components/brand-logo";
+import { apiFetch } from "@/lib/api";
 
 function GitHubIcon({ className }: { className?: string }) {
   return (
@@ -165,69 +166,52 @@ export function ContributingPage() {
 
     async function loadGithubData() {
       try {
-        const [repoRes, commitsRes, contribRes] = await Promise.all([
-          fetch(`https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}`),
-          fetch(
-            `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/commits?per_page=1`,
-          ),
-          fetch(
-            `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contributors?per_page=100`,
-          ),
-        ]);
-
-        if (!active) return;
-
-        let nextCommits = FALLBACK_STATS.commits;
-        if (commitsRes.ok) {
-          const link = commitsRes.headers.get("Link") ?? "";
-          const match = link.match(/[?&]page=(\d+)>;\s*rel="last"/i);
-          if (match) {
-            nextCommits = Number.parseInt(match[1], 10);
-          }
-        }
-
-        if (repoRes.ok) {
-          const repo = (await repoRes.json()) as {
-            stargazers_count?: number;
-            forks_count?: number;
-            private?: boolean;
-          };
-          setStats({
-            commits: nextCommits,
-            stars: repo.stargazers_count ?? FALLBACK_STATS.stars,
-            forks: repo.forks_count ?? FALLBACK_STATS.forks,
-            isPublic: !repo.private,
-          });
-        }
-
-        if (contribRes.ok) {
-          const list = (await contribRes.json()) as Array<{
+        const data = await apiFetch<{
+          commits?: number;
+          stars?: number;
+          forks?: number;
+          isPublic?: boolean;
+          contributors?: Array<{
             login?: string;
             avatar_url?: string;
             html_url?: string;
+            role?: string;
+            badge?: string;
             contributions?: number;
           }>;
-          if (Array.isArray(list) && list.length > 0) {
-            setContributors(
-              list.map((c) => {
-                const login = c.login ?? GITHUB_OWNER;
-                const isOwner = login.toLowerCase() === GITHUB_OWNER.toLowerCase();
-                return {
-                  login,
-                  avatar_url:
-                    c.avatar_url || `https://github.com/${login}.png?size=160`,
-                  role: isOwner
+        }>("/api/stats/github", { timeoutMs: 8000, retries: 0 });
+
+        if (!active) return;
+
+        setStats({
+          commits: data.commits ?? FALLBACK_STATS.commits,
+          stars: data.stars ?? FALLBACK_STATS.stars,
+          forks: data.forks ?? FALLBACK_STATS.forks,
+          isPublic: data.isPublic ?? FALLBACK_STATS.isPublic,
+        });
+
+        if (Array.isArray(data.contributors) && data.contributors.length > 0) {
+          setContributors(
+            data.contributors.map((c) => {
+              const login = c.login ?? GITHUB_OWNER;
+              const isOwner = login.toLowerCase() === GITHUB_OWNER.toLowerCase();
+              return {
+                login,
+                avatar_url:
+                  c.avatar_url || `https://github.com/${login}.png?size=160`,
+                role:
+                  c.role ??
+                  (isOwner
                     ? "Repository Owner"
-                    : `${c.contributions ?? 1} ${(c.contributions ?? 1) === 1 ? "contribution" : "contributions"}`,
-                  badge: isOwner ? "Maintainer" : "Contributor",
-                  url: c.html_url ?? `https://github.com/${login}`,
-                };
-              }),
-            );
-          }
+                    : `${c.contributions ?? 1} ${(c.contributions ?? 1) === 1 ? "contribution" : "contributions"}`),
+                badge: c.badge ?? (isOwner ? "Maintainer" : "Contributor"),
+                url: c.html_url ?? `https://github.com/${login}`,
+              };
+            }),
+          );
         }
       } catch {
-        // Keep clean fallback stats if GitHub API is rate-limited or offline.
+        // Keep clean fallback stats if GitHub stats endpoint is unavailable.
       }
     }
 

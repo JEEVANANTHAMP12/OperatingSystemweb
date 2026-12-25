@@ -2,7 +2,9 @@ User-agent: *
 Allow: /
 Allow: /learn
 Allow: /contributing
+Allow: /verify
 Allow: /privacy
+Allow: /terms
 Allow: /cookies
 
 Disallow: /admin

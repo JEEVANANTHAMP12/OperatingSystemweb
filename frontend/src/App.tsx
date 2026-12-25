@@ -91,6 +91,11 @@ const PrivacyPolicyPage = lazy(() =>
     default: PrivacyPolicyPage,
   })),
 );
+const TermsOfServicePage = lazy(() =>
+  import("@/src/pages/TermsOfServicePage").then(({ TermsOfServicePage }) => ({
+    default: TermsOfServicePage,
+  })),
+);
 const CookiePolicyPage = lazy(() =>
   import("@/src/pages/CookiePolicyPage").then(({ CookiePolicyPage }) => ({
     default: CookiePolicyPage,
@@ -263,6 +268,45 @@ const RESET_PASSWORD_PATHS = [
   "/auth/reset-password",
 ] as const;
 
+const ROUTE_TITLES: Record<string, string> = {
+  "/": "OSLearn — Free Interactive Operating Systems Course",
+  "/login": "Sign In — OSLearn",
+  "/register": "Create Account — OSLearn",
+  "/forgot-password": "Reset Password — OSLearn",
+  "/reset-password": "Set New Password — OSLearn",
+  "/update-password": "Set New Password — OSLearn",
+  "/auth/reset-password": "Set New Password — OSLearn",
+  "/auth/callback": "Signing In — OSLearn",
+  "/privacy": "Privacy Policy — OSLearn",
+  "/terms": "Terms of Service — OSLearn",
+  "/cookies": "Cookie Policy — OSLearn",
+  "/contributing": "Contributing — OSLearn",
+  "/verify": "Verify Certificate — OSLearn",
+  "/practice": "Practice Hub — OSLearn",
+  "/profile": "Your Profile — OSLearn",
+  "/admin": "Admin Console — OSLearn",
+  "/admin/users": "Users — Admin — OSLearn",
+  "/admin/analytics": "Analytics — Admin — OSLearn",
+  "/admin/emails": "Emails — Admin — OSLearn",
+  "/admin/system": "System — Admin — OSLearn",
+  "/admin/profile": "Profile — Admin — OSLearn",
+};
+
+function RouteTitleManager() {
+  const { pathname } = useLocation();
+  if (pathname.startsWith("/learn")) {
+    return null; // LearnPage sets the dynamic lesson title.
+  }
+  const nextTitle =
+    pathname.startsWith("/verify/")
+      ? "Verify Certificate — OSLearn"
+      : ROUTE_TITLES[pathname] ?? "Page Not Found — OSLearn";
+  if (typeof document !== "undefined" && document.title !== nextTitle) {
+    document.title = nextTitle;
+  }
+  return null;
+}
+
 function AppRoutes() {
   const location = useLocation();
   const isAuthTabRoute =
@@ -296,6 +340,7 @@ function AppRoutes() {
           </Route>
           <Route path="/auth/callback" element={<AuthCallbackPage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
+          <Route path="/terms" element={<TermsOfServicePage />} />
           <Route path="/cookies" element={<CookiePolicyPage />} />
           <Route path="/contributing" element={<ContributingPage />} />
           <Route path="/contribute" element={<Navigate to="/contributing" replace />} />
@@ -338,6 +383,7 @@ export function App() {
     <ThemeProvider defaultTheme="light" enableSystem disableTransitionOnChange>
       <AuthProvider>
         <BrowserRouter>
+          <RouteTitleManager />
           <AppRoutes />
           <CookieConsentBanner />
         </BrowserRouter>
