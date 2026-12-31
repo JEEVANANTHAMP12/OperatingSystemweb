@@ -23,6 +23,20 @@ function createConsentSupabase(options: { writeError?: string } = {}): {
         },
         select() {
           return {
+            eq(col: string, val: unknown) {
+              return {
+                async maybeSingle() {
+                  if (col === "visitor_id") {
+                    const row = rows.get(String(val));
+                    return {
+                      data: row ? { user_id: row.user_id ?? null } : null,
+                      error: null,
+                    };
+                  }
+                  return { data: null, error: null };
+                },
+              };
+            },
             order() {
               return {
                 async limit() {
@@ -187,6 +201,41 @@ describe("Privacy cookie consent collection", () => {
       });
       assert.equal(res.status, 503);
       assert.equal(res.headers.get("set-cookie"), null);
+    });
+  });
+
+  it("refuses unauthenticated overwrite of a consent record linked to a user", async () => {
+    const { supabase, rows } = createConsentSupabase();
+    rows.set("visitor-owned-1234", {
+      visitor_id: "visitor-owned-1234",
+      user_id: "user-owner-uuid",
+      essential: true,
+      preferences: true,
+      analytics: true,
+      action: "accept_all",
+    });
+    const app = createApp({
+      supabase,
+      enableRateLimit: false,
+      warmAdmin: false,
+    });
+
+    await withServer(app, async (baseUrl) => {
+      const res = await fetch(`${baseUrl}/api/privacy/cookie-consent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          visitorId: "visitor-owned-1234",
+          essential: true,
+          preferences: false,
+          analytics: false,
+          action: "reject_non_essential",
+        }),
+      });
+      assert.equal(res.status, 403);
+      assert.equal(res.headers.get("set-cookie"), null);
+      assert.equal(rows.get("visitor-owned-1234")?.user_id, "user-owner-uuid");
+      assert.equal(rows.get("visitor-owned-1234")?.analytics, true);
     });
   });
 });

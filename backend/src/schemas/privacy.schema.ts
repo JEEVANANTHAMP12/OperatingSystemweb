@@ -6,7 +6,8 @@ export const cookieConsentSchema = z
       .string()
       .trim()
       .min(8, "visitorId is too short.")
-      .max(120, "visitorId is too long."),
+      .max(120, "visitorId is too long.")
+      .regex(/^[A-Za-z0-9._:-]+$/, "visitorId contains invalid characters."),
     essential: z.literal(true).default(true),
     preferences: z.boolean(),
     analytics: z.boolean(),

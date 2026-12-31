@@ -1,9 +1,10 @@
 import { type Request, type Response } from "express";
 
 import type { CookieConsentInput } from "../schemas/privacy.schema";
-import type {
-  CookieConsentRecord,
-  CookieConsentService,
+import {
+  CookieConsentOwnershipError,
+  type CookieConsentRecord,
+  type CookieConsentService,
 } from "../services/privacy.service";
 import type { TokenVerifier } from "../services/token-verifier";
 
@@ -43,6 +44,10 @@ export function privacyRoutes(
             userEmail,
           });
         } catch (error) {
+          if (error instanceof CookieConsentOwnershipError) {
+            res.status(403).json({ message: error.message });
+            return;
+          }
           res.locals.errorMessage =
             error instanceof Error
               ? error.message
@@ -64,8 +69,16 @@ export function privacyRoutes(
           }),
         );
 
-        const isSecure =
-          req.secure || req.headers["x-forwarded-proto"] === "https";
+        const forwardedProtoHeader = req.headers["x-forwarded-proto"];
+        const forwardedProto = (
+          Array.isArray(forwardedProtoHeader)
+            ? forwardedProtoHeader[0]
+            : forwardedProtoHeader
+        )
+          ?.split(",")[0]
+          ?.trim()
+          .toLowerCase();
+        const isSecure = req.secure || forwardedProto === "https";
         res.cookie("os_learn_cookie_consent", cookieValue, {
           maxAge: 365 * 24 * 60 * 60 * 1000,
           path: "/",

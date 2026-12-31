@@ -56,9 +56,14 @@ describe("Cloudflare Worker Hono app", () => {
     assert.equal(healthRes.headers.get("x-content-type-options"), "nosniff");
     assert.equal(healthRes.headers.get("cross-origin-resource-policy"), "cross-origin");
     assert.ok(healthRes.headers.get("x-request-id"));
+    assert.equal(healthRes.headers.get("ratelimit-limit"), "120");
     const health = (await healthRes.json()) as { status: string; version: string };
     assert.equal(health.status, "ok");
     assert.equal(health.version, "1.0.0");
+
+    const rootHealthRes = await app.request("https://os-learn-api.workers.dev/health", {}, env);
+    assert.equal(rootHealthRes.status, 200);
+    assert.equal(rootHealthRes.headers.get("ratelimit-limit"), "120");
 
     const modulesRes = await app.request("https://os-learn-api.workers.dev/api/modules", {}, env);
     assert.equal(modulesRes.status, 200);
@@ -188,15 +193,31 @@ describe("Cloudflare Worker Hono app", () => {
       JWT_SECRET,
       { algorithm: "HS256", audience: "authenticated", issuer: `${SUPABASE_URL}/auth/v1` },
     );
-    const adminRes = await app.request(
+    // In production without service-role configured, admin guard fails closed (503).
+    const failClosedRes = await app.request(
       "https://os-learn-api.workers.dev/api/admin/system",
       { headers: { Authorization: `Bearer ${adminToken}` } },
       env,
     );
+    assert.equal(failClosedRes.status, 503);
+
+    const devApp = makeTestApp({ ENVIRONMENT: "development" });
+    const adminRes = await devApp.app.request(
+      "https://os-learn-api.workers.dev/api/admin/system?search=secret@example.com",
+      { headers: { Authorization: `Bearer ${adminToken}` } },
+      devApp.env,
+    );
     assert.equal(adminRes.status, 200);
-    const sys = (await adminRes.json()) as { build: { source: string; commitShort: string | null } };
+    const sys = (await adminRes.json()) as {
+      build: { source: string; commitShort: string | null };
+      logs: { entries: Array<{ path: string }> };
+    };
     assert.equal(sys.build.source, "cloudflare");
     assert.equal(sys.build.commitShort, "ver-abc");
+    assert.equal(
+      devApp.services.requestLogs.list(5).some((entry) => entry.path.includes("?")),
+      false,
+    );
 
     const consentRes = await app.request(
       "https://os-learn-api.workers.dev/api/privacy/cookie-consent",
@@ -270,6 +291,25 @@ describe("Cloudflare Worker Hono app", () => {
       env,
     );
     assert.equal(challengeRes.status, 503);
+
+    // Exhaust the tighter per-user/per-challenge brute-force limit (10/min).
+    let lastStatus = 0;
+    let lastRetryAfter: string | null = null;
+    for (let i = 0; i < 10; i += 1) {
+      const res = await app.request(
+        `https://os-learn-api.workers.dev/api/challenges/${challenge.slug}/attempt`,
+        {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ answer: "wrong", timeSpent: 1 }),
+        },
+        env,
+      );
+      lastStatus = res.status;
+      lastRetryAfter = res.headers.get("retry-after");
+    }
+    assert.equal(lastStatus, 429);
+    assert.ok(lastRetryAfter);
   });
 
   it("supports optional graceful EmailService and Resend HTTP adapter", async () => {

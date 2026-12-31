@@ -4,6 +4,7 @@ import { cors } from "hono/cors";
 import { secureHeaders } from "hono/secure-headers";
 import { ZodError, type ZodType } from "zod";
 
+import { createChallengeAttemptLimiter } from "../lib/domain";
 import { logger } from "../lib/logger";
 import { hasAdminRole } from "../middleware/admin";
 import {
@@ -22,7 +23,10 @@ import {
 } from "../schemas/challenges.schema";
 import { cookieConsentSchema } from "../schemas/privacy.schema";
 import { ServiceRoleConfigurationError } from "../services/supabase.service";
-import type { CookieConsentRecord } from "../services/privacy.service";
+import {
+  CookieConsentOwnershipError,
+  type CookieConsentRecord,
+} from "../services/privacy.service";
 import {
   lessonIdParamsSchema,
   setProgressSchema,
@@ -41,6 +45,7 @@ const ADMIN_ROLE_CACHE_TTL_MS = 60_000;
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 const HEALTH_PATHS = new Set(["/health", "/api/health"]);
 const PWNED_PREFIX_RE = /^[0-9A-Fa-f]{5}$/;
+const HEALTH_CACHE_TTL_MS = 15_000;
 
 type Variables = {
   services: WorkerServices;
@@ -275,6 +280,9 @@ function buildAdminMiddleware(): MiddlewareHandler<AppEnv> {
 
     const { supabase, adminRoleCache, adminRoleInflight } = c.var.services;
     if (!supabase.isAdminConfigured) {
+      if (c.var.services.config.environment === "production") {
+        return c.json({ message: "Unable to verify admin privileges." }, 503);
+      }
       await next();
       return;
     }
@@ -461,7 +469,7 @@ export function createWorkerApp(options?: {
 
       c.var.services.requestLogs.record({
         method: c.req.method,
-        path: `${url.pathname}${url.search}`,
+        path: url.pathname,
         status,
         durationMs,
         userId: user?.id ?? null,
@@ -489,8 +497,9 @@ export function createWorkerApp(options?: {
     }
   });
 
-  // Rate limiting for /api routes (native Cloudflare edge bindings when attached).
-  app.use("/api/*", async (c, next) => {
+  // Rate limiting for /api routes and /health (native Cloudflare edge bindings when attached).
+  const checkChallengeAttempt = createChallengeAttemptLimiter();
+  const rateLimitMiddleware: MiddlewareHandler<AppEnv> = async (c, next) => {
     const decision = await c.var.services.rateLimiter(c.req.raw, c.req.path, {
       global: c.env.RL_GLOBAL,
       auth: c.env.RL_AUTH,
@@ -504,7 +513,9 @@ export function createWorkerApp(options?: {
       return c.json({ message: decision.message ?? "Too many requests." }, 429);
     }
     await next();
-  });
+  };
+  app.use("/api/*", rateLimitMiddleware);
+  app.use("/health", rateLimitMiddleware);
 
   // HTTPS enforcement for non-loopback non-health requests.
   app.use("*", async (c, next) => {
@@ -558,28 +569,66 @@ export function createWorkerApp(options?: {
   });
 
   // Health (public) — /health and /api/health
-  const handleHealth = async (c: AppContext) => {
-    const startedAt = Date.now();
-    const { supabase } = c.var.services;
-    let reachable = false;
+  // Cache the lightweight DB reachability probe briefly per isolate so bursts
+  // cannot exhaust Supabase quotas.
+  let healthCache: {
+    expiresAt: number;
+    reachable: boolean;
+    latencyMs: number;
+  } | null = null;
+  let healthInflight: Promise<{ reachable: boolean; latencyMs: number }> | null =
+    null;
 
-    if (supabase.isAdminConfigured) {
-      try {
-        const { error } = await supabase
-          .getAdminClient()
-          .from("modules")
-          .select("*", { count: "exact", head: true });
-        reachable = !error;
-      } catch {
-        reachable = false;
-      }
+  const probeHealthDb = async (
+    supabase: WorkerServices["supabase"],
+  ): Promise<{ reachable: boolean; latencyMs: number }> => {
+    const now = Date.now();
+    if (healthCache && healthCache.expiresAt > now) {
+      return {
+        reachable: healthCache.reachable,
+        latencyMs: healthCache.latencyMs,
+      };
     }
+    if (!supabase.isAdminConfigured) {
+      return { reachable: false, latencyMs: 0 };
+    }
+    if (!healthInflight) {
+      healthInflight = (async () => {
+        const startedAt = Date.now();
+        let reachable = false;
+        try {
+          const { error } = await supabase
+            .getAdminClient()
+            .from("modules")
+            .select("*", { count: "exact", head: true });
+          reachable = !error;
+        } catch {
+          reachable = false;
+        }
+        const latencyMs = Date.now() - startedAt;
+        healthCache = {
+          expiresAt: Date.now() + HEALTH_CACHE_TTL_MS,
+          reachable,
+          latencyMs,
+        };
+        return { reachable, latencyMs };
+      })().finally(() => {
+        healthInflight = null;
+      });
+    }
+    return healthInflight;
+  };
+
+  const handleHealth = async (c: AppContext) => {
+    const { reachable, latencyMs } = await probeHealthDb(
+      c.var.services.supabase,
+    );
 
     return c.json({
       status: "ok",
       database: {
         reachable,
-        latencyMs: Date.now() - startedAt,
+        latencyMs,
       },
       version: "1.0.0",
       timestamp: new Date().toISOString(),
@@ -1082,6 +1131,19 @@ export function createWorkerApp(options?: {
     if (!validatedBody.ok) return validatedBody.response;
 
     const user = c.var.user!;
+    const attemptLimit = checkChallengeAttempt(
+      `${user.id}:${validatedParams.data.id.toLowerCase()}`,
+    );
+    if (!attemptLimit.allowed) {
+      c.header("Retry-After", String(attemptLimit.retryAfterSeconds));
+      return c.json(
+        {
+          message: `Too many attempts for this challenge. Try again in ${attemptLimit.retryAfterSeconds}s.`,
+        },
+        429,
+      );
+    }
+
     const { challenges, badges, onboardingEmails } = c.var.services;
 
     try {
@@ -1282,14 +1344,20 @@ export function createWorkerApp(options?: {
         userEmail,
       });
     } catch (error) {
+      if (error instanceof CookieConsentOwnershipError) {
+        return c.json({ message: error.message }, 403);
+      }
       c.set("errorMessage", errorMessage(error, "Failed to persist cookie consent."));
       return c.json({ message: "Cookie consent could not be persisted." }, 503);
     }
 
     const url = new URL(c.req.url);
-    const isSecure =
-      url.protocol === "https:" ||
-      c.req.header("x-forwarded-proto") === "https";
+    const forwardedProto = c.req
+      .header("x-forwarded-proto")
+      ?.split(",")[0]
+      ?.trim()
+      .toLowerCase();
+    const isSecure = url.protocol === "https:" || forwardedProto === "https";
 
     setCookie(
       c,

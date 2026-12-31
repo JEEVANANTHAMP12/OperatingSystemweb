@@ -122,7 +122,7 @@ describe("Onboarding welcome and start-progress emails", () => {
 
     await emailService.sendWelcomeEmail({
       to: "ada@example.com",
-      name: "Ada <script>alert(1)</script>",
+      name: "Ada <script>alert(1)</script> https://evil.example/phish",
     });
     await emailService.sendProgressStartedEmail({
       to: "ada@example.com",
@@ -133,6 +133,8 @@ describe("Onboarding welcome and start-progress emails", () => {
 
     assert.equal(sent.length, 2);
     assert.match(sent[0].subject, /^Welcome to OS\.learn/);
+    assert.equal(sent[0].subject.includes("evil.example"), false);
+    assert.equal(sent[0].html.includes("evil.example"), false);
     assert.equal(sent[0].html.includes("<script>"), false);
     assert.equal(sent[0].html.includes("&lt;script&gt;"), true);
     assert.equal(

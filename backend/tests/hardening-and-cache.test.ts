@@ -73,6 +73,28 @@ describe("Hardening, caching, and observability", () => {
       false,
     );
     assert.equal(
+      updateProfileSchema.safeParse({ avatarUrl: "http://evil.example/a.png" })
+        .success,
+      false,
+    );
+    assert.equal(
+      updateProfileSchema.safeParse({ avatarUrl: "https://evil.example/track.png" })
+        .success,
+      false,
+    );
+    assert.equal(
+      updateProfileSchema.safeParse({
+        avatarUrl: "https://xylsyewacwblnzkueggu.supabase.co/storage/v1/object/public/avatars/u/avatar.webp",
+      }).success,
+      true,
+    );
+    assert.equal(
+      updateProfileSchema.safeParse({
+        avatarUrl: "https://lh3.googleusercontent.com/a/example",
+      }).success,
+      true,
+    );
+    assert.equal(
       submitChallengeSchema.safeParse({ answer: "x".repeat(16_385) }).success,
       false,
     );

@@ -30,7 +30,7 @@ export function requestLogger(logs: RequestLogService) {
 
       logs.record({
         method: req.method,
-        path: req.originalUrl,
+        path: req.path,
         status: res.statusCode,
         durationMs,
         userId: user?.id ?? null,

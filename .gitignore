@@ -16,8 +16,10 @@ dist/
 .env.*
 !.env.example
 
-# supabase local files & SQL schema/migrations
-supabase/
+# supabase local temp/config state (keep schema.sql & migrations/ tracked)
+supabase/.temp/
+supabase/.branches/
+supabase/config.toml.local
 
 # misc
 .DS_Store

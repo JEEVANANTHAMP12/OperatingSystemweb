@@ -31,6 +31,13 @@ export class CookieConsentStorageError extends Error {
   }
 }
 
+export class CookieConsentOwnershipError extends Error {
+  constructor(message = "Cannot modify cookie consent linked to another account.") {
+    super(message);
+    this.name = "CookieConsentOwnershipError";
+  }
+}
+
 /**
  * Collects and persists visitor/user cookie consent choices.
  * Stores the latest state per visitor in Supabase (`cookie_consents` table).
@@ -62,13 +69,32 @@ export class CookieConsentService {
       );
     }
 
-    const { error } = await this.supabase
-      .getAdminClient()
+    const adminClient = this.supabase.getAdminClient();
+    const { data: existing, error: existingErr } = await adminClient
+      .from("cookie_consents")
+      .select("user_id")
+      .eq("visitor_id", record.visitorId)
+      .maybeSingle();
+    if (existingErr) {
+      throw new CookieConsentStorageError(
+        `Failed to read cookie consent: ${existingErr.message}`,
+      );
+    }
+
+    const existingUserId =
+      existing && typeof (existing as { user_id?: unknown }).user_id === "string"
+        ? (existing as { user_id: string }).user_id
+        : null;
+    if (existingUserId && existingUserId !== record.userId) {
+      throw new CookieConsentOwnershipError();
+    }
+
+    const { error } = await adminClient
       .from("cookie_consents")
       .upsert(
         {
           visitor_id: record.visitorId,
-          user_id: record.userId,
+          user_id: existingUserId ?? record.userId,
           essential: record.essential,
           preferences: record.preferences,
           analytics: record.analytics,

@@ -111,6 +111,10 @@ export function createAdminMiddleware(
     }
 
     if (!supabase?.isAdminConfigured) {
+      if (process.env.NODE_ENV === "production") {
+        res.status(503).json({ message: "Unable to verify admin privileges." });
+        return;
+      }
       next();
       return;
     }

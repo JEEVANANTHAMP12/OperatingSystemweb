@@ -148,6 +148,17 @@ export function createResendSender(options: {
   };
 }
 
+function sanitizeEmailDisplayName(rawName: string): string {
+  const withoutUrls = rawName
+    .replace(/[\r\n\0]+/g, " ")
+    .replace(/https?:\/\/\S+/gi, "")
+    .replace(/\bwww\.\S+/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const capped = withoutUrls.slice(0, 60).trim();
+  return capped || "Learner";
+}
+
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
@@ -354,7 +365,7 @@ export class EmailService {
   }
 
   async sendWelcomeEmail(params: { to: string; name: string }): Promise<void> {
-    const cleanName = params.name.replace(/[\r\n\0]+/g, " ").trim() || "Learner";
+    const cleanName = sanitizeEmailDisplayName(params.name);
     const safeName = escapeHtml(cleanName);
     const learnUrl = `${this.appUrl}/learn`;
     const subject = `Welcome to OS.learn, ${cleanName}!`;
@@ -404,7 +415,7 @@ export class EmailService {
     activityTitle: string;
     kind: "lesson" | "challenge";
   }): Promise<void> {
-    const cleanName = params.name.replace(/[\r\n\0]+/g, " ").trim() || "Learner";
+    const cleanName = sanitizeEmailDisplayName(params.name);
     const safeName = escapeHtml(cleanName);
     const safeTitle = escapeHtml(params.activityTitle);
     const dashboardUrl = `${this.appUrl}/dashboard`;
@@ -449,7 +460,7 @@ export class EmailService {
     completedChallenges: number;
     totalXp: number;
   }): Promise<void> {
-    const cleanName = params.name.replace(/[\r\n\0]+/g, " ").trim() || "Learner";
+    const cleanName = sanitizeEmailDisplayName(params.name);
     const safeName = escapeHtml(cleanName);
     const dashboardUrl = `${this.appUrl}/dashboard`;
     const learnUrl = `${this.appUrl}/learn`;

@@ -287,16 +287,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const supabase = createClient();
     try {
-      // Clear local session immediately and bound remote revocation so logout never hangs.
+      // Attempt global revocation first while the access token is still present,
+      // bounded so logout remains responsive on flaky networks; always clear
+      // local session state if remote revocation fails or times out.
       await Promise.race([
-        (async () => {
-          await supabase?.auth.signOut({ scope: "local" });
-          await supabase?.auth.signOut();
-        })(),
-        new Promise<void>((resolve) => window.setTimeout(resolve, 450)),
+        supabase?.auth.signOut({ scope: "global" }),
+        new Promise<void>((resolve) => window.setTimeout(resolve, 1500)),
       ]);
+      await supabase?.auth.signOut({ scope: "local" }).catch(() => {});
     } catch {
-      // Clear local state regardless of network errors.
+      await supabase?.auth.signOut({ scope: "local" }).catch(() => {});
     } finally {
       const signedOutUserId = profileUserIdRef.current;
       profileUserIdRef.current = null;

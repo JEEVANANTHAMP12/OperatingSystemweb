@@ -24,6 +24,7 @@ import { Link } from "react-router-dom";
 
 import { BrandLogo } from "@/components/brand-logo";
 import { apiFetch } from "@/lib/api";
+import { isHttpsUrl } from "@/lib/url";
 
 function GitHubIcon({ className }: { className?: string }) {
   return (
@@ -195,17 +196,28 @@ export function ContributingPage() {
             data.contributors.map((c) => {
               const login = c.login ?? GITHUB_OWNER;
               const isOwner = login.toLowerCase() === GITHUB_OWNER.toLowerCase();
+              const fallbackAvatar = `https://github.com/${encodeURIComponent(login)}.png?size=160`;
+              const fallbackUrl = `https://github.com/${encodeURIComponent(login)}`;
               return {
                 login,
                 avatar_url:
-                  c.avatar_url || `https://github.com/${login}.png?size=160`,
+                  c.avatar_url &&
+                  isHttpsUrl(c.avatar_url, [
+                    "avatars.githubusercontent.com",
+                    "github.com",
+                  ])
+                    ? c.avatar_url
+                    : fallbackAvatar,
                 role:
                   c.role ??
                   (isOwner
                     ? "Repository Owner"
                     : `${c.contributions ?? 1} ${(c.contributions ?? 1) === 1 ? "contribution" : "contributions"}`),
                 badge: c.badge ?? (isOwner ? "Maintainer" : "Contributor"),
-                url: c.html_url ?? `https://github.com/${login}`,
+                url:
+                  c.html_url && isHttpsUrl(c.html_url, ["github.com"])
+                    ? c.html_url
+                    : fallbackUrl,
               };
             }),
           );

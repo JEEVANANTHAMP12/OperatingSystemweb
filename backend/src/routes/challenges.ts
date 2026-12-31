@@ -1,4 +1,5 @@
 import { type Request, type Response } from "express";
+import { createChallengeAttemptLimiter } from "../lib/domain";
 import type { AuthenticatedRequest } from "../types/entities";
 import { ChallengesService } from "../services/challenges.service";
 import { CertificationsService } from "../services/certifications.service";
@@ -11,6 +12,7 @@ export function challengeRoutes(
   badges?: BadgesService,
   onboardingEmails?: OnboardingEmailService,
 ) {
+  const checkAttemptLimit = createChallengeAttemptLimiter();
   return [
     {
       method: "get" as const,
@@ -99,6 +101,17 @@ export function challengeRoutes(
 
         if (typeof answer !== "string") {
           res.status(400).json({ message: "answer is required." });
+          return;
+        }
+
+        const attemptLimit = checkAttemptLimit(
+          `${user.id}:${String(challengeId).toLowerCase()}`,
+        );
+        if (!attemptLimit.allowed) {
+          res.setHeader("Retry-After", String(attemptLimit.retryAfterSeconds));
+          res.status(429).json({
+            message: `Too many attempts for this challenge. Try again in ${attemptLimit.retryAfterSeconds}s.`,
+          });
           return;
         }
 

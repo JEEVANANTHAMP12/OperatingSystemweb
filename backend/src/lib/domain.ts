@@ -28,3 +28,50 @@ export function calculateLearningStreak(
   }
   return streak;
 }
+
+const CHALLENGE_ATTEMPT_WINDOW_MS = 60_000;
+const CHALLENGE_ATTEMPT_MAX_PER_CHALLENGE = 10;
+const CHALLENGE_ATTEMPT_MAX_KEYS = 10_000;
+
+export function createChallengeAttemptLimiter(
+  maxAttempts = CHALLENGE_ATTEMPT_MAX_PER_CHALLENGE,
+  windowMs = CHALLENGE_ATTEMPT_WINDOW_MS,
+) {
+  const buckets = new Map<string, number[]>();
+  let lastCleanup = Date.now();
+
+  return (key: string): { allowed: boolean; retryAfterSeconds: number } => {
+    const now = Date.now();
+    const windowStart = now - windowMs;
+
+    if (
+      now - lastCleanup >= windowMs ||
+      (!buckets.has(key) && buckets.size >= CHALLENGE_ATTEMPT_MAX_KEYS)
+    ) {
+      lastCleanup = now;
+      for (const [k, times] of buckets) {
+        const fresh = times.filter((t) => t > windowStart);
+        if (fresh.length === 0) buckets.delete(k);
+        else buckets.set(k, fresh);
+      }
+      if (!buckets.has(key) && buckets.size >= CHALLENGE_ATTEMPT_MAX_KEYS) {
+        const oldest = buckets.keys().next().value;
+        if (oldest !== undefined) buckets.delete(oldest);
+      }
+    }
+
+    const fresh = (buckets.get(key) ?? []).filter((t) => t > windowStart);
+    if (fresh.length >= maxAttempts) {
+      const retryAfterSeconds = Math.max(
+        1,
+        Math.ceil(((fresh[0] ?? now) + windowMs - now) / 1000),
+      );
+      buckets.set(key, fresh);
+      return { allowed: false, retryAfterSeconds };
+    }
+
+    fresh.push(now);
+    buckets.set(key, fresh);
+    return { allowed: true, retryAfterSeconds: 0 };
+  };
+}
