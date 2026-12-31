@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
 Allow: /learn
+Allow: /practice
 Allow: /contributing
 Allow: /verify
 Allow: /privacy

@@ -10,7 +10,11 @@ import { getLearnerRouteOrder } from "@/lib/nav";
 import { DirectionalTransition } from "@/src/components/layout/DirectionalTransition";
 import { MobileBottomNav } from "@/src/components/layout/MobileBottomNav";
 
-export function ProtectedLayout() {
+export function ProtectedLayout({
+  requireAuth = true,
+}: {
+  requireAuth?: boolean;
+}) {
   const {
     user,
     profile,
@@ -34,7 +38,7 @@ export function ProtectedLayout() {
     navigate("/login", { replace: true });
   }
 
-  if (loading) {
+  if (loading && requireAuth) {
     return (
       <div className="flex min-h-dvh items-center justify-center">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -49,7 +53,7 @@ export function ProtectedLayout() {
     return <Navigate to="/login" replace />;
   }
 
-  if (!user) {
+  if (!user && requireAuth) {
     const callbackUrl = encodeURIComponent(
       `${location.pathname}${location.search}${location.hash}`,
     );
@@ -81,23 +85,48 @@ export function ProtectedLayout() {
           </Link>
 
           <div className="flex shrink-0 items-center gap-2">
+            {!user ? (
+              <Link
+                to="/learn"
+                className="hidden h-9 items-center rounded-[10px] border border-[#e5e7eb] bg-[#f6f7f9] px-3 text-[13px] font-extrabold text-[#1f2430] transition-colors hover:border-[#58cc02] hover:bg-[#eefbe3] hover:text-[#2b6b00] dark:border-border dark:bg-secondary/60 dark:text-foreground sm:inline-flex"
+              >
+                Lessons
+              </Link>
+            ) : null}
             <ThemeToggle />
 
-            <AccountMenu
-              fullName={profile.fullName}
-              email={user.email}
-              avatarUrl={profile.avatarUrl}
-              initials={initials}
-              isAdmin={isAdmin}
-              context="learner"
-              signingOut={signingOut}
-              onSignOut={handleSignOut}
-            />
+            {user ? (
+              <AccountMenu
+                fullName={profile.fullName}
+                email={user.email}
+                avatarUrl={profile.avatarUrl}
+                initials={initials}
+                isAdmin={isAdmin}
+                context="learner"
+                signingOut={signingOut}
+                onSignOut={handleSignOut}
+              />
+            ) : (
+              <div className="flex items-center gap-2">
+                <Link
+                  to={`/login?callbackUrl=${encodeURIComponent(`${location.pathname}${location.search}`)}`}
+                  className="inline-flex h-9 items-center rounded-[10px] border border-[#e5e7eb] bg-white px-3 text-[13px] font-extrabold text-[#1f2430] transition-colors hover:border-[#58cc02] hover:bg-[#eefbe3] hover:text-[#2b6b00] dark:border-border dark:bg-card dark:text-foreground"
+                >
+                  Log in
+                </Link>
+                <Link
+                  to={`/register?callbackUrl=${encodeURIComponent(`${location.pathname}${location.search}`)}`}
+                  className="hidden h-9 items-center rounded-[10px] bg-[#58cc02] px-3.5 text-[13px] font-extrabold text-[#173a00] transition-colors hover:bg-[#61d800] sm:inline-flex"
+                >
+                  Sign up
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       </header>
 
-      <main className="flex-1 overflow-x-clip pb-20 md:pb-0">
+      <main className={user ? "flex-1 overflow-x-clip pb-20 md:pb-0" : "flex-1 overflow-x-clip"}>
         <DirectionalTransition routeKey={location.pathname} order={routeOrder}>
           <Suspense
             fallback={
@@ -111,7 +140,7 @@ export function ProtectedLayout() {
           </Suspense>
         </DirectionalTransition>
       </main>
-      <MobileBottomNav />
+      {user ? <MobileBottomNav /> : null}
     </div>
   );
 }

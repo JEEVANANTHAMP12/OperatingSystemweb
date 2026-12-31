@@ -357,9 +357,12 @@ function AppRoutes() {
           <Route path="/labs" element={<Navigate to="/practice" replace />} />
           <Route path="/simulators" element={<Navigate to="/practice" replace />} />
 
+          <Route element={<ProtectedLayout requireAuth={false} />}>
+            <Route path="/practice" element={<PracticePage />} />
+          </Route>
+
           <Route element={<ProtectedLayout />}>
             <Route path="/profile" element={<ProfileRoute />} />
-            <Route path="/practice" element={<PracticePage />} />
           </Route>
 
           <Route element={<AdminOnlyLayout />}>

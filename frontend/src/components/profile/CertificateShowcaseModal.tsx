@@ -570,30 +570,67 @@ export function CertificateShowcaseModal({
 
         {/* Action Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-[18px] border border-white/15 bg-white/10 p-3 backdrop-blur-md print:hidden">
-          <button
-            type="button"
-            onClick={() => void handleCopy()}
-            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[12px] border border-white/20 bg-white/10 px-4 text-[13px] font-extrabold text-white transition-colors hover:bg-white/20"
-          >
-            {copied ? (
-              <>
-                <Check className="size-4 text-[#65dc0d]" />
-                ID Copied
-              </>
-            ) : (
-              <>
-                <Copy className="size-4" />
-                Copy ID
-              </>
-            )}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleCopy()}
+              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[12px] border border-white/20 bg-white/10 px-4 text-[13px] font-extrabold text-white transition-colors hover:bg-white/20"
+            >
+              {copied ? (
+                <>
+                  <Check className="size-4 text-[#65dc0d]" />
+                  ID Copied
+                </>
+              ) : (
+                <>
+                  <Copy className="size-4" />
+                  Copy ID
+                </>
+              )}
+            </button>
+
+            {!isMaster ? (
+              <button
+                type="button"
+                onClick={() => {
+                  const url = `${window.location.origin}/verify/${encodeURIComponent(certificate.certificateCode)}`;
+                  void navigator.clipboard?.writeText(url).then(() => {
+                    setCopied(true);
+                    window.setTimeout(() => setCopied(false), 1800);
+                  });
+                }}
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[12px] border border-white/20 bg-white/10 px-3.5 text-[13px] font-extrabold text-white transition-colors hover:bg-white/20"
+              >
+                <Copy className="size-3.5" />
+                Copy link
+              </button>
+            ) : null}
+          </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {!isMaster ? (
               <a
+                href={`https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${encodeURIComponent(
+                  certificate.title,
+                )}&organizationName=OSLearn&certId=${encodeURIComponent(
+                  certificate.certificateCode,
+                )}&certUrl=${encodeURIComponent(
+                  `${window.location.origin}/verify/${encodeURIComponent(certificate.certificateCode)}`,
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[12px] bg-[#0a66c2] px-3.5 text-[13px] font-extrabold text-white transition-colors hover:bg-[#004182]"
+              >
+                <ExternalLink className="size-3.5" />
+                Add to LinkedIn
+              </a>
+            ) : null}
+
+            {!isMaster ? (
+              <a
                 href={`/verify/${encodeURIComponent(certificate.certificateCode)}`}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[12px] border border-white/20 bg-white/10 px-3.5 text-[13px] font-extrabold text-white transition-colors hover:bg-white/20"
               >
                 <ExternalLink className="size-3.5" />

@@ -27,6 +27,7 @@ walk(contentDir);
 const staticRoutes = [
   { path: "/", changefreq: "weekly", priority: "1.0" },
   { path: "/learn", changefreq: "weekly", priority: "0.9" },
+  { path: "/practice", changefreq: "weekly", priority: "0.9" },
   { path: "/contributing", changefreq: "monthly", priority: "0.5" },
   { path: "/verify", changefreq: "monthly", priority: "0.4" },
   { path: "/privacy", changefreq: "yearly", priority: "0.3" },
