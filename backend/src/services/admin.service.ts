@@ -101,7 +101,7 @@ export type AdminBuildInfo = {
   version: string;
   nodeVersion: string;
   uptimeSeconds: number;
-  source: "render" | "vercel" | "cloudflare" | "git" | "unknown";
+  source: "vercel" | "cloudflare" | "git" | "unknown";
 };
 
 export type AdminOverview = {
@@ -266,17 +266,14 @@ function pct(part: number, whole: number): number {
 function buildInfo(): AdminBuildInfo {
   const hasProcess = typeof process !== "undefined";
   const env: Record<string, string | undefined> = hasProcess ? process.env : {};
-  const renderCommit = env.RENDER_GIT_COMMIT ?? null;
   const vercelCommit = env.VERCEL_GIT_COMMIT_SHA ?? null;
   const genericCommit = env.GIT_COMMIT ?? null;
-  const commit = renderCommit ?? vercelCommit ?? genericCommit;
-  const source: AdminBuildInfo["source"] = renderCommit
-    ? "render"
-    : vercelCommit
-      ? "vercel"
-      : genericCommit
-        ? "git"
-        : "unknown";
+  const commit = vercelCommit ?? genericCommit;
+  const source: AdminBuildInfo["source"] = vercelCommit
+    ? "vercel"
+    : genericCommit
+      ? "git"
+      : "unknown";
 
   return {
     commit,

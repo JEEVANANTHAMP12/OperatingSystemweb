@@ -55,7 +55,7 @@ function createTestApp() {
   return createApp({
     enableRateLimit: false,
     forceHttps: true,
-    allowedHosts: ["os-learn-api.onrender.com"],
+    allowedHosts: ["os-learn-api.example.com"],
     trustProxy: true,
     supabase: offlineSupabase,
     warmAdmin: false,
@@ -72,7 +72,7 @@ describe("HTTPS enforcement middleware", () => {
         path: "/api/modules?track=core",
         headers: {
           host: `127.0.0.1:${port}`,
-          "x-forwarded-host": "os-learn-api.onrender.com",
+          "x-forwarded-host": "os-learn-api.example.com",
           "x-forwarded-proto": "http",
         },
       });
@@ -80,7 +80,7 @@ describe("HTTPS enforcement middleware", () => {
       assert.equal(res.status, 301);
       assert.equal(
         res.headers.location,
-        "https://os-learn-api.onrender.com/api/modules?track=core",
+        "https://os-learn-api.example.com/api/modules?track=core",
       );
     } finally {
       server.close();
@@ -96,7 +96,7 @@ describe("HTTPS enforcement middleware", () => {
         method: "POST",
         path: "/api/challenges/demo/attempt",
         headers: {
-          host: "os-learn-api.onrender.com",
+          host: "os-learn-api.example.com",
           "x-forwarded-proto": "http",
         },
       });
@@ -117,7 +117,7 @@ describe("HTTPS enforcement middleware", () => {
       const res = await request(port, {
         path: "/api/modules",
         headers: {
-          "x-forwarded-host": "os-learn-api.onrender.com",
+          "x-forwarded-host": "os-learn-api.example.com",
           "x-forwarded-proto": "https",
         },
       });
@@ -142,7 +142,7 @@ describe("HTTPS enforcement middleware", () => {
       const healthRes = await request(port, {
         path: "/api/health",
         headers: {
-          host: "os-learn-api.onrender.com",
+          host: "os-learn-api.example.com",
           "x-forwarded-proto": "http",
         },
       });

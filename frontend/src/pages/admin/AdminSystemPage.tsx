@@ -359,8 +359,7 @@ export function AdminSystemPage() {
                   Builds &amp; deployments
                 </h2>
                 <p className="mt-0.5 text-[13px] font-semibold text-[#6b7280] dark:text-muted-foreground">
-                  Commit metadata reported by each runtime. Live deploy status
-                  needs Vercel/Render API tokens.
+                  Commit metadata reported by each runtime.
                 </p>
               </div>
               <div className="mt-4 space-y-3">
@@ -392,11 +391,9 @@ export function AdminSystemPage() {
                 <div className="rounded-[12px] border border-solid border-[#eef0f3] p-4 dark:border-border">
                   <div className="flex items-center justify-between">
                     <p className="text-[14px] font-extrabold text-[#1f2430] dark:text-foreground">
-                      {system.build.source === "render"
-                        ? "Backend (Render)"
-                        : system.build.source === "cloudflare"
-                          ? "Backend (Cloudflare Workers)"
-                          : "Backend"}
+                      {system.build.source === "cloudflare"
+                        ? "Backend (Cloudflare Workers)"
+                        : "Backend"}
                     </p>
                     <span className="rounded-[8px] bg-[#f3f4f6] px-2.5 py-0.5 text-[11.5px] font-extrabold text-[#4b5263] dark:bg-muted dark:text-muted-foreground">
                       {system.build.environment}
@@ -417,23 +414,8 @@ export function AdminSystemPage() {
                 </div>
 
                 <p className="text-[12.5px] font-semibold leading-relaxed text-[#6b7280] dark:text-muted-foreground">
-                  To surface live deployment states, set{" "}
-                  <code className="rounded bg-[#e5e7eb]/70 px-1.5 py-0.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[12px] text-[#1f2430] dark:bg-muted dark:text-foreground">
-                    VERCEL_TOKEN
-                  </code>
-                  ,{" "}
-                  <code className="rounded bg-[#e5e7eb]/70 px-1.5 py-0.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[12px] text-[#1f2430] dark:bg-muted dark:text-foreground">
-                    VERCEL_PROJECT_ID
-                  </code>
-                  ,{" "}
-                  <code className="rounded bg-[#e5e7eb]/70 px-1.5 py-0.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[12px] text-[#1f2430] dark:bg-muted dark:text-foreground">
-                    RENDER_API_KEY
-                  </code>
-                  , and{" "}
-                  <code className="rounded bg-[#e5e7eb]/70 px-1.5 py-0.5 font-['DM_Mono','JetBrains_Mono',monospace] text-[12px] text-[#1f2430] dark:bg-muted dark:text-foreground">
-                    RENDER_SERVICE_ID
-                  </code>{" "}
-                  on the backend.
+                  Live frontend deploys are managed on Vercel and backend Worker
+                  versions on Cloudflare Workers.
                 </p>
               </div>
             </div>

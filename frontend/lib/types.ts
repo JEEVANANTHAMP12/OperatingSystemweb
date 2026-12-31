@@ -201,7 +201,7 @@ export type AdminBuildInfo = {
   version: string;
   nodeVersion: string;
   uptimeSeconds: number;
-  source: "render" | "vercel" | "cloudflare" | "git" | "unknown";
+  source: "vercel" | "cloudflare" | "git" | "unknown";
 };
 
 export type AdminOverview = {

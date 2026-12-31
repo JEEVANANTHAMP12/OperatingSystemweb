@@ -2,8 +2,7 @@ name: Warm & Uptime Checks
 
 on:
   schedule:
-    # Render free instances spin down after ~15 idle minutes; pinging every
-    # 10 minutes keeps a deployed API warm (public repos get free Actions).
+    # Periodically verify the deployed frontend and API stay reachable.
     - cron: "*/10 * * * *"
   workflow_dispatch:
 
@@ -57,11 +56,9 @@ jobs:
   ping-api:
     name: Ping API
     runs-on: ubuntu-latest
-    # A cold Render instance can take 60–90s to boot; budget enough time for
-    # several wake attempts without the job being killed mid-wake.
-    timeout-minutes: 8
+    timeout-minutes: 5
     steps:
-      - name: Wake Render API and verify health
+      - name: Verify API health
         env:
           HEALTH_URL: ${{ vars.API_HEALTH_URL || 'https://os-learn-api.os-learn-backend.workers.dev/api/health' }}
         run: |
@@ -92,26 +89,13 @@ jobs:
 
               last_code=$(curl --silent --show-error --location \
                 --connect-timeout 15 \
-                --max-time 90 \
+                --max-time 30 \
                 -D "$headers_file" \
                 -o "$body_file" \
                 --write-out '%{http_code}' \
                 "$url" 2> "$err_file" || true)
               last_body="$(cat "$body_file")"
               curl_err="$(cat "$err_file")"
-
-              # Render answers instantly with this header when no service is
-              # attached to the hostname (service deleted, paused, suspended or
-              # renamed). Nothing to warm yet — warn instead of failing, so the
-              # workflow goes green the moment the API is (re)deployed.
-              if grep -qi '^x-render-routing: *no-server' "$headers_file"; then
-                rm -f "$headers_file" "$body_file" "$err_file"
-                echo "::warning::No Render service is attached to $url yet (no-server). Set the repository variable RENDER_HEALTH_URL once the API is deployed."
-                if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-                  echo "API: skipped — no Render service attached to $url yet." >> "$GITHUB_STEP_SUMMARY"
-                fi
-                exit 0
-              fi
               rm -f "$headers_file" "$body_file" "$err_file"
 
               if [ "$last_code" = "200" ]; then

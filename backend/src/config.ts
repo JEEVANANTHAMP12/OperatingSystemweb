@@ -26,22 +26,11 @@ export const config = {
   forceHttps: optionalBool("FORCE_HTTPS") ?? process.env.NODE_ENV === "production",
   trustProxy:
     optionalBool("TRUST_PROXY_HEADERS") ??
-    Boolean(
-      process.env.RENDER ||
-        process.env.RENDER_EXTERNAL_HOSTNAME ||
-        process.env.NODE_ENV === "production",
-    ),
-  allowedHosts: (() => {
-    const hosts = (process.env.API_PUBLIC_HOSTS ?? "")
-      .split(",")
-      .map((h) => h.trim().toLowerCase())
-      .filter(Boolean);
-    const renderHost = process.env.RENDER_EXTERNAL_HOSTNAME?.trim().toLowerCase();
-    if (renderHost && !hosts.includes(renderHost)) {
-      hosts.push(renderHost);
-    }
-    return hosts;
-  })(),
+    process.env.NODE_ENV === "production",
+  allowedHosts: (process.env.API_PUBLIC_HOSTS ?? "")
+    .split(",")
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean),
   // Default to a single worker so in-memory presence, logs, and caches stay
   // consistent across requests; opt into clustering via WEB_CONCURRENCY > 1.
   webConcurrency: positiveInt("WEB_CONCURRENCY", 1),

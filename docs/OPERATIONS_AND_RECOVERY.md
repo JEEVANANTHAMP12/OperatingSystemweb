@@ -32,5 +32,5 @@ Schema changes are tracked as timestamped SQL files in `supabase/migrations/`.
 - **Admin System Console:** `/admin/system` surfaces recent 4xx/5xx request telemetry and table health probes.
 - **Incident Rollback:**
   - **Frontend (Vercel):** Promote the previous known-good deployment in the Vercel Dashboard.
-  - **Backend (Render):** Trigger a rollback to the previous commit/deploy in Render.
+  - **Backend (Cloudflare Workers):** Roll back to the previous Worker version via `npx wrangler rollback` or the Cloudflare Dashboard.
   - **Database:** Apply a forward-fix migration or restore to a PITR timestamp if data corruption occurred.
